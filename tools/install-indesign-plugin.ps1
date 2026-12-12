@@ -7,10 +7,11 @@
 #   powershell -NoProfile -File tools\install-indesign-plugin.ps1 -Variant Release-UI -Name StrokeMasterUI
 #
 # -InDesign names another InDesign's folder, for a variant built against that InDesign's SDK:
-#   ... -Variant Release-RouteX -InDesign 'C:\Program Files\Adobe\Adobe InDesign 2027'
-# A backup does not record which InDesign it came from: give the same -InDesign with -Restore.
-# Nothing checks that a build matches the InDesign it is installed into, and both SDKs build
-# into the same build\<variant> folder, which holds whichever SDK built last.
+#   ... -Variant Release-RouteX-ID22 -InDesign 'C:\Program Files\Adobe\Adobe InDesign 2027'
+# A plugin loads only in the InDesign its SDK belongs to. plugin\build-plugin.ps1 records that
+# major version in host-major.txt beside the build, and this script records it in each backup;
+# a build or a backup is refused for any other InDesign, with or without -ValidateOnly. A
+# folder with no record predates the check and holds an InDesign 2026 (21) plugin.
 #
 # -Name picks the plugin: InDesignStrokeEngine (the default), or StrokeMasterUI, the
 # StrokeMaster panel; each lives in a folder of its own under Plug-Ins.
@@ -54,6 +55,14 @@ $sourceResources = Join-Path $source $resourcesName
 if (-not (Test-Path -LiteralPath $sourcePlugin -PathType Leaf)) { throw "No plugin at $sourcePlugin" }
 if (-not (Test-Path -LiteralPath $sourceResources -PathType Container)) { throw "No resources folder at $sourceResources" }
 
+$hostMajor = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $InDesign 'InDesign.exe')).FileMajorPart
+$hostRecord = Join-Path $source 'host-major.txt'
+$builtFor = 21
+if (Test-Path -LiteralPath $hostRecord -PathType Leaf) { $builtFor = [int]((Get-Content -LiteralPath $hostRecord -TotalCount 1).Trim()) }
+if ($builtFor -ne $hostMajor) {
+    throw "That plugin is for InDesign $builtFor, and $InDesign is InDesign $hostMajor; it would not load there. Nothing was written."
+}
+
 function Get-Tree([string]$Root) {
     $records = @()
     if (-not (Test-Path -LiteralPath $Root)) { return $records }
@@ -96,6 +105,8 @@ if (Test-Path -LiteralPath $target) {
 } else {
     New-Item -ItemType Directory -Force -Path $target | Out-Null
 }
+# Written after the completeness check above, which counts the installed files only.
+Set-Content -LiteralPath (Join-Path $backup 'host-major.txt') -Value $hostMajor -Encoding ASCII
 
 # Replace: the plugin, and the resources folder as a whole, so no stale resource survives.
 $targetResources = Join-Path $target $resourcesName

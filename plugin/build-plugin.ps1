@@ -1,6 +1,8 @@
 # build-plugin.ps1 - build the InDesign Stroke Engine plugin against the InDesign 2026 or
-# 2027 SDK. A plugin loads only in the InDesign its SDK belongs to, and both SDKs build into
-# the same build\<variant> folder, so build for one InDesign, install, then build for the other.
+# 2027 SDK. A plugin loads only in the InDesign its SDK belongs to, so each SDK builds into a
+# folder of its own: build\<variant> for InDesign 2026 (21), build\<variant>-ID22 for InDesign
+# 2027 (22). host-major.txt beside the plugin records that version, and
+# tools\install-indesign-plugin.ps1 refuses to install a build into another InDesign.
 #
 # Usage:
 #   powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "<path to Adobe InDesign 2026 SDK>"
@@ -90,6 +92,12 @@ $sdkFull = (Resolve-Path -LiteralPath $SdkPath).ProviderPath
 if (-not (Test-Path -LiteralPath (Join-Path $sdkFull 'source\public\interfaces\text\IWaxRun.h'))) {
     throw "That does not look like the InDesign SDK (source\public\interfaces\text\IWaxRun.h is missing): $sdkFull"
 }
+# The InDesign a build loads in is its SDK's major version: 21 is InDesign 2026, 22 is 2027.
+$buildNumber = Get-Content -LiteralPath (Join-Path $sdkFull 'source\public\includes\BuildNumber.h') -Raw
+if ($buildNumber -notmatch '#define\s+kMajorVersionNumberForResource\s+kCC(\d+)(?:_\d+)?MajorVersionNumberForResource') {
+    throw 'Cannot read the major version from the SDK (kMajorVersionNumberForResource in BuildNumber.h).'
+}
+$hostMajor = [int]$Matches[1]
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (-not (Test-Path -LiteralPath $vswhere)) { throw "vswhere.exe not found; is Visual Studio installed?" }
@@ -125,6 +133,8 @@ if (-not (Test-Path -LiteralPath $msbuild)) { throw "MSBuild not found at $msbui
 $repo = Split-Path -Parent $PSScriptRoot
 if ($Research -and -not $RouteX) { throw '-Research applies to -RouteX only.' }
 $variant = if ($UI) { $Configuration + '-UI' } elseif ($RouteX) { $Configuration + '-RouteX' + $(if ($Research) { 'Research' } else { '' }) } elseif ($RouteW) { $Configuration + '-RouteW' } else { $Configuration }
+# InDesign 2026 keeps the folder names every other tool knows; a later InDesign gets its own.
+if ($hostMajor -ne 21) { $variant += '-ID' + $hostMajor }
 New-Item -ItemType Directory -Force -Path (Join-Path $repo ('build\' + $variant)), (Join-Path $repo ('build\obj\' + $variant)) | Out-Null
 
 # Creates a junction whose name is derived from its target, so the same target always gets the
@@ -163,6 +173,7 @@ try {
     Write-Host (Protect-BuildText "repository : $repo")
     Write-Host (Protect-BuildText "via        : $repoLink")
     Write-Host "toolset    : $toolset"
+    Write-Host "InDesign   : $hostMajor"
     Write-Host (Protect-BuildText "output     : $outDir")
     # The SDK's response files list include paths relative to the SDK's own project folder,
     # so they only work for projects that live there. Write copies with absolute paths.
@@ -227,6 +238,7 @@ try {
             Select-Object -First 40 | ForEach-Object { Write-Host ("    " + $_.Line.Trim()) }
         throw (Protect-BuildText "MSBuild failed with exit code $buildExit; full log: $buildLog")
     }
+    Set-Content -LiteralPath (Join-Path $outDir 'host-major.txt') -Value $hostMajor -Encoding ASCII
     Get-ChildItem -LiteralPath $outDir -Filter *.pln | Select-Object Name, Length, LastWriteTime
 } finally {
     # Remove the junctions themselves, never their contents.

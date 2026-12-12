@@ -30,7 +30,7 @@ Quit the host before installing or updating, back up an older plugin, and keep o
 
 **InDesign 2026:** copy both folders from the archive's *Plug-Ins* folder into *%ProgramFiles%\Adobe\Adobe InDesign 2026\Plug-Ins* with administrator permission. Keep each parenthesized resources folder alongside its *.pln* file. Restart InDesign, then open *Window > StrokeMaster*.
 
-**InDesign 2027:** the published archive does not load there. Build the engine and the panel against the InDesign 2027 SDK with *plugin\build-plugin.ps1*, then copy the two built folders into *%ProgramFiles%\Adobe\Adobe InDesign 2027\Plug-Ins* the same way; *tools\install-indesign-plugin.ps1 -InDesign* does the copy and verifies it.
+**InDesign 2027:** the published archive does not load there. Build the engine and the panel against the InDesign 2027 SDK with *plugin\build-plugin.ps1*, then install the two builds (*build\Release-RouteX-ID22* and *build\Release-UI-ID22*) into *%ProgramFiles%\Adobe\Adobe InDesign 2027\Plug-Ins* with *tools\install-indesign-plugin.ps1 -InDesign*, which verifies the copy and refuses a build made for another InDesign.
 
 These are native plugins, not Creative Cloud Marketplace installers. For updates and removal, follow *INSTALL.txt* in the relevant archive.
 
