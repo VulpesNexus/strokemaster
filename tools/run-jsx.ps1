@@ -1,4 +1,5 @@
-# run-jsx.ps1 - run one InDesign Stroke Engine build script in the running InDesign 2026.
+# run-jsx.ps1 - run one InDesign Stroke Engine build script in the running InDesign 2026
+# (or InDesign 2027 with -Year 2027).
 #
 # Usage:
 #   powershell -NoProfile -File tools\run-jsx.ps1 build-A-minimal.jsx
@@ -21,9 +22,19 @@ param(
     [Parameter(Mandatory = $true)][string]$Script,
     [string[]]$With = @(),
     [string]$Engine = '',
-    [string]$ArgJson = ''
+    [string]$ArgJson = '',
+    # Which InDesign to run in: 2026 (the default) or 2027. ISE_INDESIGN_YEAR sets it for a
+    # whole session, so a driver that calls this script many times names the host once.
+    [ValidateSet(2026, 2027)][int]$Year = $(if ($env:ISE_INDESIGN_YEAR) { [int]$env:ISE_INDESIGN_YEAR } else { 2026 })
 )
 $ErrorActionPreference = 'Stop'
+# InDesign 2026 is version 21 and 2027 is 22. COM activation starts the named InDesign when
+# it is not running, so require that one first: a script must never start a second host.
+$hostMajor = $Year - 2005
+$running = @(Get-Process InDesign -ErrorAction SilentlyContinue | Where-Object {
+    $_.Path -and ([System.Diagnostics.FileVersionInfo]::GetVersionInfo($_.Path).FileMajorPart -eq $hostMajor)
+})
+if ($running.Count -ne 1) { throw "Start InDesign $Year first: exactly one must be running (found $($running.Count))." }
 
 function ConvertTo-JsPath([string]$Path) {
     return (($Path -replace '\\', '/') -replace "'", "\'")
@@ -74,5 +85,6 @@ try {
 __r;
 "@
 
-$app = New-Object -ComObject InDesign.Application.2026
+$app = New-Object -ComObject ("InDesign.Application.$Year")
+if ([string]$app.Version -notmatch ('^' + $hostMajor + '\.')) { throw "Connected to InDesign $($app.Version), not InDesign $Year; nothing was run." }
 $app.DoScript($js, 1246973031)

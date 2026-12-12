@@ -1,0 +1,112 @@
+{
+ "schema": 1,
+ "marks": [
+  "496e44657369676e5374726f6b65456e67696e65",
+  "496e44657369676e205374726f6b6520456e67696e65",
+  "0005a200",
+  "00a20500"
+ ],
+ "idml_marks": [
+  "InDesignStrokeEngine",
+  "InDesign Stroke Engine",
+  "5A200",
+  "5a200",
+  "368128"
+ ],
+ "files": [
+  {
+   "file": "ED1-edited.indd",
+   "bytes": 1265664,
+   "sha256": "d2786cee727c29d4857a8fc118e598a92207fd221e0fbe7c15a2f06b5ac889d3",
+   "hits": [
+    "00a20500"
+   ]
+  },
+  {
+   "file": "ED2-edited.indd",
+   "bytes": 1273856,
+   "sha256": "b1a4c7a6bbddf5ce5d85d6c1993fc55c3b0bd1de91bdd270c2a78ecdd945046d",
+   "hits": [
+    "00a20500"
+   ]
+  },
+  {
+   "file": "ED4-edited.indd",
+   "bytes": 1421312,
+   "sha256": "33e1307975952290bd1044395b622b6572c7ecda32755111a054233c8f48457f",
+   "hits": [
+    "00a20500"
+   ]
+  },
+  {
+   "file": "ED1.indd",
+   "bytes": 1036288,
+   "sha256": "7a4a195d160fc97a6fdd4a06ec6cc00e24c92c315efac7c8cb67b2d73b869a1c",
+   "hits": [
+    "00a20500"
+   ]
+  },
+  {
+   "file": "ED2.indd",
+   "bytes": 1036288,
+   "sha256": "0d75b3ea19c3e5f6fbd4ddcc21cbeeb002b979994bdb076737bd906691b67aa4",
+   "hits": [
+    "00a20500"
+   ]
+  },
+  {
+   "file": "ED3.indd",
+   "bytes": 1265664,
+   "sha256": "cb8fc8f17ae76c29996a23316f3a4bc7c87ccab85dc967d8f2c4e726d408669e",
+   "hits": [
+    "00a20500"
+   ]
+  },
+  {
+   "file": "ED4.indd",
+   "bytes": 1114112,
+   "sha256": "985311eacb8e35bfc77dba4a6cd4727d2d61dfd3fb1caaf833ea379009eca714",
+   "hits": [
+    "00a20500"
+   ]
+  },
+  {
+   "file": "ED4.idml",
+   "bytes": 68887,
+   "sha256": "0e099924535fbac6163b018fd9121abb5fc34f90c536bb75a908ee5b0fbc726e",
+   "hits": []
+  },
+  {
+   "file": "from-idml.indd",
+   "bytes": 1286144,
+   "sha256": "ca97c5ae5b9f98dc4087361d9800998b7de22b3cd97d43b59a753b163d35635c",
+   "hits": [
+    "00a20500"
+   ]
+  },
+  {
+   "file": "saved.indd",
+   "bytes": 1261568,
+   "sha256": "96be669d6f39fbcbe037c21bc38c6011b34285c83832cede132e8ec29952cecf",
+   "hits": []
+  },
+  {
+   "file": "victims.idml",
+   "bytes": 57860,
+   "sha256": "08c01fac736a96741f989be48ddf5f65c1e255f2599fb456bd3b6bc7f9772ed7",
+   "hits": []
+  },
+  {
+   "file": "RT.save.src.indd",
+   "bytes": 1261568,
+   "sha256": "8decad685001fa2b1d1e27973b51de8257d531077f23fc98b69346e1d0194753",
+   "hits": []
+  },
+  {
+   "file": "RT.package-copy.indd",
+   "bytes": 1261568,
+   "sha256": "8decad685001fa2b1d1e27973b51de8257d531077f23fc98b69346e1d0194753",
+   "hits": []
+  }
+ ]
+}

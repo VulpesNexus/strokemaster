@@ -118,6 +118,15 @@
         }
     }
 
+    // A fixture saved by an older InDesign opens as a converted, untitled document, and a
+    // bare save() then asks for a file name, which fails with no user interaction
+    // ("User canceled this action", InDesign 22 on the 21.x corpus). Save it over the
+    // working copy it was opened from instead, which is what save() does otherwise.
+    function saveInPlace(doc, copy) {
+        if (doc.converted) { doc.save((copy instanceof File) ? copy : new File(copy)); }
+        else { doc.save(); }
+    }
+
     function lifecycle(id, source, editFn) {
         var copy = cert.copyFile(source, out + '/work/' + id + '.indd');
         var doc = lib.track(app.open(copy, false)), log = [];
@@ -135,7 +144,7 @@
         while (guard++ < 500) { try { doc.redo(); redone++; } catch (e) { break; } if (history(doc) >= h1) { break; } }
         doc.recompose();
         stage(doc, id + '-redone', { redoSteps: redone });
-        doc.save();
+        saveInPlace(doc, copy);
         doc.close(SaveOptions.NO);
         doc = lib.track(app.open(copy, false));
         stage(doc, id + '-reopened');
@@ -168,7 +177,7 @@
                 var doc = lib.track(app.open(copy, false));
                 frame(doc, 'VC05').parentStory.paragraphs[0].strokeWeight = (c % 2) ? 8 : 3;
                 doc.recompose();
-                doc.save();
+                saveInPlace(doc, copy);
                 doc.close(SaveOptions.NO);
                 doc = lib.track(app.open(copy, false));
                 stage(doc, 'ED3-cycle' + c, { vc05Weight: (c % 2) ? 8 : 3 });
