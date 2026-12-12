@@ -1,7 +1,10 @@
-# build-plugin.ps1 - build the InDesign Stroke Engine plugin against the InDesign 2026 SDK.
+# build-plugin.ps1 - build the InDesign Stroke Engine plugin against the InDesign 2026 or
+# 2027 SDK. A plugin loads only in the InDesign its SDK belongs to, and both SDKs build into
+# the same build\<variant> folder, so build for one InDesign, install, then build for the other.
 #
 # Usage:
 #   powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "<path to Adobe InDesign 2026 SDK>"
+#   powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "<path to Adobe InDesign 2027 SDK>"
 #   powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "..." -Configuration Debug
 #   powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "..." -UI   (the StrokeMaster panel)
 #
@@ -14,6 +17,9 @@
 #   - Non-ASCII characters in the SDK path break the SDK's build tools, so the build runs
 #     through a junction with an ASCII path, created in the temporary folder and removed after.
 #   - Build output stays in build\ inside this repository; nothing is written into the SDK.
+#   - The 2027 SDK's GeneralBuildFlags.h holds a character that some system code pages cannot
+#     represent (932, for one). The compiler then raises C4819, which /WX turns into an error
+#     in the SDK's own precompiled header, so that warning is switched off for the build.
 # Pure ASCII: this file is read in the system codepage.
 param(
     [Parameter(Mandatory = $true)][string]$SdkPath,
@@ -169,6 +175,8 @@ try {
         (Get-Content -LiteralPath $source) -replace '\.\.\\\.\.\\\.\.', $junction |
             Set-Content -LiteralPath $pair[1] -Encoding ASCII
     }
+    # C4819 (see the header): an SDK header the system code page cannot represent.
+    Add-Content -LiteralPath $cppRsp -Value '/wd4819' -Encoding ASCII
 
     # odfrc remembers the .fr file it last compiled here and stops if a different path turns up.
     # A repository that has moved, or output from a build that predates stable junction names,

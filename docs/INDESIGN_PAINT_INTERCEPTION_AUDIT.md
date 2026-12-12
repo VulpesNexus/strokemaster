@@ -82,57 +82,57 @@ The remaining architecture blocker is a supported, sufficiently selective native
 
 ## Source references
 
-[S1]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/graphics/DocumentContextID.h:108>
+[S1]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/graphics/DocumentContextID.h:108>
 
-[S2]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IWaxRunText.h:39>
+[S2]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IWaxRunText.h:39>
 
-[S3]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/CWaxRunText.h:43>
+[S3]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/CWaxRunText.h:43>
 
-[S4]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/graphics/IDrwEvtDispatcher.h:83>
+[S4]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/graphics/IDrwEvtDispatcher.h:83>
 
-[S5]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/libs/publiclib/pageitems/basicinterfaces/CShape.cpp:192>
+[S5]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/libs/publiclib/pageitems/basicinterfaces/CShape.cpp:192>
 
-[S6]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IParagraphComposer.h:57>
+[S6]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IParagraphComposer.h:57>
 
-[S7]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/sdksamples/singlelinecomposer/SLC.fr:93>
+[S7]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/sdksamples/singlelinecomposer/SLC.fr:93>
 
-[S8]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/sdksamples/singlelinecomposer/SLCTextGlyphNode.cpp:481>
+[S8]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/sdksamples/singlelinecomposer/SLCTextGlyphNode.cpp:481>
 
-[S9]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IGlobalTextAdornment.h:68>
+[S9]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IGlobalTextAdornment.h:68>
 
-[S10]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/ITextAdornment.h:44>
+[S10]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/ITextAdornment.h:44>
 
-[S11]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IWaxRunShape.h:35>
+[S11]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IWaxRunShape.h:35>
 
-[S12]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IWaxLineShape.h:55>
+[S12]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IWaxLineShape.h:55>
 
-[S13]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/architecture/IParcelShape.h:61>
+[S13]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/architecture/IParcelShape.h:61>
 
-[S14]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/graphics/IDrawMgr.h:48>
+[S14]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/graphics/IDrawMgr.h:48>
 
-[S15]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/graphics/IGraphicsPort.h:542>
+[S15]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/graphics/IGraphicsPort.h:542>
 
-[S16]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IWaxRenderData.h:70>
+[S16]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/IWaxRenderData.h:70>
 
-[S17]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/TextID.h:71>
+[S17]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/TextID.h:71>
 
-[S18]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/TextDrawInfo.h:52>
+[S18]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/TextDrawInfo.h:52>
 
-[S19]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/docs/html/classk_wax_text_run_boss.html>
+[S19]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/docs/html/classk_wax_text_run_boss.html>
 
-[S20]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/architecture/IObjectModel.h:165>
+[S20]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/architecture/IObjectModel.h:165>
 
-[S21]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/architecture/IClassInfo.h:60>
+[S21]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/architecture/IClassInfo.h:60>
 
-[S22]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/SchemaTypes.h:23>
+[S22]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/SchemaTypes.h:23>
 
-[S23]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/ITextUtils.h:1216>
+[S23]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/interfaces/text/ITextUtils.h:1216>
 
-[S24]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/TextDrawPriority.h:32>
+[S24]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/TextDrawPriority.h:32>
 
-[S25]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/DrawPassInfo.h:90>
+[S25]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/DrawPassInfo.h:90>
 
-[S26]: <../../../Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/DrawFilter.h:31>
+[S26]: <../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/source/public/includes/DrawFilter.h:31>
 
 [R1]: <../plugin/source/Ise.fr:66>
 

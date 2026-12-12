@@ -48,7 +48,7 @@ exe = output / "TopologyAdapterTests.exe"
 command = [str(msvc / "bin/Hostx64/x64/cl.exe"), "/nologo", "/std:c++17", "/EHsc", "/MD", "/W4", "/WX",
            "/utf-8", str(root / "TopologyAdapterTests.cpp"), f"/Fo{output / 'TopologyAdapterTests.obj'}", f"/Fe{exe}"]
 if real_core:
-    boost = root.parents[3] / "Adobe SDK/Adobe InDesign 2026 SDK/external/dva/third_party/boost_libraries"
+    boost = root.parents[2] / ".workspace/Adobe SDK/Adobe InDesign 2026 SDK/external/dva/third_party/boost_libraries"
     if not (boost / "boost/version.hpp").is_file():
         raise RuntimeError("External Boost headers unavailable")
     core_object = output / "topology_region.obj"

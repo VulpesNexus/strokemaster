@@ -6,6 +6,12 @@
 #   powershell -NoProfile -File tools\install-indesign-plugin.ps1 -Variant Release-RouteW -ValidateOnly
 #   powershell -NoProfile -File tools\install-indesign-plugin.ps1 -Variant Release-UI -Name StrokeMasterUI
 #
+# -InDesign names another InDesign's folder, for a variant built against that InDesign's SDK:
+#   ... -Variant Release-RouteX -InDesign 'C:\Program Files\Adobe\Adobe InDesign 2027'
+# A backup does not record which InDesign it came from: give the same -InDesign with -Restore.
+# Nothing checks that a build matches the InDesign it is installed into, and both SDKs build
+# into the same build\<variant> folder, which holds whichever SDK built last.
+#
 # -Name picks the plugin: InDesignStrokeEngine (the default), or StrokeMasterUI, the
 # StrokeMaster panel; each lives in a folder of its own under Plug-Ins.
 #

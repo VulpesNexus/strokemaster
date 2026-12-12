@@ -8,10 +8,10 @@ Fix stroke overlaps, miter spikes, and enclosed gaps in Adobe Illustrator and In
 
 | Plugin | Download | Tested host |
 | --- | --- | --- |
-| Illustrator | [Windows x64 ZIP](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.0/StrokeMaster-1.2.0-Illustrator-Windows-x64.zip) | Illustrator 2026, 30.8.2 |
+| Illustrator | [Windows x64 ZIP](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.0/StrokeMaster-1.2.0-Illustrator-Windows-x64.zip) | Illustrator 2026, 30.8.2; also loads in Illustrator 2027 (31.0.1, tried by hand) |
 | InDesign, including its panel | [Windows x64 ZIP](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.0/StrokeMaster-1.2.0-InDesign-Windows-x64.zip) | InDesign 2026, 21.6 |
 
-macOS and other host versions are not currently supported by these downloads. Each archive includes installation instructions and licenses; the release includes checksums.
+The InDesign download loads in InDesign 2026 only: an InDesign plugin loads in the version it was built for. The source builds against the InDesign 2027 SDK too, and such a build was tried by hand on InDesign 2027 (22.0.1) on 2026-12-12, where it appeared to work as it does in 2026; it has not been certified there, and no InDesign 2027 download is published yet. macOS and other host versions are not currently supported by these downloads. Each archive includes installation instructions and licenses; the release includes checksums.
 
 ## What it does
 
@@ -26,9 +26,11 @@ The two hosts have different capabilities. Read [what to know](docs/WHAT_TO_KNOW
 
 Quit the host before installing or updating, back up an older plugin, and keep only one installed copy.
 
-**Illustrator:** copy *StrokeMasterRegionProbe.aip* into *%ProgramFiles%\Adobe\Adobe Illustrator 2026\Plug-ins* with administrator permission. Alternatively, use *%LOCALAPPDATA%\Adobe Illustrator Plug-ins\30* and select that shared folder under *Edit > Preferences > Plug-ins & Scratch Disks > Additional Plug-ins Folder*. That single preference is shared by all additional plugins; do not point it at a StrokeMaster-only folder. Restart Illustrator. Duplicate copies can prevent the additional folder from loading.
+**Illustrator 2026 or 2027:** copy *StrokeMasterRegionProbe.aip* into *%ProgramFiles%\Adobe\Adobe Illustrator 2026\Plug-ins* (or *Adobe Illustrator 2027\Plug-ins*) with administrator permission. Alternatively, use *%LOCALAPPDATA%\Adobe Illustrator Plug-ins\30* for Illustrator 2026, or *%LOCALAPPDATA%\Adobe Illustrator Plug-ins\31* for Illustrator 2027, and select that shared folder under *Edit > Preferences > Plug-ins & Scratch Disks > Additional Plug-ins Folder*. That single preference is shared by all additional plugins, and each Illustrator version keeps its own; do not point it at a StrokeMaster-only folder. Restart Illustrator. Duplicate copies can prevent the additional folder from loading.
 
-**InDesign:** copy both folders from the archive's *Plug-Ins* folder into *%ProgramFiles%\Adobe\Adobe InDesign 2026\Plug-Ins* with administrator permission. Keep each parenthesized resources folder alongside its *.pln* file. Restart InDesign, then open *Window > StrokeMaster*.
+**InDesign 2026:** copy both folders from the archive's *Plug-Ins* folder into *%ProgramFiles%\Adobe\Adobe InDesign 2026\Plug-Ins* with administrator permission. Keep each parenthesized resources folder alongside its *.pln* file. Restart InDesign, then open *Window > StrokeMaster*.
+
+**InDesign 2027:** the published archive does not load there. Build the engine and the panel against the InDesign 2027 SDK with *plugin\build-plugin.ps1*, then copy the two built folders into *%ProgramFiles%\Adobe\Adobe InDesign 2027\Plug-Ins* the same way; *tools\install-indesign-plugin.ps1 -InDesign* does the copy and verifies it.
 
 These are native plugins, not Creative Cloud Marketplace installers. For updates and removal, follow *INSTALL.txt* in the relevant archive.
 

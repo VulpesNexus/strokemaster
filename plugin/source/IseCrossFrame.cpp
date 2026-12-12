@@ -80,6 +80,14 @@
 #include "IChangeManager.h"
 #include "CResponder.h"
 #include "ISubject.h"
+#include "BuildNumber.h"
+// The InDesign 2027 SDK (22.0) made ISubject::AttachmentType a bit mask and renamed
+// kBothAttachments; the regular-and-lazy value means the same thing in both SDKs.
+#if kMajorVersionNumberForResource >= 22
+#define ISE_BOTH_ATTACHMENTS ISubject::kRegularAndLazyAttachment
+#else
+#define ISE_BOTH_ATTACHMENTS ISubject::kBothAttachments
+#endif
 #include "IDocument.h"
 #include "IDocumentSignalData.h"
 #include "ISignalMgr.h"
@@ -840,8 +848,8 @@ void WatchScreenSubject(IPMUnknown* item, const PMIID& protocol)
     InterfacePtr<IObserver> observer(db, db->GetRootUID(), IID_ISESCREENOBSERVER);
     InterfacePtr<ISubject> subject(item, UseDefaultIID());
     if (observer != nil && subject != nil &&
-        !subject->IsAttached(ISubject::kBothAttachments, observer, protocol, IID_ISESCREENOBSERVER))
-        subject->AttachObserver(ISubject::kBothAttachments, observer, protocol, IID_ISESCREENOBSERVER);
+        !subject->IsAttached(ISE_BOTH_ATTACHMENTS, observer, protocol, IID_ISESCREENOBSERVER))
+        subject->AttachObserver(ISE_BOTH_ATTACHMENTS, observer, protocol, IID_ISESCREENOBSERVER);
 }
 
 class ScreenOrder : public ICallback
