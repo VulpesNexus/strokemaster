@@ -63,7 +63,13 @@ The stroke-behind adornment answers `kTrue` to `IGlobalTextAdornment::GetHasInkB
 
 So it is neither the document add-in, nor the observers, nor the model-plugin flag, and it is not new in InDesign 22. The answer was added on 2026-11-02 with the screen-refresh fix (`cfad900`: cross-frame holes can extend beyond the run's own stroke bounds on screen), after the last session that scanned saved documents, and it shipped in 1.2.0. The same test on InDesign 21.6.1 with the released 1.2.0 engine (`54891ef8`) and panel marks the same two documents.
 
-What is not known: what the screen loses when the adornment reports no ink bounds. The ink bounds were added for the screen, and no session here looks at the screen; a hand test of closed holes across frames, on screen, with the changed build would tell.
+## The fix
+
+`GetHasInkBounds` answers `kFalse` again, and *tests/scripts/test_no_adornment_ink_bounds.ps1* fails if any adornment in *plugin/source* answers otherwise. The plugin version becomes 1.2.1. With that engine and the panel installed in InDesign 22.0.1, the six-document test saves six clean documents.
+
+What the screen loses was tried by hand on 2026-12-12, since the ink bounds were added for the screen and no session here looks at it. Closed holes across frames were compared on screen between InDesign 2026 with 1.2.0 (ink bounds reported) and InDesign 2027 with the changed build (none reported): in the cross-frame corpus document and in a document made for the test, with scrolling, zooming, and the switch turned on and off, both draw the same. The document saved by hand during that test is clean.
+
+The changed build is not certified yet: the candidate session has to be repeated with it on InDesign 22 and on InDesign 21.6.
 
 ## Other observations
 

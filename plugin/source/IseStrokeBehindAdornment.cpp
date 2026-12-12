@@ -703,8 +703,13 @@ public:
 #endif
     virtual bool16 GetCheckCouldDraw() { return kFalse; }
     virtual bool16 GetCouldDraw(const IWaxRun*, const IWaxRenderData*, const IWaxGlyphs*) { return kTrue; }
-    /** Cross-frame holes can extend beyond the run's native stroke bounds on screen. */
-    virtual bool16 GetHasInkBounds() { return kTrue; }
+    /** No ink bounds of its own. Cross-frame holes can extend beyond the run's native stroke
+        bounds on screen, and from 2026-11-02 this answered kTrue for them; but InDesign (21.6
+        and 22.0 alike) then records the adornment's class with the composed text, and a saved
+        document keeps this plugin's ID and name (docs/ROUTE_X_INDESIGN_22_2026-12-12.md). A
+        plugin that writes nothing into documents cannot report ink bounds, so GetInkBounds
+        below is never asked. */
+    virtual bool16 GetHasInkBounds() { return kFalse; }
     virtual void GetInkBounds(PMRect* bounds, const IWaxRun* run, const IWaxRenderData* data, const IWaxGlyphs* glyphs)
     {
 #ifdef ISE_ROUTE_X

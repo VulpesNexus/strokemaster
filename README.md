@@ -13,7 +13,7 @@ Fix stroke overlaps, miter spikes, and enclosed gaps in Adobe Illustrator and In
 
 The InDesign download loads in InDesign 2026 only: an InDesign plugin loads in the version it was built for. The source builds against the InDesign 2027 SDK too, and such a build corrects the same cases on InDesign 2027 (22.0.1) as on 2026. It is not certified there, and no InDesign 2027 download is published.
 
-**Known issue in the InDesign plugin, 1.2.0 included:** a document whose text is composed while the plugin is installed keeps the plugin's name and ID when saved, on InDesign 2026 and 2027 alike. Such a document opens without the plugin and without a warning, and nothing else in it changes. The cause is found and a fix is being decided: see the [InDesign 2027 results](docs/ROUTE_X_INDESIGN_22_2026-12-12.md#the-cause). macOS and other host versions are not currently supported by these downloads. Each archive includes installation instructions and licenses; the release includes checksums.
+**Known issue in the InDesign plugin, 1.2.0 included:** a document whose text is composed while the plugin is installed keeps the plugin's name and ID when saved, on InDesign 2026 and 2027 alike. Such a document opens without the plugin and without a warning, and nothing else in it changes. The source is fixed and the fixed build is being certified for a 1.2.1 download: see the [InDesign 2027 results](docs/ROUTE_X_INDESIGN_22_2026-12-12.md#the-fix). macOS and other host versions are not currently supported by these downloads. Each archive includes installation instructions and licenses; the release includes checksums.
 
 ## What it does
 

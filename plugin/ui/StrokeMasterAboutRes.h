@@ -34,7 +34,7 @@
 #define SM_VERSION_MAJOR    1
 #define SM_VERSION_MINOR    2
 #define SM_VERSION_PATCH    0
-#define SM_WVERSION         L"1.2.0"
+#define SM_WVERSION         L"1.2.1"
 
 #define SM_COPY             L"\x00A9"   /* U+00A9 copyright sign */
 #define SM_REPO_URL         L"https://github.com/VulpesNexus/strokemaster"
