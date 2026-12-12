@@ -4,16 +4,17 @@ Fix stroke overlaps, miter spikes, and enclosed gaps in Adobe Illustrator and In
 
 ## Download
 
-**[StrokeMaster 1.2.0](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.0)** provides two separate downloads:
+Three separate Windows x64 downloads:
 
 | Plugin | Download | Tested host |
 | --- | --- | --- |
-| Illustrator | [Windows x64 ZIP](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.0/StrokeMaster-1.2.0-Illustrator-Windows-x64.zip) | Illustrator 2026, 30.8.2; also loads in Illustrator 2027 (31.0.1, tried by hand) |
-| InDesign, including its panel | [Windows x64 ZIP](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.0/StrokeMaster-1.2.0-InDesign-Windows-x64.zip) | InDesign 2026, 21.6 |
+| Illustrator | [1.2.0 ZIP](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.0/StrokeMaster-1.2.0-Illustrator-Windows-x64.zip) | Illustrator 2026, 30.8.2; also loads in Illustrator 2027 (31.0.1, tried by hand) |
+| InDesign 2026, including its panel | [1.2.1 ZIP](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.1/StrokeMaster-1.2.1-InDesign-2026-Windows-x64.zip) | InDesign 2026, 21.6.1 |
+| InDesign 2027, including its panel | [1.2.1 ZIP](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.1/StrokeMaster-1.2.1-InDesign-2027-Windows-x64.zip) | InDesign 2027, 22.0.1 |
 
-The InDesign download loads in InDesign 2026 only: an InDesign plugin loads in the version it was built for. The source builds against the InDesign 2027 SDK too, and such a build corrects the same cases on InDesign 2027 (22.0.1) as on 2026. The 1.2.1 source is certified there, and no InDesign 2027 download is published yet.
+An InDesign plugin loads only in the InDesign version it was built for, so each version has its own download. [Release 1.2.1](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.1) updates the InDesign plugin only; the Illustrator plugin stays at [1.2.0](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.0).
 
-**Known issue in the InDesign plugin, 1.2.0 included:** a document whose text is composed while the plugin is installed keeps the plugin's name and ID when saved, on InDesign 2026 and 2027 alike. Such a document opens without the plugin and without a warning, and nothing else in it changes. The source is fixed, and the fixed build, 1.2.1, is certified on InDesign 2026 (21.6.1) and 2027 (22.0.1) but not yet published as a download: see the [InDesign 2027 results](docs/ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121). macOS and other host versions are not currently supported by these downloads. Each archive includes installation instructions and licenses; the release includes checksums.
+**Fixed in the InDesign plugin 1.2.1:** with 1.2.0, a document whose text was composed while the plugin was installed kept the plugin's name and ID when saved. Such a document opens without the plugin and without a warning, and nothing else in it changed; it keeps that record. Documents saved with 1.2.1 carry none ([results](docs/ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121)). macOS and other host versions are not currently supported by these downloads. Each archive includes installation instructions and licenses; each release includes checksums.
 
 ## What it does
 
@@ -44,7 +45,7 @@ Start with a copy of your document and enable the corrections you need. Hover ov
 
 **InDesign changes viewing and exports, not the document's contents.** Corrections require the plugin on the viewing machine. Send a PDF exported with StrokeMaster when a recipient does not have it installed. Panel settings apply to all open documents.
 
-For workflows and optional InDesign scripts, see the [usage guide](docs/USING_STROKEMASTER.md). The [release notes](docs/RELEASE_1.2.0.md) cover this version's fixes and remaining limitations, including the development InDesign prefix.
+For workflows and optional InDesign scripts, see the [usage guide](docs/USING_STROKEMASTER.md). The release notes for [1.2.1](docs/RELEASE_1.2.1.md) (InDesign) and [1.2.0](docs/RELEASE_1.2.0.md) cover the fixes and remaining limitations, including the development InDesign prefix.
 
 ## Documentation and feedback
 
