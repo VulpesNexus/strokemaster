@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "marks": [
+  "496e44657369676e5374726f6b65456e67696e65",
+  "496e44657369676e205374726f6b6520456e67696e65",
+  "0005a200",
+  "00a20500"
+ ],
+ "idml_marks": [
+  "InDesignStrokeEngine",
+  "InDesign Stroke Engine",
+  "5A200",
+  "5a200",
+  "368128"
+ ],
+ "files": [
+  {
+   "file": "ED1-edited.indd",
+   "bytes": 1265664,
+   "sha256": "448bc4ba1109d5ffd258ea5704533606069d17b43c441a6d0710134a61fd5606",
+   "hits": []
+  },
+  {
+   "file": "ED2-edited.indd",
+   "bytes": 1273856,
+   "sha256": "297c0df0315ec0205d729e53c565b3edc4ca5654dabb3582fc8a8c5fbbc160ec",
+   "hits": []
+  },
+  {
+   "file": "ED4-edited.indd",
+   "bytes": 1421312,
+   "sha256": "ad00d13fd884999c2e62253b46e1f6869ec757ea3edf77dfcae2f9acdfb9a4d3",
+   "hits": []
+  },
+  {
+   "file": "ED1.indd",
+   "bytes": 1036288,
+   "sha256": "b73be49e81ca854b6e722d7e49ee2705e73e1b7b64def0747ed02b8292e4df02",
+   "hits": []
+  },
+  {
+   "file": "ED2.indd",
+   "bytes": 1036288,
+   "sha256": "3ed3802988189c4304b521e0537e89ff1f26b51d963ec2e3a18a2e6d1d050e0d",
+   "hits": []
+  },
+  {
+   "file": "ED3.indd",
+   "bytes": 1265664,
+   "sha256": "a6e6d02f929eb7213518f9512c7a6fba6fcf9a40038503a1a3a7e51dc733f812",
+   "hits": []
+  },
+  {
+   "file": "ED4.indd",
+   "bytes": 1110016,
+   "sha256": "6e77eab35a86fde9eaf201df142d671b1c77fce1134c874b6462642330d2667b",
+   "hits": []
+  },
+  {
+   "file": "ED4.idml",
+   "bytes": 67294,
+   "sha256": "b4d9b766acdf3ce3c0d19a94305e74cfded183901dc90250656a822779bee2f1",
+   "hits": []
+  },
+  {
+   "file": "from-idml.indd",
+   "bytes": 1290240,
+   "sha256": "d723a69d98c6ff26bc731417c9c251620023dcf59014bebc29e0ac20da6ebefe",
+   "hits": []
+  },
+  {
+   "file": "saved.indd",
+   "bytes": 1261568,
+   "sha256": "ca4588a5bd7dfac4dfe07d484f8870e3dd5c5252563c7092b338c3c2a8828c92",
+   "hits": []
+  },
+  {
+   "file": "victims.idml",
+   "bytes": 57860,
+   "sha256": "ade928286ffc546008d7b751b3af0021c26f69a30f9086dadc20827b2cbc0250",
+   "hits": []
+  },
+  {
+   "file": "RT.save.src.indd",
+   "bytes": 1261568,
+   "sha256": "3ff1ce4a9e09f8ee5e096deabb5309a411fc80367f8c3b63d2ccc0405c3c5516",
+   "hits": []
+  },
+  {
+   "file": "RT.package-copy.indd",
+   "bytes": 1261568,
+   "sha256": "3ff1ce4a9e09f8ee5e096deabb5309a411fc80367f8c3b63d2ccc0405c3c5516",
+   "hits": []
+  }
+ ]
+}

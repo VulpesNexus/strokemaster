@@ -1,13 +1,13 @@
 {
  "schema": 1,
- "label": "route X 6182edb3 on InDesign 22.0.1.10 against same-day native (N22) and route W (W22)",
+ "label": "route X 91bbf28f (1.2.1) on InDesign 22.0.1.10 against same-day native (N22) and route W (W22)",
  "census": "X",
  "sessions": {
   "native": "native control (research build 68d55297, mode=native), fresh process, InDesign 22.0.1.10",
   "route_w": "route W baseline (research build 68d55297, mode=routew), same process as N22, InDesign 22.0.1.10",
-  "route_x": "route X candidate 6182edb3 with panel 8765200a, fresh process, InDesign 22.0.1.10",
+  "route_x": "route X candidate 91bbf28f (1.2.1, no adornment ink bounds) with panel d5c6f14d, fresh process, InDesign 22.0.1.10",
   "overlap": null,
-  "reference": "route X candidate 6182edb3 with panel 8765200a, fresh process, InDesign 22.0.1.10"
+  "reference": "route X candidate 91bbf28f (1.2.1, no adornment ink bounds) with panel d5c6f14d, fresh process, InDesign 22.0.1.10"
  },
  "corpus_sha256": "29237a413ebddba2d7cff7323ab22bb38444f5df9b62d436b5d85ec63c4b62ff",
  "verdict_counts": {
@@ -24,7 +24,7 @@
      "native_damage_px": 2758,
      "route_w_damage_px": 2758,
      "route_x_damage_px": 2758,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -32,7 +32,7 @@
      "native_damage_px": 2758,
      "route_w_damage_px": 2758,
      "route_x_damage_px": 2758,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -40,7 +40,7 @@
      "native_damage_px": 2750,
      "route_w_damage_px": 2750,
      "route_x_damage_px": 2750,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -56,7 +56,7 @@
      "native_damage_px": 2752,
      "route_w_damage_px": 2752,
      "route_x_damage_px": 2752,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -64,7 +64,7 @@
      "native_damage_px": 2752,
      "route_w_damage_px": 2752,
      "route_x_damage_px": 2752,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -149,7 +149,7 @@
      "native_damage_px": 2758,
      "route_w_damage_px": 2758,
      "route_x_damage_px": 2758,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -157,7 +157,7 @@
      "native_damage_px": 2758,
      "route_w_damage_px": 2758,
      "route_x_damage_px": 2758,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -165,7 +165,7 @@
      "native_damage_px": 2750,
      "route_w_damage_px": 2750,
      "route_x_damage_px": 2750,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -181,7 +181,7 @@
      "native_damage_px": 2752,
      "route_w_damage_px": 2752,
      "route_x_damage_px": 2752,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -189,7 +189,7 @@
      "native_damage_px": 2752,
      "route_w_damage_px": 2752,
      "route_x_damage_px": 2752,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -274,7 +274,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -282,7 +282,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -290,7 +290,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -306,7 +306,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -314,7 +314,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -399,7 +399,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 4198,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -407,7 +407,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 4198,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -415,7 +415,7 @@
      "native_damage_px": 11206,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 4198,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -431,7 +431,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 4248,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -439,7 +439,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 4248,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -524,7 +524,7 @@
      "native_damage_px": 2758,
      "route_w_damage_px": 2758,
      "route_x_damage_px": 2758,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -532,7 +532,7 @@
      "native_damage_px": 2758,
      "route_w_damage_px": 2758,
      "route_x_damage_px": 2758,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -540,7 +540,7 @@
      "native_damage_px": 2750,
      "route_w_damage_px": 2750,
      "route_x_damage_px": 2750,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -556,7 +556,7 @@
      "native_damage_px": 2752,
      "route_w_damage_px": 2752,
      "route_x_damage_px": 2752,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -564,7 +564,7 @@
      "native_damage_px": 2752,
      "route_w_damage_px": 2752,
      "route_x_damage_px": 2752,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -649,7 +649,7 @@
      "native_damage_px": 278,
      "route_w_damage_px": 278,
      "route_x_damage_px": 278,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -657,7 +657,7 @@
      "native_damage_px": 278,
      "route_w_damage_px": 278,
      "route_x_damage_px": 278,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -665,7 +665,7 @@
      "native_damage_px": 278,
      "route_w_damage_px": 278,
      "route_x_damage_px": 278,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -681,7 +681,7 @@
      "native_damage_px": 270,
      "route_w_damage_px": 270,
      "route_x_damage_px": 270,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -689,7 +689,7 @@
      "native_damage_px": 270,
      "route_w_damage_px": 270,
      "route_x_damage_px": 270,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -774,7 +774,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -782,7 +782,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -790,7 +790,7 @@
      "native_damage_px": 11206,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -806,7 +806,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -814,7 +814,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -899,7 +899,7 @@
      "native_damage_px": 6992,
      "route_w_damage_px": 4196,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -907,7 +907,7 @@
      "native_damage_px": 6992,
      "route_w_damage_px": 4196,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -915,7 +915,7 @@
      "native_damage_px": 6974,
      "route_w_damage_px": 4194,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -931,7 +931,7 @@
      "native_damage_px": 7030,
      "route_w_damage_px": 4246,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -939,7 +939,7 @@
      "native_damage_px": 7030,
      "route_w_damage_px": 4246,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -1024,7 +1024,7 @@
      "native_damage_px": 9994,
      "route_w_damage_px": 4826,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1032,7 +1032,7 @@
      "native_damage_px": 9994,
      "route_w_damage_px": 4826,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1040,7 +1040,7 @@
      "native_damage_px": 9986,
      "route_w_damage_px": 4818,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1056,7 +1056,7 @@
      "native_damage_px": 9988,
      "route_w_damage_px": 4784,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -1064,7 +1064,7 @@
      "native_damage_px": 9988,
      "route_w_damage_px": 4784,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -1149,7 +1149,7 @@
      "native_damage_px": 11170,
      "route_w_damage_px": 4150,
      "route_x_damage_px": 3274,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1157,7 +1157,7 @@
      "native_damage_px": 11170,
      "route_w_damage_px": 4150,
      "route_x_damage_px": 3274,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1165,7 +1165,7 @@
      "native_damage_px": 11206,
      "route_w_damage_px": 4196,
      "route_x_damage_px": 3320,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1181,7 +1181,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 3372,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -1189,7 +1189,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 3372,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -1274,7 +1274,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1282,7 +1282,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1290,7 +1290,7 @@
      "native_damage_px": 11206,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1306,7 +1306,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -1314,7 +1314,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -1399,7 +1399,7 @@
      "native_damage_px": 11118,
      "route_w_damage_px": 4296,
      "route_x_damage_px": 219,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1407,7 +1407,7 @@
      "native_damage_px": 11118,
      "route_w_damage_px": 4296,
      "route_x_damage_px": 219,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1415,7 +1415,7 @@
      "native_damage_px": 11116,
      "route_w_damage_px": 4292,
      "route_x_damage_px": 218,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1431,7 +1431,7 @@
      "native_damage_px": 11238,
      "route_w_damage_px": 4470,
      "route_x_damage_px": 355,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -1439,7 +1439,7 @@
      "native_damage_px": 11238,
      "route_w_damage_px": 4470,
      "route_x_damage_px": 355,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -1524,7 +1524,7 @@
      "native_damage_px": 7287,
      "route_w_damage_px": 2461,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1532,7 +1532,7 @@
      "native_damage_px": 7287,
      "route_w_damage_px": 2461,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1540,7 +1540,7 @@
      "native_damage_px": 7277,
      "route_w_damage_px": 2461,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1556,7 +1556,7 @@
      "native_damage_px": 7275,
      "route_w_damage_px": 2461,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -1564,7 +1564,7 @@
      "native_damage_px": 7275,
      "route_w_damage_px": 2461,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -1649,7 +1649,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1657,7 +1657,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1665,7 +1665,7 @@
      "native_damage_px": 11206,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1681,7 +1681,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -1689,7 +1689,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -1774,7 +1774,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1782,7 +1782,7 @@
      "native_damage_px": 11214,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1790,7 +1790,7 @@
      "native_damage_px": 11206,
      "route_w_damage_px": 4198,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1806,7 +1806,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -1814,7 +1814,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -1899,7 +1899,7 @@
      "native_damage_px": 11170,
      "route_w_damage_px": 4196,
      "route_x_damage_px": 4196,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1907,7 +1907,7 @@
      "native_damage_px": 11170,
      "route_w_damage_px": 4196,
      "route_x_damage_px": 4196,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1915,7 +1915,7 @@
      "native_damage_px": 11162,
      "route_w_damage_px": 4196,
      "route_x_damage_px": 4196,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -1931,7 +1931,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 4248,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -1939,7 +1939,7 @@
      "native_damage_px": 11148,
      "route_w_damage_px": 4248,
      "route_x_damage_px": 4248,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -2024,7 +2024,7 @@
      "native_damage_px": 3814,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2032,7 +2032,7 @@
      "native_damage_px": 3814,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2040,7 +2040,7 @@
      "native_damage_px": 3806,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2056,7 +2056,7 @@
      "native_damage_px": 3764,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -2064,7 +2064,7 @@
      "native_damage_px": 3764,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -2149,7 +2149,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2157,7 +2157,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2165,7 +2165,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2181,7 +2181,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -2189,7 +2189,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -2274,7 +2274,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2282,7 +2282,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2290,7 +2290,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2306,7 +2306,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -2314,7 +2314,7 @@
      "native_damage_px": 0,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -2399,7 +2399,7 @@
      "native_damage_px": 2751,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2407,7 +2407,7 @@
      "native_damage_px": 2751,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2415,7 +2415,7 @@
      "native_damage_px": 2747,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2431,7 +2431,7 @@
      "native_damage_px": 2745,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -2439,7 +2439,7 @@
      "native_damage_px": 2745,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -2524,7 +2524,7 @@
      "native_damage_px": 21056,
      "route_w_damage_px": 21056,
      "route_x_damage_px": 21056,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2532,7 +2532,7 @@
      "native_damage_px": 21056,
      "route_w_damage_px": 21056,
      "route_x_damage_px": 21056,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2540,7 +2540,7 @@
      "native_damage_px": 21056,
      "route_w_damage_px": 21056,
      "route_x_damage_px": 21056,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2556,7 +2556,7 @@
      "native_damage_px": 21056,
      "route_w_damage_px": 21056,
      "route_x_damage_px": 21056,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -2564,7 +2564,7 @@
      "native_damage_px": 21056,
      "route_w_damage_px": 21056,
      "route_x_damage_px": 21056,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
@@ -2649,7 +2649,7 @@
      "native_damage_px": 3814,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "412c8a12013eb97724e5c5568c9b6f07fa6a171728bac6d6eb8489366d933cae",
+     "route_x_sha256": "349065871e57728bc6b8136607cb6327b1ade07d1089d54e61668f7a31ca9b4f",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2657,7 +2657,7 @@
      "native_damage_px": 3814,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "101e6c72282933d09f609d8afe932411c37c8bc935a4167d5e258ae2d0cdbe83",
+     "route_x_sha256": "3bacaa7835bd68abb315aa44f6458d78690d2bb55dd29904e04e97da2c340244",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2665,7 +2665,7 @@
      "native_damage_px": 3806,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "70a5754215cb47a86f355e0da5fa355e88beeb014632e937d206f675ee56bb13",
+     "route_x_sha256": "5357b2f0c8764e6c87bafc188b0b7ea5be24ae1824832c5de158234fd4ab7950",
      "renderer": "MuPDF 1.28.2",
      "verdict": "PASS"
     },
@@ -2681,7 +2681,7 @@
      "native_damage_px": 3764,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "fe77f3ccbcf95f59e0310f0636f277389b7d050f44b83f33f80a58309f86fb30",
+     "route_x_sha256": "de7bbed120bd6d0a037671347ee8c6b2f1b9d94a35fccc1abaa208289a64f81b",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     },
@@ -2689,7 +2689,7 @@
      "native_damage_px": 3764,
      "route_w_damage_px": 0,
      "route_x_damage_px": 0,
-     "route_x_sha256": "b1ea70c081de935b9329c2088042901efbb92fc2945260c02112718a11ab61de",
+     "route_x_sha256": "83ff28aab8619c3eadb9fcb28072a54052a4bd0824a3ee15e143cc30125cab97",
      "renderer": "Ghostscript",
      "verdict": "PASS"
     }
