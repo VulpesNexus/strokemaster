@@ -4,7 +4,7 @@ Route X was certified on InDesign 21.6 ([recertification of 2026-10-03](ROUTE_X_
 
 ## Verdict
 
-**Route X `6182edb3` on 22.0.1: NOT CERTIFIED.** The corrections pass every measured check, but one criterion fails: documents saved with the plugin installed carry the plugin's name and ID, which they never did on 21.6.
+**Route X `6182edb3` on 22.0.1: NOT CERTIFIED.** The corrections pass every measured check, but one criterion fails: documents saved with the plugin installed carry the plugin's name and ID. The cause is in the plugin, not in InDesign 22, and the released 1.2.0 build does the same on InDesign 2026 (see [the cause](#the-cause)).
 
 | Check | Result |
 | --- | --- |
@@ -32,7 +32,7 @@ The records are in *tests/audit/results/routex* (*N22.json*, *W22.json*, *C41.js
 
 ## The mark in saved documents
 
-On InDesign 22, a document whose text is composed while the engine plugin is loaded, and which is then saved, holds the plugin's ID prefix (`0x5A200`) and its file name (`INDESIGNSTROKEENGINE`) in what reads as the document's table of plugins. On 21.6 the same thirteen saved documents were clean.
+A document whose text is composed while the engine plugin is loaded, and which is then saved, holds the plugin's ID prefix (`0x5A200`) and its file name (`INDESIGNSTROKEENGINE`) in what reads as the document's table of plugins. The thirteen documents saved by the 21.6 sessions were clean, but the last of those sessions (C33, 2026-10-31) predates the change that causes it.
 
 Measured on 2026-12-12 with six small documents per launch, each launch a fresh process:
 
@@ -50,7 +50,20 @@ Measured on 2026-12-12 with six small documents per launch, each launch a fresh 
 - **No warning on opening.** A marked document opened in InDesign 22 without the plugin, with alerts allowed, opened with no dialog.
 - **The mark stays.** Saved again without the plugin, with or without a further edit, the document still carries it.
 
-What is not known: which registration InDesign 22 records (the global text adornments, the interfaces added to the document boss, or the model-plugin flag), and therefore whether the plugin can avoid it. The SDK's adornment and wax headers are identical in the 2026 and 2027 SDKs. Building a variant with only the fill-repaint adornment, and one without the document add-in, and repeating the six-document test with each, would tell.
+## The cause
+
+The stroke-behind adornment answers `kTrue` to `IGlobalTextAdornment::GetHasInkBounds` (*plugin/source/IseStrokeBehindAdornment.cpp*). InDesign then records that adornment's class (`kIseStrokeBehindAdornmentBoss`, `0x5A201`) with the composed text, and with it the plugin, in the saved document. Isolated on 2026-12-12 with the six-document test, one engine build per launch of InDesign 22.0.1:
+
+| Engine build | Stroked-text and text-edit documents |
+| --- | --- |
+| Fill-repaint adornment only (*Release-ID22*) | clean |
+| Route W: three adornments, no document add-in, not a model plugin (*Release-RouteW-ID22*) | **marked** |
+| Route X candidate `6182edb3` | **marked** |
+| Route X candidate with `GetHasInkBounds` returning `kFalse`, nothing else changed | clean |
+
+So it is neither the document add-in, nor the observers, nor the model-plugin flag, and it is not new in InDesign 22. The answer was added on 2026-11-02 with the screen-refresh fix (`cfad900`: cross-frame holes can extend beyond the run's own stroke bounds on screen), after the last session that scanned saved documents, and it shipped in 1.2.0. The same test on InDesign 21.6.1 with the released 1.2.0 engine (`54891ef8`) and panel marks the same two documents.
+
+What is not known: what the screen loses when the adornment reports no ink bounds. The ink bounds were added for the screen, and no session here looks at the screen; a hand test of closed holes across frames, on screen, with the changed build would tell.
 
 ## Other observations
 
