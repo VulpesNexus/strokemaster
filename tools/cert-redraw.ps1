@@ -48,7 +48,9 @@ function Invoke-Id([string]$code) {
     return [string]$app.DoScript($code, 1246973031)
 }
 
-$name = Invoke-Id "var d = app.open(File('$copyJs'), true); d.name;"
+# InDesign 2027 opens the corpus, saved by an older version, as a converted document without a path,
+# and ise-export-open.jsx finds the document by its path: such a one is saved over its copy first.
+$name = Invoke-Id "var d = app.open(File('$copyJs'), true); if (d.converted) { d.save(File('$copyJs')); } d.name;"
 $doc = "app.documents.itemByName('$name')"
 $props = Invoke-Id "var w = $doc.layoutWindows[0]; var a = []; var p = w.reflect.properties; for (var i = 0; i < p.length; i++) { try { a.push(p[i].name + '=' + w[p[i].name]); } catch (e) { a.push(p[i].name + '=?'); } } a.join('|');"
 $rand = New-Object System.Random($Seed)
@@ -86,7 +88,7 @@ $final = Invoke-Id "var d = $doc; d.textFrames.itemByName('VC05').parentStory.pa
 # export made outside lib.run leaves the saved PDF preferences changed. It writes live.pdf and
 # live-600ppi.png and leaves the document as it is.
 $argJson = @{ docPath = ($copy -replace '\\', '/'); outDir = ($Out -replace '\\', '/'); stem = 'live'; ppi = 600; eps = 'no'; copy = 'no' } | ConvertTo-Json -Compress
-$export = (& (Join-Path $PSScriptRoot 'run-jsx.ps1') ise-export-open.jsx -ArgJson $argJson) -split "`n" | Where-Object { $_ -match '^(pdf|png|ERROR)|restore: fails' } | ForEach-Object { ($_ -split ' \[')[0] }
+$export = (& (Join-Path $PSScriptRoot 'run-jsx.ps1') ise-export-open.jsx -ArgJson $argJson -Year $Year) -split "`n" | Where-Object { $_ -match '^(pdf|png|ERROR)|restore: fails' } | ForEach-Object { ($_ -split ' \[')[0] }
 $export = $export -join '; '
 $closed = Invoke-Id "$doc.close(SaveOptions.NO); 'closed';"
 $record = [ordered]@{ schema = 1; seed = $Seed; steps = $log; saves = $saves; finalModified = $final; export = $export; closed = $closed; windowProperties = $props }

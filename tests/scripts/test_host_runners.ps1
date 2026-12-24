@@ -1,5 +1,5 @@
 # The runners that start or attach to InDesign and Illustrator: every one takes the year of the host
-# (2026 or 2027), and run-ai-fresh.ps1 leaves nothing pending when Illustrator cannot be started.
+# (2026 or 2027) and hands it on, and run-ai-fresh.ps1 leaves nothing pending when Illustrator cannot be started.
 # Starts no Adobe application: the launch is given a text file, in a temporary copy of the script
 # beside a stand-in for the workspace guard. Exits 1 on the first failure. Pure ASCII.
 $ErrorActionPreference = 'Stop'
@@ -16,6 +16,8 @@ foreach ($name in 'run-jsx.ps1', 'run-id-examples.ps1', 'run-id-review.ps1', 'ru
     Assert ('Year' -in @($ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })) "$name takes -Year"
     $fixed = [regex]::Matches($ast.Extent.Text, 'InDesign\.Application\.20\d\d|Illustrator\.Application\.\d\d|Adobe (InDesign|Illustrator) 20\d\d\\|Illustrator \d\d Settings')
     Assert ($fixed.Count -eq 0) "$name names no fixed version"
+    $calls = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.CommandElements[0].Extent.Text -match 'run-jsx\.ps1' }, $true))
+    Assert (@($calls | Where-Object { $_.Extent.Text -notmatch '-Year \$Year' }).Count -eq 0) "$name hands its year on to run-jsx.ps1"
 }
 
 if (Get-Process Illustrator -ErrorAction SilentlyContinue) {
