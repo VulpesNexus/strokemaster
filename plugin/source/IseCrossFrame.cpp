@@ -550,8 +550,7 @@ Box FromRect(const PMRect& r)
 // InDesign sends the frame fill and frame stroke events for every frame, painted or not.
 // A fill covers the path's box. A stroke covers its bounding box, except on an unrotated
 // rectangle, where it covers only four strips around the edge, one weight either side of the
-// path, whatever its alignment: a bordered frame does not cover the text inside it. Any other
-// path of four segments (a diamond, an open zigzag) crosses the middle, and keeps the whole box.
+// path, whatever its alignment: a bordered frame does not cover the text inside it.
 std::vector<Box> FramePaintBoxes(IPMUnknown* item, bool stroke)
 {
     std::vector<Box> out;
@@ -569,15 +568,11 @@ std::vector<Box> FramePaintBoxes(IPMUnknown* item, bool stroke)
     Utils<IGraphicAttributeUtils>()->GetStrokeWeight(weight, style);
     if (weight <= 0) return out;
     InterfacePtr<IPathGeometry> path(item, UseDefaultIID());
-    bool rectangle = path != nil && path->GetNumPaths() == 1 && path->GetNumSegments(0) == 4 && path->IsPathClosed(0) &&
+    bool rectangle = path != nil && path->GetNumPaths() == 1 && path->GetNumSegments(0) == 4 &&
                      std::fabs(ToDouble(toPb[1])) < 1e-9 && std::fabs(ToDouble(toPb[2])) < 1e-9;
     for (int32 i = 0; rectangle && i < 4; ++i) {
         PMPathPointList points;
-        rectangle = path->GetNthSegment(0, i, points) == kLine && points.size() >= 2;
-        if (rectangle) {
-            const PMPoint a = points.front().GetAnchorPoint(), b = points.back().GetAnchorPoint();
-            rectangle = ise_cross_frame::AxisAligned(ToDouble(a.X()), ToDouble(a.Y()), ToDouble(b.X()), ToDouble(b.Y()));
-        }
+        rectangle = path->GetNthSegment(0, i, points) == kLine;
     }
     if (!rectangle) { out.push_back(FromRect(geometry->GetStrokeBoundingBox(toPb))); return out; }
     const double w = ToDouble(weight) * std::max(std::fabs(ToDouble(toPb[0])), std::fabs(ToDouble(toPb[3])));
