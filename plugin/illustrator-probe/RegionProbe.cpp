@@ -3919,8 +3919,12 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                 const bool grouped = !letters && inGroup && ReadRouteRecord(s.art, *dict.operator&(), up) == kRouteNone &&
                                      HasPaintingStroke(s.styles, s.parser, up);
                 bool holes = false;
-                // Version 1.2.0 took a layer for such a group and could leave Close holes' fill on it.
-                if (parented && upLayer && holeGroups.insert(up).second && !CloseHolesField(basic, s, up, false, 1, holes) && holes) ++st.holes;
+                // Version 1.2.0 took a layer for such a group and could leave Close holes' fill and tip fills on it.
+                if (parented && upLayer && holeGroups.insert(up).second) {
+                    bool left = false;
+                    if (!CloseHolesField(basic, s, up, false, 1, holes) && holes) ++st.holes;
+                    if (!TipFields(basic, s, up, false, false, 1, 0, left, true, true) && left) ++st.tips;
+                }
                 if ((want || gReconcile) &&
                     !CloseHolesField(basic, s, items[i], want && !letters && !grouped, 1, holes, ReadAlignment(basic, s, items[i])) && holes)
                     ++st.holes;

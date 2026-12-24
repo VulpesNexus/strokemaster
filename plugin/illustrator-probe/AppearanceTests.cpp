@@ -393,10 +393,15 @@ int main() {
         left->isFill = true;
         left->effects.push_back(new Effect{closeHolesIdentity, new Dict});
         layer->style->fields.push_back(left);
+        auto* tip = new Field;
+        tip->isFill = true;
+        tip->effects.push_back(new Effect{"Adobe Offset Path", new Dict});
+        dict.SetIntegerEntry(As<AIDictionaryRef>(tip->effects[0]->params), dict.Key(kTipFillKey), 1);
+        layer->style->fields.push_back(tip);
         Switches().closeHoles = true;
         Correct({a, b});
         Check(Holes(a) == 1 && Holes(b) == 1, "Close holes' fill goes on each shape");
-        Check(!layer->style || layer->style->fields.empty(), "and none stays on the layer");
+        Check(!layer->style || layer->style->fields.empty(), "and neither it nor a tip fill stays on the layer");
         Switches().closeHoles = false;
     }
     // Flat tips on a threaded story: the effect cannot read live text, so Outline Type comes first.
