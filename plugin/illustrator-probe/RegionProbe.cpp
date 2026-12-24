@@ -3402,8 +3402,9 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 //   - Trim glyph tips off: one mitered at the user's limit, which gives each letter back the
 //     whole miters a lower limit chosen against spikes took.
 // Only with No miter spikes in live text on (off, the stroke keeps the user's limit and its
-// spikes, as Illustrator draws them), a solid stroke of a flat color, and letters that are
-// filled (the fills cover the stroke's inner half these do not draw). They follow every edit
+// spikes, as Illustrator draws them), a solid stroke of a flat color with a Miter join (these fills
+// would square a Round or Bevel corner), and letters that are filled (the fills cover the stroke's
+// inner half these do not draw). They follow every edit
 // and draw the same without the plugin. The Offset Path effect carries kTipFillKey: 1 mitered,
 // 2 round.
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
@@ -3477,9 +3478,9 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     }
     // A group's letters are filled by their own paths (outlined text whose stroke is the group's).
     if (!filled && shape) filled = ChildrenFilled(s, target);
-    if (want && (!have || widest.dash.length > 0 || widest.color.kind == kGradient || widest.color.kind == kPattern ||
+    if (want && (!have || widest.join != kAIMiterJoin || widest.dash.length > 0 || widest.color.kind == kGradient || widest.color.kind == kPattern ||
                  (!filled && (shape || TextUnfilled(s, target))))) {
-        gTipGate = !have ? "no-stroke" : widest.dash.length > 0 ? "dashed" : !filled ? "unfilled" : "paint";
+        gTipGate = !have ? "no-stroke" : widest.join != kAIMiterJoin ? "join" : widest.dash.length > 0 ? "dashed" : !filled ? "unfilled" : "paint";
         want = false;
     }
     const AIReal reach = have ? static_cast<AIReal>(widest.width / 2 * scale) : 0;

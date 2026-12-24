@@ -310,6 +310,21 @@ int main() {
         Correct({a, b});
         Check(Tips(a).size() == 2 && Tips(b).size() == 2, "stroked paths in a group are outlined letters");
     }
+    // A Round or Bevel join: a mitered fill beneath it would square its corners.
+    for (AILineJoin join : {kAIRoundJoin, kAIBevelJoin}) {
+        Item* ring = SquareRing(StrokeField(8, 4, join));
+        Correct({ring});
+        Check(Tips(ring).empty(), "an outlined letter whose stroke has no miter join gets no tip fill");
+        Item* type = Text({StrokeField(8, 4, join)}, 0);
+        bool changed = false;
+        TipFields(&basic, suites, Handle(type), true, false, 1, 4, changed);
+        Check(!changed && Tips(type).empty(), "nor does live text");
+        Item* before = SquareRing(StrokeField(8, 4));
+        Correct({before});
+        FirstStroke(before)->stroke.join = join;
+        Correct({before}, true);
+        Check(Tips(before).empty(), "tip fills made while the join was Miter come off");
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {
