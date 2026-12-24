@@ -7,19 +7,24 @@ Run from the repository root with *requirements.txt* installed in *.venv/* and N
 .\.venv\Scripts\python.exe -B tests/geometry/build_core_api.py --help
 ```
 
-After verifying those dependencies, these commands exercise geometry, evidence parsing, and real JSX against mocks. They do not launch Adobe:
+After verifying those dependencies, these commands exercise geometry, evidence parsing, the panel layout, the installer's version check, the adornments' ink-bounds answer, and real JSX against mocks. They do not launch Adobe:
 
 ```powershell
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests/geometry -v
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests/audit -v
 node --test --test-isolation=none tests/scripts/*.test.cjs plugin/illustrator-probe/host-lifecycle.test.cjs
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests/ui -v
+powershell -NoProfile -File tests\scripts\test_install_host_match.ps1
+powershell -NoProfile -File tests\scripts\test_no_adornment_ink_bounds.ps1
 ```
+
+*test_install_host_match.ps1* skips each InDesign that is not installed. *tests/scripts/test_package_indesign.mjs* runs nothing by itself: it exports `runPackagingTests`, which needs the October candidate's files.
 
 The geometry tests use an independently derived half-plane oracle and analytic region counterexamples. They explicitly fail unsupported local cusps or invalid numbers. Passing them does not establish a topology-safe font stroker. Embedded-font provenance tests require FontTools and pikepdf; missing dependencies must be reported as unexecuted coverage, not a font pass.
 
 The script tests cover output conflicts, preference snapshots, repeated entry-point invocation, pair identity, scoped synchronization, staged outlining, and diagnostic result reporting. Their host objects are mocks. Host applicability, rendering, undo, and persistence need separate evidence.
 
-The September 13 run of the exact Node selection above records **308 tests passed, zero failures, and zero skips** in [the retained log](../build/host-census/node-final-current.log). This count excludes a future region harness. The [standalone topology review](geometry/TOPOLOGY_REVIEW.md) records the final frozen kernel, 43 API checks, and 80 independently validated rectangle unions; earlier 29-test prototype counts describe only a historical subset.
+On 2026-12-24 the Node selection above passed **320 tests**, with no failures and no skips; the September 13 run passed 308. These counts exclude a future region harness. The [standalone topology review](geometry/TOPOLOGY_REVIEW.md) records the final frozen kernel, 43 API checks, and 80 independently validated rectangle unions; earlier 29-test prototype counts describe only a historical subset.
 
 ## Executed host evidence
 
@@ -50,7 +55,7 @@ The native refusal test compiles the actual implementation against capability-fr
 .\.venv\Scripts\python.exe tests/native-repaint/run.py
 ```
 
-It also builds *IllustratorContourTests.cpp*, which converts Illustrator's anchor and handle form into the shared contour type and feeds it to the miter and region cores, and checks the native miter-limit choice of *plugin/illustrator-probe/NativeMiter.h* (30 checks, no Adobe SDK). Its passing checks establish refusal behavior against mocks. Actual host no-harm comes from the separate matched-render records. Topology tests likewise certify only their explicit linear-region contract; their native font integration is still pending.
+It also builds *IllustratorContourTests.cpp*, which converts Illustrator's anchor and handle form into the shared contour type and feeds it to the miter and region cores, and checks the native miter-limit choice of *plugin/illustrator-probe/NativeMiter.h* (no Adobe SDK). Its passing checks establish refusal behavior against mocks. Actual host no-harm comes from the separate matched-render records. Topology tests likewise certify only their explicit linear-region contract; their native font integration is still pending.
 
 ## Portable geometry cores
 
@@ -62,6 +67,6 @@ cmake --build build/portable-cores
 ctest --test-dir build/portable-cores --output-on-failure
 ```
 
-Set `CXX=clang++` before the first command to build with clang. The build compiles *MiterCoreTests.cpp*, *StrokeBehindCoreTests.cpp*, and *IllustratorContourTests.cpp* with `-Wall -Wextra -Werror`, the counterpart of *run.py*'s `/W4 /WX`; pass `-DISE_WERROR=OFF` to keep warnings nonfatal. Under clang, `-Wunused-lambda-capture` is disabled, because *IseRegionCore.cpp* captures a constant that clang deems unneeded; the source keeps the capture so the MSVC build is unchanged. A passing run prints `miter core: 299 checks passed` and `PASS: 65585 stroke-behind core checks`, the same counts the MSVC build records. *MiterCoreTests* stops at its first failing check, so a failure names only that check. This build covers the pure cores only: the refusal, cross-frame, and settings tests still run through *run.py*, and none of these checks exercises InDesign.
+Set `CXX=clang++` before the first command to build with clang. The build compiles *MiterCoreTests.cpp*, *StrokeBehindCoreTests.cpp*, and *IllustratorContourTests.cpp* with `-Wall -Wextra -Werror`, the counterpart of *run.py*'s `/W4 /WX`; pass `-DISE_WERROR=OFF` to keep warnings nonfatal. Under clang, `-Wunused-lambda-capture` is disabled, because *IseRegionCore.cpp* captures a constant that clang deems unneeded; the source keeps the capture so the MSVC build is unchanged. Each test program ends with a count, such as `miter core: <n> checks passed`, the same as in the MSVC build; add `--verbose` to the last command to see it. *MiterCoreTests* stops at its first failing check, so a failure names only that check. This build covers the pure cores only: the refusal, cross-frame, and settings tests still run through *run.py*, and none of these checks exercises InDesign.
 
-Native load-route testing must respect the no-UAC constraint. The SDK-documented per-user folder is present and empty, but host loading from it remains UNEXECUTED. [Deployment evidence](../fixtures/FIXTURE_INDEX.md#per-user-load-route).
+Native load-route testing must respect the no-UAC constraint. The Illustrator plugin loads without elevation from the shared folder *%LOCALAPPDATA%\Adobe Illustrator Plug-ins\30* ([load report](../docs/ILLUSTRATOR_NATIVE_LOAD_REPORT.md)). The other per-user folder that the SDK documents was found empty and never tried ([note](../fixtures/FIXTURE_INDEX.md#per-user-load-route)).
