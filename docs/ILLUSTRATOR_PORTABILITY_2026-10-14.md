@@ -62,4 +62,4 @@ The certified InDesign 21.6.0.57 Route X engine already handles the measured sto
 - **Host-owned effects:** arrowheads, stroke-specific drop shadows, vertical text, and certain open-path strokes remain native by design. The anchored-object group bound, rare doubled gap-color refusal, and slight inward-band differences are recorded limitations, not evidence of a general geometry regression.
 - **Script workflows:** split/resync and Create Outlines have narrower supported envelopes than Route X; broader clipboard, arbitrary resync, undo, and fidelity cases need separate host transactions if those workflows are to become release features.
 
-Sources: `docs/RELEASE_CANDIDATE_CHECKS_2026-10-06.md`, `docs/INDESIGN_LATEST_UI_CANDIDATE.md`, `docs/INDESIGN_RELEASE_CANDIDATE.md`, `OPEN_QUESTIONS.md`, `plugin/source/IsePageItemStroke.cpp`, and `.workspace/handoffs/STROKEMASTER-ILLUSTRATOR.md` in the parent workspace.
+Sources: `docs/RELEASE_CANDIDATE_CHECKS_2026-10-06.md`, `OPEN_QUESTIONS.md`, `plugin/source/IsePageItemStroke.cpp`, and `.workspace/handoffs/STROKEMASTER-ILLUSTRATOR.md` in the parent workspace.
