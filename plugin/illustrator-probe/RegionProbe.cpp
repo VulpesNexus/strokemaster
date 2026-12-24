@@ -3207,7 +3207,8 @@ ASErr SyncOffset(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, doubl
 // compound path (the retest notes of 2026-11-01: outlined text was left out), last beneath
 // all its fields, its widest stroke reaching by `align` (Outside its whole width, Center half,
 // Inside nothing to close). Holes alone beneath a dashed stroke; letters nothing fills kept
-// hollow. Taken off when `want` is false or no stroke paints there. `changed`: the style was
+// hollow. Taken off when `want` is false, no stroke paints there, or the stroke has an opacity or a
+// blending mode of its own (an opaque fill beneath it would show through). `changed`: the style was
 // rewritten.
 bool TextUnfilled(const FixSuites& s, AIArtHandle target);   // below
 
@@ -3258,7 +3259,7 @@ ASErr CloseHolesField(SPBasicSuite* basic, const FixSuites& s, AIArtHandle targe
     AIParserPaintField hole = nullptr;
     ai::int32 holeAt = -1;
     AIStrokeStyle widest{};
-    bool have = false, filled = false;
+    bool have = false, filled = false, widestOpaque = true;
     for (ai::int32 i = 0; i < n; ++i) {
         AIParserPaintField f = nullptr;
         if (s.parser.GetNthPaintField(p, i, &f) || !f) continue;
@@ -3272,6 +3273,7 @@ ASErr CloseHolesField(SPBasicSuite* basic, const FixSuites& s, AIArtHandle targe
         if ((shape || i >= contents) && PaintingStroke(s.parser, f) && !s.parser.GetStroke(f, &stroke, &data) && (!have || stroke.width > widest.width)) {
             widest = stroke;
             have = true;
+            widestOpaque = s.parser.IsNormalOpaquePaintBlend(f) != 0;
         }
     }
     double reach = have ? (shape && align == kAIStrokeAlignmentOutside ? widest.width : widest.width / 2) * scale : 0;
@@ -3279,6 +3281,8 @@ ASErr CloseHolesField(SPBasicSuite* basic, const FixSuites& s, AIArtHandle targe
         widest = given->stroke;
         reach = given->reach;
         have = reach > 0;
+    } else if (!widestOpaque) {
+        want = false;
     }
     const ai::int32 pattern = have && widest.dash.length > 0 ? 1 : 0;
     if (!filled && shape) filled = ChildrenFilled(s, target);
@@ -3411,7 +3415,8 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 // spikes, as Illustrator draws them), a solid stroke of a flat color with a Miter join (these fills
 // would square a Round or Bevel corner), and letters that are filled (the fills cover the stroke's
 // inner half these do not draw). An Inside stroke paints nothing outside its shape, so it gets
-// none. They follow every edit and draw the same without the plugin. The Offset Path
+// none; nor does a stroke with an opacity or a blending mode of its own, since an opaque fill beneath
+// it would show through. They follow every edit and draw the same without the plugin. The Offset Path
 // effect carries kTipFillKey: 1 mitered, 2 round.
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
 const char* gTipGate = "ready";   // where TipFields last stopped (status, for tests)
@@ -3458,7 +3463,7 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     AIStrokeStyle widest{};
     ai::uint32 widestAlign = kAIStrokeAlignmentCenter;   // a shape's; the stroke on type is Center
     AIFillStyle hadFill{};
-    bool have = false, filled = false;
+    bool have = false, filled = false, widestOpaque = true;
     for (ai::int32 i = 0; i < n; ++i) {
         AIParserPaintField f = nullptr;
         if (s.parser.GetNthPaintField(p, i, &f) || !f) continue;
@@ -3482,6 +3487,7 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
             widest = stroke;
             have = true;
             widestAlign = shape ? FieldAlignment(basic, s, f) : kAIStrokeAlignmentCenter;
+            widestOpaque = s.parser.IsNormalOpaquePaintBlend(f) != 0;
         }
     }
     // A group's letters are filled by their own paths (outlined text whose stroke is the group's).
@@ -3491,8 +3497,8 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         gTipGate = !have ? "no-stroke" : widest.join != kAIMiterJoin ? "join" : widest.dash.length > 0 ? "dashed" : !filled ? "unfilled" : "paint";
         want = false;
     }
-    if (want && widestAlign == kAIStrokeAlignmentInside) {
-        gTipGate = "inside";
+    if (want && (widestAlign == kAIStrokeAlignmentInside || !widestOpaque)) {
+        gTipGate = widestOpaque ? "inside" : "blend";
         want = false;
     }
     const AIReal reach = have ? static_cast<AIReal>(widest.width / 2 * scale) : 0;

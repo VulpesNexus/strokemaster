@@ -336,6 +336,17 @@ int main() {
         Correct({moved}, true);
         Check(Tips(moved).empty(), "a stroke since set Inside loses the fills made for Center");
     }
+    // A stroke with an opacity or a blending mode of its own: an opaque fill beneath would show through.
+    {
+        Switches().closeHoles = true;
+        Item* ring = SquareRing(StrokeField(8, 4));
+        Correct({ring});
+        Check(Tips(ring).size() == 2 && Holes(ring) == 1, "an opaque stroke gets the tip fills and Close holes' fill");
+        FirstStroke(ring)->opaque = false;
+        Correct({ring}, true);
+        Check(Tips(ring).empty() && Holes(ring) == 0, "a stroke since made semi-transparent loses both");
+        Switches().closeHoles = false;
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {
