@@ -470,7 +470,7 @@ void CollectOutlines(const AIArtSuite& art, const AIPathSuite& path, AIArtHandle
         if (firstPath && !*firstPath) *firstPath = a;
         ai::int16 count = 0;
         AIBoolean closed = false;
-        if (path.GetPathSegmentCount(a, &count) || count < 3 || count > 32000 || path.GetPathClosed(a, &closed)) return;
+        if (path.GetPathSegmentCount(a, &count) || count < 2 || count > 32000 || path.GetPathClosed(a, &closed)) return;
         std::vector<AIPathSegment> segs(static_cast<size_t>(count));
         ise_miter::Contour c;
         if (!path.GetPathSegments(a, 0, count, segs.data()) && illustrator_contour::ConvertSdk(segs.data(), segs.size(), true, &c))
@@ -514,7 +514,7 @@ bool PublishShape(AILiveEffectGoMessage& go, const AIArtSuite& art, const AIPath
             segs.front().in = segs.back().in;
             segs.pop_back();
         }
-        if (segs.size() < 3 || segs.size() > 32000) continue;
+        if (segs.size() < 2 || segs.size() > 32000) continue;
         AIArtHandle ring = nullptr;
         if (art.NewArt(kPathArt, kPlaceInsideOnTop, compound, &ring) || !ring ||
             path.SetPathSegmentCount(ring, static_cast<ai::int16>(segs.size())) ||

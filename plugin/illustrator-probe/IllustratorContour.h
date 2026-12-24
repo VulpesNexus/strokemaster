@@ -25,9 +25,10 @@ inline bool Same(Pt a, Pt b) { return a.x == b.x && a.y == b.y; }
 
 // A closed Illustrator path has a final segment from its last anchor to the
 // first. Keep it explicit so its incoming and outgoing handles are retained.
-// Reject malformed or unbounded data before any geometric processing.
+// Two anchors with handles close a shape too (a leaf, an eye, some counters and accents). Reject
+// malformed or unbounded data before any geometric processing.
 inline bool Convert(const std::vector<Node>& nodes, bool closed, Contour* result) {
-    if (!result || nodes.size() < (closed ? 3u : 2u) || nodes.size() > 32767u) return false;
+    if (!result || nodes.size() < 2u || nodes.size() > 32767u) return false;
     for (const Node& n : nodes) {
         if (!Finite(n.anchor) || !Finite(n.in) || !Finite(n.out)) return false;
         for (Pt p : {n.anchor, n.in, n.out})

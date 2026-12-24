@@ -423,6 +423,34 @@ int main() {
         Check(!changed, "and the right one is kept");
         Switches().flatTips = false;
     }
+    // A closed contour of two anchors is a shape, and does not keep the rest of a letter uncorrected.
+    {
+        const auto leaf = [](double x, Style* style) {
+            Item* i = Path({{x, 0}, {x + 100, 0}}, style);
+            i->segments[0].out.h += 30; i->segments[0].out.v = 12;
+            i->segments[1].in.h -= 30;  i->segments[1].in.v = 12;
+            i->segments[1].out.h -= 30; i->segments[1].out.v = -12;
+            i->segments[0].in.h += 30;  i->segments[0].in.v = -12;
+            return i;
+        };
+        Item* lone = Put(Group(true), leaf(0, StrokeOverFill(StrokeField(8, 10))));
+        Correct({lone});
+        Check(FirstStroke(lone)->stroke.miterLimit < 2, "a leaf's tips are trimmed");
+        const std::vector<ise_miter::Pt> thin = {{0, 0}, {100, 0}, {50, 15}};
+        Item* letter = Compound(StrokeOverFill(StrokeField(8, 4)));
+        Put(letter, Path(thin, letter->style));
+        Put(Group(true), letter);
+        Correct({letter});
+        Item* accented = Compound(StrokeOverFill(StrokeField(8, 4)));
+        Put(accented, Path(thin, accented->style));
+        Item* round = Put(accented, leaf(200, accented->style));
+        // Handles straight up and down: a smooth contour, without a corner of its own.
+        for (AIPathSegment& g : round->segments) g.in.h = g.out.h = g.p.h;
+        Put(Group(true), accented);
+        Correct({accented});
+        Check(FirstStroke(letter)->stroke.miterLimit > 6 && Near(FirstStroke(letter)->stroke.miterLimit, FirstStroke(accented)->stroke.miterLimit),
+              "a letter with such a contour gets the limit the letter without it gets");
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {

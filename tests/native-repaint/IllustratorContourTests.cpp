@@ -52,8 +52,14 @@ int main() {
     invalid = square;
     invalid[1].anchor.x = 1000001;
     Check(!illustrator_contour::Convert(invalid, true, &contour), "out of range anchor refused");
-    Check(!illustrator_contour::Convert({square[0], square[1]}, true, &contour),
-          "closed path needs three anchors");
+    {
+        const std::vector<Node> lens = {{{0,0},{10,-10},{10,10}}, {{30,0},{20,10},{20,-10}}};
+        ise_miter::Contour two;
+        Check(illustrator_contour::Convert(lens, true, &two) && two.closed && two.segments.size() == 2 &&
+              two.segments[0].curve && two.segments[1].curve, "a closed path of two curved anchors converts");
+        Check(native_miter::ChooseLimitForOutline({two}, 4, 10, false).kept == 2, "its two points are judged");
+        Check(!illustrator_contour::Convert({square[0]}, true, &two), "a closed path needs two anchors");
+    }
     Check(!illustrator_contour::Convert(square, true, nullptr), "null output refused");
 
     // A straight triangle can acquire nonzero handles during Appearance conversion.

@@ -10,7 +10,7 @@ namespace illustrator_contour {
 
 inline bool ConvertSdk(const AIPathSegment* segments, std::size_t count, bool closed,
                        Contour* result) {
-    if (!segments || count < (closed ? 3u : 2u) || count > 32767u) return false;
+    if (!segments || count < 2u || count > 32767u) return false;
     std::vector<Node> nodes;
     nodes.reserve(count);
     for (std::size_t i = 0; i < count; ++i) {
