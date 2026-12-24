@@ -2,9 +2,10 @@
 //
 //  Resources for the InDesign Stroke Engine plugin.
 //
-//  Declares the plugin and one boss: a global text adornment, registered through the API's
-//  global text adornment service. InDesign then calls it for every wax run in every text
-//  frame, once per draw pass the adornment asks for.
+//  Declares the plugin and its bosses. The global text adornments are registered through
+//  the API's global text adornment service; InDesign then calls them for every wax run in
+//  every text frame, once per draw pass each asks for. Route X also declares a draw event
+//  handler and a document responder (IseCrossFrame.cpp).
 //
 //========================================================================================
 
@@ -70,7 +71,8 @@ resource ExtraPluginInfo(1)
 */
 resource ClassDescriptionTable(kSDKDefClassDescriptionTableResourceID)
 {{{
-    /** Repaints text fills after the frame's text pass. The boss carries the API's global
+    /** Formerly repainted text fills after the frame's text pass; it now refuses all painting.
+        The boss carries the API's global
         text adornment service implementation, which registers it with the text drawing code,
         plus this plugin's adornment implementation.
     */

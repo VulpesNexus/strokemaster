@@ -2,10 +2,13 @@
 //
 //  IDs for the InDesign Stroke Engine plugin.
 //
-//  The plugin adds one global text adornment. In the foreground draw pass, after InDesign
-//  has drawn every wax run in a frame, it repaints the fill of each run that carries an
-//  Outside stroke, so that no run's stroke covers an earlier run's fill. See
-//  docs/INDESIGN_STROKE_INVESTIGATION.md, candidate I1.
+//  The first global text adornment once repainted fills in the foreground pass
+//  (docs/INDESIGN_STROKE_INVESTIGATION.md, candidate I1); it now refuses all painting
+//  (IseFillRepaintAdornment.cpp). Route W adds two adornments that draw text strokes beneath
+//  every fill of their frame and restore the muted paint afterward
+//  (IseStrokeBehindAdornment.cpp). Route X, the released variant, adds a draw event handler
+//  that extends this across frames and draws page-item strokes (IseCrossFrame.cpp,
+//  IsePageItemStroke.cpp).
 //
 //  The prefix number below is a development placeholder. Adobe assigns prefix numbers, and
 //  a plugin that is distributed must use an assigned one, otherwise its object model IDs can

@@ -3,8 +3,8 @@
 //  StrokeMaster switches, shared by the engine plugin (which reads them at the start of each
 //  spread it draws) and the StrokeMaster panel (which writes them). They live in a small text
 //  file, %APPDATA%\StrokeMaster\settings.txt, one "key=0|1" per line; a missing file or key
-//  means the default, which is every correction on except separate stories. Standard C++
-//  and Windows only, so the core tests and both plugins can include it.
+//  means the default, which is every correction on except separate stories and Close holes.
+//  Standard C++ and Windows only, so the core tests and both plugins can include it.
 //
 //  The research build's control file (ISE_XF_CONTROL), when set, replaces these switches
 //  entirely, so censuses and certifications measure what they ask for.
@@ -34,7 +34,7 @@ struct Settings {
     // Shapes, frames, and outlined text
     bool shapes = true;          // the plugin draws page-item strokes
     bool shapeMiter = true;      // no miter spikes on shapes and outlined text (Center's interior miters clipped to the fill;
-                                 // a switch of its own, the owner 2026-10-31)
+                                 // a switch of its own, chosen on 2026-10-31)
     bool wholePoints = true;     // past the miter limit, a shape's own points kept whole
     bool glyphTips = true;       // within the limit, glyph tips trimmed (live text too, 2026-10-31)
     bool effectCorners = true;   // corner-effect corners beveled past the limit, trimmed within
@@ -44,7 +44,7 @@ struct Settings {
     bool inside = true;          // Inside strokes
     bool openPaths = true;       // open paths (Center, Miter)
     bool transparency = true;    // items with opacity, blending, or object-level effects
-    bool closeHoles = false;     // every hole a text stroke's outline encloses filled (opt-in, the owner 2026-10-31)
+    bool closeHoles = false;     // every hole a text stroke's outline encloses filled (opt-in, chosen on 2026-10-31)
 };
 
 /** The switches by name, in the file's order. */

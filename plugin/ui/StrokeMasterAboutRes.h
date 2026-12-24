@@ -30,11 +30,18 @@
 
 #ifndef RC_INVOKED
 
-// The release, shown in the window's title line. The plugin's file version follows it.
+// The release, shown in the window's title line. Raise it with the version numbers in
+// plugin/source/Ise.rc and plugin/ui/IseUI.rc.
 #define SM_VERSION_MAJOR    1
 #define SM_VERSION_MINOR    2
-#define SM_VERSION_PATCH    0
-#define SM_WVERSION         L"1.2.1"
+#define SM_VERSION_PATCH    1
+#define SM_WIDEN_(text)     L##text
+#define SM_WIDEN(text)      SM_WIDEN_(text)
+#define SM_STRINGIFY_(n)    #n
+#define SM_STRINGIFY(n)     SM_STRINGIFY_(n)
+#define SM_WVERSION         SM_WIDEN(SM_STRINGIFY(SM_VERSION_MAJOR)) L"." \
+                            SM_WIDEN(SM_STRINGIFY(SM_VERSION_MINOR)) L"." \
+                            SM_WIDEN(SM_STRINGIFY(SM_VERSION_PATCH))
 
 #define SM_COPY             L"\x00A9"   /* U+00A9 copyright sign */
 #define SM_REPO_URL         L"https://github.com/VulpesNexus/strokemaster"
