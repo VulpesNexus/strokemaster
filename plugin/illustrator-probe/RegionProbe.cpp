@@ -934,14 +934,16 @@ ai::int32 TipFieldKind(const AIArtStyleParserSuite& parser, const AIDictionarySu
                        AIReal* mlim = nullptr);   // below
 
 // A style's paint fields, top first, one letter each: F a fill, S a stroke that paints, s one that
-// does not, and C where Characters (or a group's Contents) sits.
-std::string FieldOrder(const AIArtStyleParserSuite& parser, AIStyleParser p) {
+// does not, and C where Characters (or a group's Contents) sits. `withoutTips`: the tip fills are
+// left out.
+std::string FieldOrder(const AIArtStyleParserSuite& parser, AIStyleParser p, const AIDictionarySuite* withoutTips = nullptr) {
     std::string out;
     const ai::int32 contents = parser.GetGroupContentsPosition(p), n = parser.CountPaintFields(p);
     for (ai::int32 i = 0; i < n; ++i) {
         if (i == contents) out += 'C';
         AIParserPaintField f = nullptr;
         if (parser.GetNthPaintField(p, i, &f) || !f) { out += '?'; continue; }
+        if (withoutTips && TipFieldKind(parser, *withoutTips, f) != 0) continue;
         out += parser.IsFill(f) ? 'F' : (parser.IsStroke(f) ? (PaintingStroke(parser, f) ? 'S' : 's') : '?');
     }
     if (contents >= n) out += 'C';
@@ -1011,8 +1013,9 @@ ASErr StrokesBelowFills(const AIArtSuite& art, const AIDictionarySuite& dict, co
     }
     if (inPlace) return kNoErr;
     // Without Close holes' fill, which RestoreFieldOrder leaves last: with it in the record, the
-    // two orders never matched and the order was never put back (the review of 2026-11-01).
-    std::string before = FieldOrder(parser, p);
+    // two orders never matched and the order was never put back (the review of 2026-11-01). Without
+    // the tip fills either, which are taken off before the order is put back.
+    std::string before = FieldOrder(parser, p, &dict);
     if (tail && !before.empty() && before.back() == 'F') before.pop_back();
     for (AIParserPaintField f : move) if ((e = parser.RemovePaintField(p, f, false)) != kNoErr) return e;
     for (AIParserPaintField f : move)
@@ -1034,8 +1037,19 @@ ASErr StrokesBelowFills(const AIArtSuite& art, const AIDictionarySuite& dict, co
     return kNoErr;
 }
 
+// Whether StrokesBelowFills moved an item's strokes and recorded where they were.
+bool OrderRecorded(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item) {
+    AIDictionaryRef d = nullptr;
+    if (!art.HasDictionary(item) || art.GetDictionary(item, &d) || !d) return false;
+    const char* text = nullptr;
+    const bool recorded = !dict.GetStringEntry(d, dict.Key(kRecordOrderBefore), &text) && text && *text;
+    dict.Release(d);
+    return recorded;
+}
+
 // StrokesBelowFills undone (Correct Selection, Strokes behind off): the fields back in the order
-// recorded before the first move, when the item still has the same fields; the record goes.
+// recorded before the first move, when the item still has the same fields; the record goes. The
+// caller takes the tip fills off first: they are not in the record.
 ASErr RestoreFieldOrder(const AIArtSuite& art, const AIDictionarySuite& dict, const AIArtStyleSuite& styles,
                         const AIArtStyleParserSuite& parser, AIArtHandle item, bool& changed) {
     changed = false;
@@ -3843,7 +3857,8 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                 bool moved = false;
                 if (!StrokesBelowFills(s.art, *dict.operator&(), s.styles, s.parser, items[i], moved) && moved) ++st.objectStrokes;
             } else if (gReconcile) {
-                bool restored = false;
+                bool restored = false, tipped = false;
+                if (OrderRecorded(s.art, *dict.operator&(), items[i])) TipFields(basic, s, items[i], false, false, FrameScale(s, items[i]), 0, tipped);
                 if (!RestoreFieldOrder(s.art, *dict.operator&(), s.styles, s.parser, items[i], restored) && restored) ++st.orderRestored;
             }
             // Close holes, beneath the strokes; a frame of a routed story group has its group's.

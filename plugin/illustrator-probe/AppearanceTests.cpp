@@ -451,6 +451,30 @@ int main() {
         Check(FirstStroke(letter)->stroke.miterLimit > 6 && Near(FirstStroke(letter)->stroke.miterLimit, FirstStroke(accented)->stroke.miterLimit),
               "a letter with such a contour gets the limit the letter without it gets");
     }
+    // Strokes added through the Appearance panel: moved below Characters, then put back.
+    {
+        const auto order = [](Item* i) { return FieldOrderOf(styles, parser, Handle(i)); };
+        const auto recorded = [](Item* i) { return i->dict && i->dict->v.count(kRecordOrderBefore) ? i->dict->v[kRecordOrderBefore].text : std::string(); };
+        bool changed = false;
+        Item* type = Text({StrokeField(8, 4)}, 1);
+        StrokesBelowFills(art, dict, styles, parser, Handle(type), changed);
+        Check(changed && order(type) == "CS" && recorded(type) == "SC", "the stroke goes below Characters, its place recorded");
+        TipFields(&basic, suites, Handle(type), true, false, 1, 4, changed);
+        Check(order(type) == "CFFS" && OrderRecorded(art, dict, Handle(type)), "the tip fills go between them");
+        TipFields(&basic, suites, Handle(type), false, false, 1, 0, changed);
+        RestoreFieldOrder(art, dict, styles, parser, Handle(type), changed);
+        Check(changed && order(type) == "SC" && !OrderRecorded(art, dict, Handle(type)), "the switch turned off puts the stroke back");
+        // A stroke added to text that has tip fills already: they are not in the record.
+        Item* tipped = Text({StrokeField(8, 4)}, 0);
+        TipFields(&basic, suites, Handle(tipped), true, false, 1, 4, changed);
+        tipped->style->fields.insert(tipped->style->fields.begin(), StrokeField(2, 4));
+        tipped->style->contents = 1;
+        StrokesBelowFills(art, dict, styles, parser, Handle(tipped), changed);
+        Check(recorded(tipped) == "SCS", "the record holds the user's fields only");
+        TipFields(&basic, suites, Handle(tipped), false, false, 1, 0, changed);
+        RestoreFieldOrder(art, dict, styles, parser, Handle(tipped), changed);
+        Check(changed && order(tipped) == "SCS" && Near(tipped->style->fields[0]->stroke.width, 2), "and they go back to their places");
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {
