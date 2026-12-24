@@ -1,4 +1,4 @@
-// The owner's retest BB1 (2026-11-01), in InDesign: Close holes across a frame's lines and across
+// The hand retest BB1 (2026-11-01), in InDesign: Close holes across a frame's lines and across
 // separate stories. On a gray page, a two-line frame "VWAMNvwkyzK" and a separate story "gakak"
 // overlapping its second line, Minion Pro 72 pt, a white 10 pt Outside Miter stroke, limit 4.
 // Exported with Close holes off (holes-off.pdf) and on (holes-on.pdf), with Across separate

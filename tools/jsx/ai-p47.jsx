@@ -1,4 +1,4 @@
-// The owner's retest notes of 2026-11-01: Close holes on outlined text (paths and compound paths),
+// The retest notes of 2026-11-01: Close holes on outlined text (paths and compound paths),
 // in Illustrator as in InDesign. One phase per run in one Illustrator, the timer running between:
 //   1  the switches (Close holes on); a new document: "Stroke"/"Master" in Minion Pro Bold, two
 //      tight lines, outlined three times: filled with a 3 pt Center Miter stroke (tracked -60), the same with no
@@ -46,7 +46,7 @@
                 a.textFont = app.textFonts.getByName('MinionPro-Bold'); a.size = 64; a.autoLeading = false; a.leading = 44; a.tracking = -60;
                 if (kinds[k][2]) {
                     // The stroke on the text object itself (the Appearance panel's Add New Stroke),
-                    // which Create Outlines carries to the group (the owner's BB5).
+                    // which Create Outlines carries to the group (retest BB5).
                     a.fillColor = rgb(35, 50, 100);
                     doc.defaultStroked = true; doc.defaultStrokeColor = rgb(200, 40, 30); doc.defaultStrokeWidth = 3;
                     doc.selection = null; t.selected = true;

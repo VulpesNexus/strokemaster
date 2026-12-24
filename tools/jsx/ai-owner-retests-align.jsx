@@ -1,4 +1,4 @@
-// The owner's retests of region-prep-29, phase 2 of 3: the corrected dashed square set Outside
+// The hand retests of region-prep-29, phase 2 of 3: the corrected dashed square set Outside
 // as the Stroke panel sets it (stroke-align), after the automatic re-fix has seen it corrected,
 // so its next scan takes the change for an edit, as a hand's would be.
 (function () {

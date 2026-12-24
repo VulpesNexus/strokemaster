@@ -1,4 +1,4 @@
-// Automatic correction (region-prep-31, the owner's choice of 2026-10-30), phase 1 of 5: a
+// Automatic correction (region-prep-31, chosen on 2026-10-30), phase 1 of 5: a
 // document with art made before the plugin's first scan of it, as an opened document's is: a
 // stroked point text "old-text", a stroked acute triangle "old-path", and a locked one
 // "locked-path". Phase 2 edits, adds, and selects; phase 3 reads and sets a limit by hand;

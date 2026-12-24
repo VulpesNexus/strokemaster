@@ -1151,7 +1151,7 @@ int main()
         Check(ise_region::Silhouette({}, 1, 1e-3, &okS).empty(), "Silhouette: nothing to fill");
         // A frame whose right wall has a slot, closed only by two points facing each other 2.2
         // apart (55 degrees, a miter 2.15 times the reach): a mitered stroke of reach 1 closes the
-        // frame, a round or beveled one leaves it open (the owner's retest Z3, 2026-11-01).
+        // frame, a round or beveled one leaves it open (retest Z3, 2026-11-01).
         auto frame = [](double half) {
             return std::vector<Contour>{
                 Poly({{-10, -10}, {10, -10}, {10, -8}, {-10, -8}}), Poly({{-10, 8}, {10, 8}, {10, 10}, {-10, 10}}),

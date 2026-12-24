@@ -1,4 +1,4 @@
-// The owner's prep-31 retests, as host tests for region-prep-32 (2026-10-31), phase 1 of 4: a
+// The hand retests of prep-31, as host tests for region-prep-32 (2026-10-31), phase 1 of 4: a
 // dashed square set Outside and corrected with Dashed outside strokes on (the opt-in draws it as
 // Center at twice the weight under its fill). Phase 2 (ai-p32-edit.jsx) adds text with a stroke of
 // its own above Characters, threads two overlapping frames, and sets the square Inside as the

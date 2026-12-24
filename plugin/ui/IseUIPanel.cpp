@@ -58,7 +58,7 @@ const Box kBoxes[] = {
     {kIseUIShapeMiterWidgetID, &Settings::shapeMiter, &Settings::shapes, nullptr},
     {kIseUIWholePointsWidgetID, &Settings::wholePoints, &Settings::shapes, nullptr},
     {kIseUIPatternPointsWidgetID, &Settings::patternPoints, &Settings::shapes, &Settings::wholePoints},
-    // Live text too (the owner, 2026-10-31), so only the master switch grays it.
+    // Live text too (decided on 2026-10-31), so only the master switch grays it.
     {kIseUIGlyphTipsWidgetID, &Settings::glyphTips, nullptr, nullptr},
     {kIseUIEffectCornersWidgetID, &Settings::effectCorners, &Settings::shapes, nullptr},
     {kIseUIWordOutlineWidgetID, &Settings::wordOutline, &Settings::shapes, nullptr},
@@ -100,12 +100,12 @@ void ShowSettings(IPanelControlData* panel, const Settings& s)
         // Trim glyph tips acts on live text (Strokes behind other letters' fills) or on shapes and
         // outlines: grayed when neither is drawn (the second review of 2026-11-01).
         if (b.widget == kIseUIGlyphTipsWidgetID) enabled = enabled && (s.textBehind || s.shapes);
-        // Close holes too: live text, or shapes and outlined text (the owner's retest notes, 2026-11-01).
+        // Close holes too: live text, or shapes and outlined text (the retest notes of 2026-11-01).
         if (b.widget == kIseUICloseHolesWidgetID) enabled = enabled && (s.textBehind || s.shapes);
         SetChecked(panel, b.widget, s.*(b.field), enabled);
     }
     // The note says only that the engine is missing: what the corrections keep is in About and
-    // the notice (the owner's retest Z6, 2026-11-01: "retire 'Rendered live, not saved.'").
+    // the notice (retest Z6 of 2026-11-01: "retire 'Rendered live, not saved.'").
     IControlView* note = panel->FindWidget(kIseUINoteWidgetID);
     InterfacePtr<ITextControlData> text(note, UseDefaultIID());
     if (text != nil) {

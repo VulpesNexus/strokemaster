@@ -1,4 +1,4 @@
-# The owner's retests of region-prep-29 (ai-owner-retests.jsx, then ai-owner-retests-align.jsx and
+# The hand retests of region-prep-29 (ai-owner-retests.jsx, then ai-owner-retests-align.jsx and
 # ai-owner-retests-final.jsx, each after idle time) in one fresh Illustrator. Launch on the
 # isolated hidden desktop. Pure ASCII.
 param(

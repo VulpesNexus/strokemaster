@@ -2,7 +2,7 @@
 // it had grouped (Reapply's overlapping stories), and No miter spikes in shapes and outlines. One
 // phase per run in one Illustrator (the phase is the number of <runId>-phase<n>.json files already
 // written), the timer running between:
-//   1  Across other text objects on; args.file opened (the owner's hand tests), first seen.
+//   1  Across other text objects on; args.file opened (the hand-test document), first seen.
 //   2  read: the story groups. Across other text objects off.
 //   3  read. On again.
 //   4  read. Outlined text (KerberosFang, MWAK), 10 pt Center miter strokes at limit 10 (corrected automatically).

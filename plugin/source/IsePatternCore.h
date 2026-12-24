@@ -5,7 +5,7 @@
 //
 // InDesign's corner adjustment fits a dash pattern between every two anchors of a path, so
 // along the outline of script, whose anchors lie a few points apart, the dashes run together
-// solid (the owner's check of the corner adjustment study, 2026-10-06). Here the path is cut at
+// solid (the check of the corner adjustment study, 2026-10-06). Here the path is cut at
 // its real corners only (turning more than 30 degrees; a contour without one is a single run
 // around). The stroker paints a square whose sides are as long as each run into a recording
 // port (RunSquare), and what it painted along the first side is laid along the run: a stroke
@@ -502,7 +502,7 @@ inline Contour RunSquare(double length)
     counts as on it, at the least (it grows with the run, for the float dash arrays strokers
     set). False when the stroker sets a mark at a corner of the side that is centered on
     neither side there (InDesign 21.6's smaller White Diamond at each corner): no run can lay
-    it, and without it the corners showed gaps (the owner's check, 2026-10-07), so the stroker
+    it, and without it the corners showed gaps (the check of 2026-10-07), so the stroker
     is left to draw the pattern along the whole path. Such marks are looked for only on sides
     at least twice `weight` long: along a shorter one every mark crowds its corners (a run of
     0.9 pt in outlined script, at a weight of 3). `stray`, when given, is then where that
@@ -682,14 +682,14 @@ inline bool ReadWave(const std::vector<Mark>& marks, double eps, WaveShape* out)
     between its real corners (CornerRuns) a whole number of half-waves, each stretched to fit,
     so that the wave meets itself where the contour closes and has a node at each corner.
     InDesign lays its wave from the path's start without fitting it, which left a step where
-    each closed outline met its own start (the owner's check, 2026-10-07). At each corner the
+    each closed outline met its own start (the check of 2026-10-07). At each corner the
     half-waves on either side bulge away from the inside of the turn: one bulging into a sharp
     inner corner crossed the wave beyond it. That fixes whether each run holds an odd or even
     number; round a contour without corners the number is even, so that the half-waves still
     bulge to either side in turn. A half-wave squeezed shorter than the stroker's keeps its
     shape, lower, and none rises higher than half the tightest radius the path turns on under
     it; a contour shorter than three whole waves (a small counter) has three, scaled down: round a small counter, and where outlined script nearly folds, half-waves at full height
-    bent the wave out of shape and crossed it over itself (the owner's check, 2026-10-07).
+    bent the wave out of shape and crossed it over itself (the check of 2026-10-07).
     False for an open contour. */
 inline bool LayWave(const Contour& c, const WaveShape& wave, double cornerDegrees, Laid* laid)
 {

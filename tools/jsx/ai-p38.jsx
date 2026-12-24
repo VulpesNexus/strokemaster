@@ -1,8 +1,8 @@
-// The owner's prep-36 retest U1 (2026-10-31): with their switches (every one on but Strokes added
-// through the Appearance panel), their Tests.ai opened, then that switch turned on: the threaded
+// The prep-36 hand retest U1 (2026-10-31): with its switches (every one on but Strokes added
+// through the Appearance panel), its Tests.ai opened, then that switch turned on: the threaded
 // frames were grouped only once one was moved. One phase per run in one Illustrator (the phase is
 // the number of <runId>-phase<n>.json files already written), the timer running between:
-//   1  the owner's switches; args.file opened (corrected as it opens).
+//   1  the retest's switches; args.file opened (corrected as it opens).
 //   2  read: the threaded frames. Strokes added through the Appearance panel on.
 //   3  read them again, with Correct Selection's last answer.
 // ISE_REGION_ARGS: outDir, runId, file.

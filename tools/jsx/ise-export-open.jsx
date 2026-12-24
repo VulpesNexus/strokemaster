@@ -1,4 +1,4 @@
-// ise-export-open.jsx - export a document the owner has open, and save a copy of it, without changing it.
+// ise-export-open.jsx - export an open document, and save a copy of it, without changing it.
 // Requires ise-lib.jsx. Arguments: ISE_ARGS.docPath (the open document's file), ISE_ARGS.outDir,
 // ISE_ARGS.stem, and optionally ISE_ARGS.ppi (default 300), ISE_ARGS.eps ('yes' to also write
 // EPS), and ISE_ARGS.copy ('yes' to also save a copy as <stem>.indd).

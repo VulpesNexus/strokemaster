@@ -1,4 +1,4 @@
-// The owner's prep-34 retests S5, S7, and S9 as they ran them (2026-10-31), one phase per run in
+// The prep-34 retests S5, S7, and S9 as run by hand (2026-10-31), one phase per run in
 // one Illustrator (the phase is the number of p34-phase<n>.json files already written):
 //   1  a blank document; the switches open_documents, outside_dashes, follow_edits on
 //   2  the copy args.file opened while that document is active (S5)

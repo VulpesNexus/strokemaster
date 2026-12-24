@@ -4,12 +4,12 @@
 #   powershell -NoProfile -File tools\run-ai-fresh.ps1 -OutDir <dir> -RunId sb -Script ai-stroke-behind-proof.jsx
 #
 # Each call starts its own Illustrator, so every probe gets a fresh process, and quits it again.
-# It refuses when Illustrator is already running: that session is the owner's or another
-# session's, and a probe must never close its documents or quit it.
+# It refuses when Illustrator is already running: that session was started by hand or by another
+# session, and a probe must never close its documents or quit it.
 #
 # - Launch: CreateProcess with SW_SHOWNOACTIVATE, never Start-Process, which takes the focus.
 # - Workspace: adobe-workspace-guard.ps1 Save before the launch and Restore after the quit, since
-#   Illustrator saves the quietly launched window as the owner's layout when it quits.
+#   Illustrator saves the quietly launched window over the saved layout when it quits.
 # - Crash prompt: after an earlier crash Illustrator starts on a "Launch Illustrator" prompt and
 #   runs no script until it is answered; a posted BM_CLICK answers it without input or focus.
 # - Arguments: the probe reads $.global.ISE_REGION_ARGS = {outDir, runId} plus -ArgJson's fields
@@ -127,7 +127,7 @@ $failure = $null
 try {
     if ($hasGuard) { & $guard Save -App Illustrator | Out-Null }
     # Illustrator files every new document in its preferences' recent sizes (File > New), and
-    # writes the file at quit; scripted documents filled the owner's list (2026-10-15). The
+    # writes the file at quit; scripted documents filled that list (2026-10-15). The
     # preferences are copied before the launch and put back after the quit.
     if ($prefs -and (Test-Path -LiteralPath $prefs)) { Copy-Item -LiteralPath $prefs -Destination $prefsCopy -Force }
     $launched = [SmAiLaunch]::Start($Exe, (Split-Path -Parent $Exe))

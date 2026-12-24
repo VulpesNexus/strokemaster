@@ -1,11 +1,11 @@
-// The owner's prep-35 retests T1 and T5 (2026-10-31), one phase per run in one Illustrator (the
+// The prep-35 hand retests T1 and T5 (2026-10-31), one phase per run in one Illustrator (the
 // phase is the number of <runId>-phase<n>.json files already written), the timer running between:
-//   1  args.file opened (their Tests.ai: threaded frames corrected one by one), first seen.
+//   1  args.file opened (the retests' Tests.ai: threaded frames corrected one by one), first seen.
 //   2  its first threaded frame moved; new area text "A" with a stroked character run, alone.
 //   3  read: the threaded frames' parent (T1: grouped once edited). "A" threaded on to a new frame.
 //   4  read: "A" and its new frame grouped. Close holes turned on (T5: the active document follows).
 //   5  read: the story group's style. Also documents as they open and Dashed outside strokes on;
-//      args.file2 opened (their hand tests, corrected before, with a dashed Outside square).
+//      args.file2 opened (the hand-test document, corrected before, with a dashed Outside square).
 //   6  read: that document's dashed paths and status. The first document active again.
 //   7  read (no second opening). Strokes added in the Appearance panel off.
 //   8  read: the first document's text styles.

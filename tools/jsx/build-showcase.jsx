@@ -113,7 +113,7 @@
         }
         function strokeType(name) { return function (it) { it.strokeType = doc.strokeStyles.itemByName(name); }; }
         // Without corner adjustment: InDesign fits dashes to every corner of an outlined letter,
-        // whose many corners left no gap at all (the owner's check, 2026-10-06).
+        // whose many corners left no gap at all (the check of 2026-10-06).
         function dashed(it) {
             it.strokeType = doc.strokeStyles.itemByName('Dashed');
             it.strokeDashAndGap = [12, 4];

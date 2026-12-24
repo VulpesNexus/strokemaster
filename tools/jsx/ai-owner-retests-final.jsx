@@ -1,4 +1,4 @@
-// The owner's retests of region-prep-29, phase 3 of 3: after idle time (the automatic re-fix
+// The hand retests of region-prep-29, phase 3 of 3: after idle time (the automatic re-fix
 // has run on the square set Outside), the square read back and exported, then Correct Selection
 // on it with Dashed Outside strokes on, read back and exported again. Writes <runId>-results.json.
 (function () {

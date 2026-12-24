@@ -1,4 +1,4 @@
-// The owner's hand-test document (2026-10-30): every situation scripts cannot test, laid out and
+// The hand-test document (2026-10-30): every situation scripts cannot test, laid out and
 // labeled on one artboard, for docs/ILLUSTRATOR_HAND_TESTS_2026-10-30.md. Saved as
 // <outDir>/StrokeMaster hand tests.ai. Synthetic text only. ISE_REGION_ARGS: outDir.
 //   1  a threaded story (two frames, the second overlapping the first's text): one fill, one stroke

@@ -1,4 +1,4 @@
-// Inspect a copy of a document the owner saved (args.file, never the owner's own file): every
+// Inspect a copy of a document saved by hand (args.file, never the original file): every
 // text frame and stroked path with its name, layer, character paint, and the plugin's style-dump
 // of its own appearance (and its parent group's), then a PNG of the artboards. Read-only: the
 // document is closed without saving by the runner. As a later phase it reads the document the first

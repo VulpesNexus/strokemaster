@@ -1,6 +1,6 @@
 // Whether a path's contours overlap inside its own fill (2026-10-16), for the native route: an
 // Inside stroke on such a path is drawn along every contour edge, including the edges inside the
-// filled region, which the owner's rule leaves unstroked. Illustrator's own Effect > Pathfinder >
+// filled region, which the Inside rule leaves unstroked. Illustrator's own Effect > Pathfinder >
 // Add unites the contours first (native-fix). No host types.
 #pragma once
 #include "../source/IseRegionCore.h"

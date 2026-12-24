@@ -39,7 +39,7 @@ struct StrokeMasterAboutTheme
     COLORREF link;       /**< Link text, which a SysLink otherwise picks itself. */
 
     /** The OK button. A stock button is painted by the visual styles and no
-        message recolours it, so on a dark panel it stays a white slab. When
+        message recolors it, so on a dark panel it stays a white slab. When
         `ownerDrawButton` is true the dialog paints it in these colors instead. */
     bool     ownerDrawButton;
     COLORREF button;
@@ -89,7 +89,7 @@ bool StrokeMasterNoticeDue();
 void StrokeMasterNoticeShown();
 
 /** Shows the notice: the caveats, in the About window's frame, with a link to the repository's
-    full list (the owner, 2026-11-01). Modeless, so a host driven by scripts never waits on it.
+    full list (decided on 2026-11-01). Modeless, so a host driven by scripts never waits on it.
 
     @return false if it could not be shown. */
 bool StrokeMasterShowNotice(HINSTANCE instance, HWND parent,

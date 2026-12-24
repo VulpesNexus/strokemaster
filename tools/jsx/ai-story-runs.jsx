@@ -8,7 +8,7 @@
 //   split4  4 frames, a filled rectangle between frames 2 and 3: two runs grouped
 // Exports <case>-fill.pdf, <case>-native.pdf, <case>-route.pdf; the receipt records the
 // script's answer, the sibling order before and after (flattened through the groups made),
-// and the rectangle's stacking neighbours.
+// and the rectangle's stacking neighbors.
 (function () {
     var args = $.global.ISE_REGION_ARGS || {};
     if (!args.outDir || !args.runId || !args.font) return 'FAIL|missing arguments';

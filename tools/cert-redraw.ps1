@@ -13,8 +13,8 @@
 # exports from the window, closes it without saving, and writes steps.json. The saved copies
 # and the live exports are then measured by tools/certify_routew.py (the REDRAW family).
 #
-# Run it only in an InDesign session a tool launched, never in the owner's: it opens a window
-# and changes that window's view. The owner's other windows and the application frame are not
+# Run it only in an InDesign session a tool launched, never in one started by hand: it opens a window
+# and changes that window's view. The other windows and the application frame are not
 # touched. Pure ASCII: this file is read in the system codepage.
 param(
     [Parameter(Mandatory = $true)][string]$Out,
@@ -78,7 +78,7 @@ $final = Invoke-Id "var d = $doc; d.textFrames.itemByName('VC05').parentStory.pa
 # Export from the open window through tools/jsx/ise-export-open.jsx, under lib.run: a PDF export
 # with a preset copies that preset into app.pdfExportPreferences (and turns on
 # preserveInDesignEditingCapabilities, which the preset object does not even expose), so an
-# export made outside lib.run leaves the owner's PDF preferences changed. It writes live.pdf and
+# export made outside lib.run leaves the saved PDF preferences changed. It writes live.pdf and
 # live-600ppi.png and leaves the document as it is.
 $argJson = @{ docPath = ($copy -replace '\\', '/'); outDir = ($Out -replace '\\', '/'); stem = 'live'; ppi = 600; eps = 'no'; copy = 'no' } | ConvertTo-Json -Compress
 $export = (& (Join-Path $PSScriptRoot 'run-jsx.ps1') ise-export-open.jsx -ArgJson $argJson) -split "`n" | Where-Object { $_ -match '^(pdf|png|ERROR)|restore: fails' } | ForEach-Object { ($_ -split ' \[')[0] }

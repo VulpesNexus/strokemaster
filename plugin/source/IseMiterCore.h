@@ -69,7 +69,7 @@ inline bool StraightCubic(Pt from, Pt c1, Pt c2, Pt to) { return CubicNearChord(
 // A curve that bulges no more than 2% of its chord: drawn as the curve it is (its tangent sets
 // the miter), but judged as a straight edge where whole points and glyph tips are told apart. A
 // triangle drawn with the Pen tool whose first point kept a short handle (an edge 0.75 pt off
-// its 84 pt chord) lost its whole point as a corner beside a curve (the owner's CC3, 2026-11-01).
+// its 84 pt chord) lost its whole point as a corner beside a curve (retest CC3, 2026-11-01).
 inline bool FlatCubic(Pt from, Pt c1, Pt c2, Pt to)
 {
     const Pt d = to - from;
@@ -780,8 +780,8 @@ inline double EffectMiterReach(const Stub& s, double h)
 /** Whether a curve meets the corner, as whole points and glyph tips are judged: not a flat one. */
 inline bool BesideCurve(const Stub& s) { return (s.inCurve && !s.inFlat) || (s.outCurve && !s.outFlat); }
 
-/** Whether an exterior corner past the miter limit keeps its whole point, for half width h (the
-    owner's rule, 2026-10-05): both edges straight, the shorter at least h long, and the whole
+/** Whether an exterior corner past the miter limit keeps its whole point, for half width h
+    (the rule of 2026-10-05): both edges straight, the shorter at least h long, and the whole
     miter (ratio * h) no longer than five times that edge. Such a corner is a shape's own point
     (a triangle's, the census thorn's at Outside 4 and 8, 2.3 and 4.6 times its 20 pt sides),
     and its stroke reaches all the way (WholePointReach). Any other corner past the limit is
@@ -805,10 +805,10 @@ inline double WholePointReach(const Stub& s, double h, double longest)
 /** Whether a corner is a glyph tip, whose miter is trimmed (TipReach), for half width h: a
     corner sharper than 60 degrees (ratio 2 or more) with a curve on either side or an edge
     shorter than h, such as the tapered tip of a script glyph, a curve meeting a 0.02 pt segment,
-    whose whole miter stuck out as a spike within the limit (Segoe Script's W at ratio 3.67, the
-    owner's screen check, 2026-10-05); or one sharper than 84 degrees (ratio 1.5) with a curve
+    whose whole miter stuck out as a spike within the limit (Segoe Script's W at ratio 3.67,
+    the screen check of 2026-10-05); or one sharper than 84 degrees (ratio 1.5) with a curve
     on either side and an edge shorter than h (the ear of Great Vibes' g, ratio 1.96 beside a
-    1.3 pt curve, threw a 5 pt spike at Outside 5 pt, the owner's check, 2026-10-06). Blunter
+    1.3 pt curve, threw a 5 pt spike at Outside 5 pt, the check of 2026-10-06). Blunter
     corners keep their whole miter, as InDesign draws it: the square corners of serif feet
     (ratio 1.41, straight edges about 1 pt) were chamfered when they were trimmed too. So does a
     corner between straight edges at least h long. */
@@ -821,7 +821,7 @@ inline bool TrimmedTip(const Stub& s, double h)
 /** How far past its vertex a glyph tip's miter reaches (TrimmedTip), for half width h: beside an
     edge shorter than h, h itself, so the stroke ends flush around the tip (cut at its own reach
     along the tip; the miter trimmed to its shorter edge past the stroke still left a small point,
-    the owner's check, 2026-10-06); otherwise the whole miter, but no farther past the stroke's
+    the check of 2026-10-06); otherwise the whole miter, but no farther past the stroke's
     edge than the shorter edge (EffectMiterReach). The same past the limit, where a glyph tip is
     cut flush instead of beveled as InDesign's offset bevels it (its two corners mitered, a point
     of their own on Great Vibes' n). */

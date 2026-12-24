@@ -1,4 +1,4 @@
-// Wedged corners on a spiky font (the owner's hand test 17, 2026-10-30): one miter limit for a
+// Wedged corners on a spiky font (hand test 17, 2026-10-30): one miter limit for a
 // whole frame (the stroke route's object stroke) against one per character. Three copies of the
 // same point text (Kerberos Fang 72 pt, black fill, white 14 pt stroke) on a gray rectangle:
 //   A  Correct Selection with the defaults: the stroke route, one limit for the frame

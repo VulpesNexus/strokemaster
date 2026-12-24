@@ -1,6 +1,6 @@
-// The owner's retest Z3 (2026-11-01): Close holes left open a gap between two words that the
+// The hand retest Z3 (2026-11-01): Close holes left open a gap between two words that the
 // lines above and below close off. One phase per run in one Illustrator, the timer running between:
-//   1  the switches of the owner's Z3 panel; a new document: a story threaded across three
+//   1  the panel's switches in retest Z3; a new document: a story threaded across three
 //      overlapping frames, and one frame of twelve lines, Myriad Pro 12 pt, Auto leading, a 3 pt
 //      character stroke.
 //   2  every text frame selected: Correct Selection (scripted art is not corrected automatically).
@@ -35,7 +35,7 @@
             out.set = [send('settings', 'text_stories=1'), send('settings', 'object_strokes=1'), send('settings', 'outside_dashes=0'),
                        send('settings', 'glyph_tips=0'), send('settings', 'close_holes=1')];
             doc = app.documents.add(DocumentColorSpace.RGB, 400, 400);
-            // Three frames, each overlapping the one before by about a line, as in the owner's file.
+            // Three frames, each overlapping the one before by about a line, as in the retest's file.
             var prev = null, first = null;
             for (var k = 0; k < 3; k++) {
                 var box = doc.pathItems.rectangle(380 - 36 * k, 20 + 4 * k, 170, 44);

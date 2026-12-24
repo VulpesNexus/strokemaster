@@ -1,6 +1,6 @@
 // region-prep-32 retests, phase 2 of 4 (ai-p32-start.jsx): the edits, each as a hand makes it,
 // in one undo step. "obj-text": red point text with no stroke on its characters and a 7 pt
-// Appearance stroke above Characters (the owner's Q1). "thread-a" and "thread-b": two overlapping
+// Appearance stroke above Characters (retest Q1). "thread-a" and "thread-b": two overlapping
 // threaded frames, red fill and a gray 7 pt stroke (Q6). The square set Inside (P-dash).
 (function () {
     var args = $.global.ISE_REGION_ARGS || {};

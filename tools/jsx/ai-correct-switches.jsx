@@ -1,4 +1,4 @@
-// Correct Selection against the switches (region-prep-29, the owner's hand tests 3, 4, 7, and 14,
+// Correct Selection against the switches (region-prep-29, hand tests 3, 4, 7, and 14,
 // 2026-10-30), phase 1 of 2. A switch that is off takes its correction off the selection, as
 // InDesign draws nothing for it; two one-frame stories take part in Across separate stories.
 // One owned RGB document (Minion Pro 38 pt, one red fill, one gray 7 pt stroke):

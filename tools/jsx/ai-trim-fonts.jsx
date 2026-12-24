@@ -1,4 +1,4 @@
-// Trim glyph tips on the owner's fonts (retest P17, 2026-10-31): for each font found among
+// Trim glyph tips on the installed fonts (retest P17, 2026-10-31): for each font found among
 // args.fonts (name fragments), point text "rawa" (or args.text) at 72 pt, black fill and a red
 // stroke of args.weight (default 12), corrected with Trim glyph tips off, then on, then off again;
 // each stage's route-stroke limit and per-character limits, and a PNG. ISE_REGION_ARGS: outDir,

@@ -1,4 +1,4 @@
-// Trim glyph tips on live text in InDesign (the owner's answer of 2026-10-31: both applications).
+// Trim glyph tips on live text in InDesign (the decision of 2026-10-31: both applications).
 // In an invisible document, for each font found among ISE_ARGS.fonts (name fragments): "rawa" (or
 // ISE_ARGS.text) at 72 pt, black fill and a red 6 pt stroke (or ISE_ARGS.weight), one row Center
 // and one Outside. Exported to PDF twice,

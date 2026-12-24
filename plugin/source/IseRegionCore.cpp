@@ -888,7 +888,7 @@ std::vector<Contour> WordPath(const std::vector<Contour>& fill, double half, Ban
     if (closed.empty()) { *ok = false; return {}; }
     // A counter's offset narrower than the disk is filled by the closing: it is cut back out as
     // grown, so the pattern runs round every counter that has room for its path, as InDesign's
-    // runs round each counter (the owner's check, 2026-10-07: the counters of script letters
+    // runs round each counter (the check of 2026-10-07: the counters of script letters
     // were left empty). Holes are the paths Clipper2 winds negative. Not a pocket that comes
     // within the disk of the outside (a script terminal curled against its stroke): cut out,
     // it pinched the path into a loop.
@@ -1007,12 +1007,12 @@ std::vector<Contour> Silhouette(const std::vector<Contour>& fill, double grow, d
     Clipper2Lib::PathsD outer;
     for (const auto& child : shape) outer.push_back(child->Polygon());
     // The holes the stroke's own join encloses, filled too: a gap that mitered corners close off
-    // is a hole, where the bevel left it open (the owner's retest Z3, 2026-11-01: the space
+    // is a hole, where the bevel left it open (retest Z3, 2026-11-01: the space
     // between two words, closed by the lines above and below, stayed open). A Miter join is the
     // bevel with each corner's miter added within the limit; past it the corner stays beveled, as
     // the stroke draws it (Clipper2's own miter squares it off a whole reach out). The holes are
     // found a twentieth of the reach past `grow` (which callers keep short of the stroke's edge):
-    // strokes that nearly touch enclose a hole as the eye sees it (the owner's retest notes,
+    // strokes that nearly touch enclose a hole as the eye sees it (the retest notes of
     // 2026-11-01: gaps between Minion's 7 pt serif strokes, open by slits of 0.1 to 0.3 pt, stayed
     // white: 74 pt^2 in one story). The slits are filled with the holes (grown back below).
     if (grow > 0) {

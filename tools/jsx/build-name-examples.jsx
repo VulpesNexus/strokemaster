@@ -1,5 +1,5 @@
-// The plugin's name set in fonts whose strokes go wrong in InDesign, for the presentation video
-// (tools/make_promo_video.py): a threaded frame whose strokes cover the frame before it, miter
+// The plugin's name set in fonts whose strokes go wrong in InDesign, for the presentation video:
+// a threaded frame whose strokes cover the frame before it, miter
 // spikes, long glyph tips, script outlines whose outward offset floods, overlapping contours
 // whose translucent strokes darken where they cross, and dashes that cross where letters touch;
 // last, a logo of two stacked lines, and the logo's name without its stroke in black, on two lines

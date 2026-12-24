@@ -1,4 +1,4 @@
-"""Derives the StrokeMaster panel's icons from the owner's artwork, plugin/ui/icons/SM.svg.
+"""Derives the StrokeMaster panel's icons from the original artwork, plugin/ui/icons/SM.svg.
 
 The artwork is a crown on a wide artboard, inside a hidden square (the first <rect>); the panel
 icon is that square, in two variants InDesign switches between with its interface brightness:

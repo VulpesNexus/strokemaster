@@ -261,7 +261,7 @@ public:
         return Withheld(s, overlapDomain, skippedCovered, [](FillRecord&) {});
     }
 
-    // Close holes across frames (the owner's retest BB1, 2026-11-01): the glyphs of other parcels
+    // Close holes across frames (retest BB1, 2026-11-01): the glyphs of other parcels
     // painted earlier in this traversal near the stroking frame (as Withheld), whose runs' strokes
     // reach as far in the same paint, so that the holes their strokes and the frame's close off
     // together can be filled.

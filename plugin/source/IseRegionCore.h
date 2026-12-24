@@ -91,9 +91,9 @@ std::vector<std::vector<ise_miter::Contour>> DistanceBands(const std::vector<ise
     itself, for an Inside stroke (half < 0) shrunk, without creases. With `creases` (contours whose strokes
     meet, ContoursInteract), then closed by a disk of radius `half`, which rounds the creases
     where two letters' offsets meet and the corners of a counter's offset; the pattern broke
-    into spikes and restarted at every crease of InDesign's own offset (the owner's check,
+    into spikes and restarted at every crease of InDesign's own offset (the check of
     2026-10-06). A counter's offset smaller than that disk, which the closing fills, is kept
-    as grown (the owner's check, 2026-10-07); a counter narrower than the stroke has none. Otherwise a shape's own concave
+    as grown (the check of 2026-10-07); a counter narrower than the stroke has none. Otherwise a shape's own concave
     corners stay sharp, as InDesign strokes them. As contours of cubic curves fitted within
     `tol` (FitCurves), corners kept sharp; empty, and `ok` false, when Clipper2 fails. */
 std::vector<ise_miter::Contour> WordPath(const std::vector<ise_miter::Contour>& fill, double half, BandJoin join, double limit,
@@ -129,7 +129,7 @@ ise_miter::Contour FitCurves(const std::vector<ise_miter::Pt>& ring, double tol)
 
 /** The silhouette of a stroke that reaches `grow` beyond the nonzero fill of `fill`: that fill
     grown by `grow` with bevel joins (so it never passes the stroke, whatever its join), every hole
-    dropped, as Close holes fills it beneath the stroke (the owner, 2026-10-31: "close all holes",
+    dropped, as Close holes fills it beneath the stroke (asked for on 2026-10-31: "close all holes",
     a letter's counters and the gaps the strokes of touching letters enclose alike), with the
     holes that the stroke's own `join` encloses filled too, strokes within a twentieth of the
     reach of each other counting as touching. `holesOnly`: those holes alone, for a dashed or
@@ -151,7 +151,7 @@ struct StrokeField {
 std::vector<ise_miter::Contour> SharedStrokeHoles(const std::vector<StrokeField>& fields, double tol, bool* ok);
 
 /** The region an outward stroke of reach `h` paints around the nonzero fill of `fill`, its glyph
-    tips cut as InDesign's route cuts them with Trim glyph tips (the owner, 2026-11-01, for
+    tips cut as InDesign's route cuts them with Trim glyph tips (chosen on 2026-11-01, for
     Illustrator's flat-tips opt-in): the fill grown by `h` with bevel joins, and each exterior
     corner's join added as route W fills it (FillJoins with tips, cut past the limit): a whole
     miter within `limit`, trimmed near a tip (TipReach), flush at `h` for a tip past the limit,

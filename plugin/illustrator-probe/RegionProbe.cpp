@@ -152,13 +152,13 @@ constexpr char strokeBehindIdentity[] = "org.strokemaster.proposed.stroke-behind
 constexpr char textBehindIdentity[] = "org.strokemaster.proposed.stroke-behind-text.v1";
 constexpr ai::int32 textBehindInput = kGroupInputArt | kTextFrameInputArt;
 
-// Fifth effect: Close holes (the owner, 2026-10-31: "close all holes"). On a fill of the
+// Fifth effect: Close holes (asked for on 2026-10-31: "close all holes"). On a fill of the
 // Appearance panel's, below the strokes, it turns the art (text as glyph outlines) into the
 // silhouette of a stroke that reaches kCloseHolesReach beyond it, every hole dropped
 // (ise_region::Silhouette), which the fill paints in the stroke's color. Illustrator keeps the
 // result in the document, so it still shows without the plugin; it follows edits with it.
 constexpr char closeHolesIdentity[] = "org.strokemaster.close-holes.v1";
-// Sixth effect: flat glyph tips, the opt-in (the owner, 2026-11-01): on a fill below the strokes,
+// Sixth effect: flat glyph tips, the opt-in (chosen on 2026-11-01): on a fill below the strokes,
 // the region an outward stroke paints around the art with InDesign's tip geometry
 // (ise_region::TippedOutline), in the stroke's color. Like Close holes, its last result stays in
 // the document without the plugin, and follows edits only with it.
@@ -192,7 +192,7 @@ struct AppearanceStats {
     int objectStrokes = 0;   // native-route: frames whose own strokes were moved below their fills
 };
 
-// Result of the last "native-fix" bridge command (NativeFix): the owner's miter rulings and
+// Result of the last "native-fix" bridge command (NativeFix): the miter rulings and
 // the Outside rule for overlapping contours, written as native attributes.
 struct NativeFixStats {
     const char* gate = "ready";
@@ -235,7 +235,7 @@ struct RefixState {
     unsigned long long redraws = 0;    // RedrawDocument calls after a correction from the timer
     unsigned long long threaded = 0;   // threaded text grouped across its frames automatically
     unsigned long long opened = 0;     // items corrected as their document opened (the opt-in)
-    // Diagnosis of the owner's session (retests S4, S5, S7, S9, 2026-10-31, automatic correction
+    // Diagnosis of a session run by hand (retests S4, S5, S7, S9, 2026-10-31, automatic correction
     // seen doing nothing): scans that found another document than the last, and scans that waited
     // while text had the focus.
     unsigned long long docSwitches = 0, typingWaits = 0;
@@ -243,7 +243,7 @@ struct RefixState {
     unsigned long long regrouped = 0;  // corrected frames of threaded text grouped once edited
     // Each open document's last scan and the switches its corrections follow, so switching
     // between documents is no opening, and each follows a switch changed while another was active
-    // (the owner, 2026-10-31: the active document at once, the others when they come back).
+    // (chosen on 2026-10-31: the active document at once, the others when they come back).
     struct DocMemo { AIDocumentHandle doc; size_t global; ai_settings::Settings applied; bool adopt; };
     DocMemo docs[32] = {};
     int docCount = 0;
@@ -963,7 +963,7 @@ constexpr char kRecordOrderBefore[] = "StrokeMasterOrderBefore";
 
 // Text with paint of its own (the Appearance panel's Add New Stroke on a type object): its strokes
 // that paint moved below Characters and below every fill, in their own order, so they paint
-// beneath the letters' fills as the stroke route puts the characters' own strokes (the owner's
+// beneath the letters' fills as the stroke route puts the characters' own strokes (hand
 // retest Q1, 2026-10-31: a stroke added above Characters, or above a fill of the object's own, was
 // left on top, and nothing was corrected). Fills, Characters, and strokes that paint nothing keep
 // their places. `changed`: the style was rewritten.
@@ -1126,7 +1126,7 @@ bool SameStroke(const AIStrokeStyle& a, const AIStrokeStyle& b) {
 //   one stroke everywhere  -> an object-level stroke below Characters (or the group's Contents),
 //                             and the characters' strokes cleared: the fills keep their own
 //                             colors, so a later recolor is drawn with or without the plugin
-//                             (the owner's ruling: uniform text strokes stay with Illustrator's
+//                             (the ruling: uniform text strokes stay with Illustrator's
 //                             own Appearance stroke)
 //   one fill everywhere    -> an object-level fill above Characters (or Contents); the character
 //                             strokes are kept as typed. A later recolor of the characters is
@@ -1656,7 +1656,7 @@ ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
 }
 
 // Threaded text whose frames carry their stroke in the Appearance panel, not on their characters
-// (the owner's retest S4, 2026-10-31: neither automatic correction nor Correct Selection grouped
+// (retest S4, 2026-10-31: neither automatic correction nor Correct Selection grouped
 // it, the story route reading only the characters' strokes): when every frame has one stroke that
 // paints, all alike, it is lifted onto the story group below its Contents, with the route's
 // Outline Object pass, and taken off the frames, whose fills stay. Recorded as the stroke route,
@@ -1957,13 +1957,13 @@ ASErr NativeRoute(SPMessageData& message, State& state, const std::vector<AIArtH
     return kNoErr;
 }
 
-// ---- native-fix: the owner's rulings as native attributes (2026-10-15) ----------------
+// ---- native-fix: the rulings as native attributes (2026-10-15) ----------------
 //
 // For each selected path or compound path with a mitered stroke: one miter limit chosen by
 // native_miter::ChooseLimit from its exterior corners (whole points kept, glyph tips cut),
 // and, for an Outside stroke on a compound path of two or more contours, its fill moved
 // above its stroke in the Appearance (the fill then hides the stroke of contour edges
-// inside the filled region, the owner's Outside rule). For each selected text frame: the
+// inside the filled region, the Outside rule). For each selected text frame: the
 // native route (NativeRoute) and one miter limit per character, chosen from that glyph's
 // outline. Everything written is ordinary document data and follows edits without the
 // plugin; an edit can leave a new corner with a limit chosen for the old outline.
@@ -2158,7 +2158,7 @@ ASErr AlignDashes(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, bool
 
 // Illustrator's own Effect > Pathfinder > Add as a pre-effect of the path's style, with the
 // parameters Illustrator writes for it (read back 2026-10-16): the contours are united before
-// they are painted, so an Inside stroke follows only the filled region's boundary, the owner's
+// they are painted, so an Inside stroke follows only the filled region's boundary, the Inside
 // rule, natively and live (Adobe's effect, present in every Illustrator). It goes after the
 // user's own pre-effects, so they act on the contours as before and the stroke follows the
 // region they fill. The fix's own effect carries kOwnedKey in its parameters: a Pathfinder Add the
@@ -2386,7 +2386,7 @@ struct FixRecord {
     // Strokes of the Appearance panel's (a text object's own, the route's, a path's besides its
     // own stroke): every limit the fix left on a stroke that paints, in thousandths, and the
     // user's own limit before the fix first changed one. A limit set there by hand is the user's
-    // (the owner's retest Q4, 2026-10-31: the route stroke's limit was set back at once).
+    // (retest Q4, 2026-10-31: the route stroke's limit was set back at once).
     std::set<long> fieldLimits;
     double fieldUser = 0;
     std::string order;          // the field order the fix left (FieldOrder)
@@ -2410,7 +2410,7 @@ std::vector<ise_miter::Contour> UnitedOutline(const std::vector<ise_miter::Conto
 // dash alignment, and the Outside paint order. `prior` is the item's record from an earlier fix,
 // if any; `rec` returns this one.
 // Correct Selection's pass: a switch that is off also takes its correction off the art it
-// corrects, as InDesign draws nothing for a switch that is off (the owner's hand test 4,
+// corrects, as InDesign draws nothing for a switch that is off (hand test 4,
 // 2026-10-30). The re-fix of an edit never does; a switch changed does it through Reapply.
 bool gReconcile = false;
 // Correction the user did not ask for (AutoCorrect, Reapply): art the user took back stays theirs,
@@ -2426,7 +2426,7 @@ bool gNoSeparate = false;
 // Illustrator's own default miter limit. Art corrected for the first time is judged against at
 // least it: a lower limit there was inherited from art StrokeMaster had corrected (new text takes
 // the last character attributes, new art the last appearance), not set by the user, and it kept
-// Trim glyph tips from making any difference (the owner's retest S6, 2026-10-31).
+// Trim glyph tips from making any difference (retest S6, 2026-10-31).
 constexpr double kDefaultLimit = 4;
 inline double FirstRuling(double limit) { return limit < kDefaultLimit ? kDefaultLimit : limit; }
 
@@ -2445,7 +2445,7 @@ ASErr FixPath(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, ai::uint
     AIBoolean advanced = false;
     auto e = s.paint.GetPathStyle(art, &style, &advanced);
     if (e) return e;
-    // Strokes added in the Appearance panel besides the path's own: their limits too (the owner's
+    // Strokes added in the Appearance panel besides the path's own: their limits too (hand
     // retest Q1, 2026-10-31: a triangle's second stroke kept 4, its point cut).
     auto fields = [&]() -> ASErr {
         std::vector<ise_miter::Contour> cs;
@@ -2495,7 +2495,7 @@ ASErr FixPath(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, ai::uint
     // Inside on overlapping contours (any join): united first, by Illustrator's Pathfinder. So
     // are dashed Center and Outside strokes there (2026-10-30), as InDesign's plugin lays a
     // pattern along one outline of the filled shape; a solid Center stroke keeps its inner
-    // contour edges (the owner's ruling).
+    // contour edges (the ruling).
     const bool dashed = style.stroke.dash.length > 0;
     const bool unite = Switches().overlaps && !style.evenodd && style.fillPaint &&
                        (align == kAIStrokeAlignmentInside ||
@@ -2614,7 +2614,7 @@ double FrameScale(const FixSuites& s, AIArtHandle frame) {
 // characters paint above, so interior miters inside the fill are hidden. `user`: the user's own
 // limit, recorded at the first fix (0: the stroke's limit as it is). Judged against it, not the
 // limit a previous fix wrote, so a correction can raise the limit again (Trim glyph tips turned
-// off: the owner's retest R17, 2026-10-30).
+// off: retest R17, 2026-10-30).
 // Whether a stroke field is the route's own (its Outline Object pass carries the route's tag).
 bool RouteField(const AIArtStyleParserSuite& parser, const AIDictionarySuite* dict, AIParserPaintField field) {
     if (!dict) return false;
@@ -2654,7 +2654,7 @@ ASErr FixFieldStrokes(SPBasicSuite* basic, const FixSuites& s, AIArtHandle item,
     const AIDictionarySuite* d = dict.error ? nullptr : dict.operator&();
     // The path's own stroke (its path style's), corrected by FixPath with its alignment: the first
     // stroke field of its width and limit. Illustrator's focus stroke is not it: the parser's and
-    // the path style's differed on the owner's triangle with a second stroke (2026-10-31).
+    // the path style's differed on the retest triangle with a second stroke (2026-10-31).
     bool ownSeen = own == nullptr;
     const ai::int32 contents = s.parser.GetGroupContentsPosition(p);
     const ai::int32 fields = s.parser.CountPaintFields(p);
@@ -2871,7 +2871,7 @@ ASErr FixCharacters(SPBasicSuite* basic, const FixSuites& s, AIArtHandle frame, 
                 const auto key = std::make_pair(static_cast<double>(width), static_cast<double>(limit));
                 for (const auto& fl : frameLimits) if (fl.first == key) chosen = fl.second;
                 if (chosen < 0) {
-                    // Against the whole frame, a miter inside a neighbour's fill is not hidden by
+                    // Against the whole frame, a miter inside a neighbor's fill is not hidden by
                     // FillFirst (only a glyph's own fill paints over its stroke): frame fill only.
                     const auto choice = native_miter::ChooseLimitForOutline(allGlyphs, h, limit, true, hidden, false, false, Switches().glyphTips);
                     Tally(st, choice);
@@ -3092,7 +3092,7 @@ bool Overridden(SPBasicSuite* basic, const FixSuites& s, AIArtHandle item, const
         }
     }
     if (type == kTextFrameArt) {
-        // Every run's limit must be one the fix left: typing copies a neighbour's, a font, size,
+        // Every run's limit must be one the fix left: typing copies a neighbor's, a font, size,
         // or stroke change keeps it; a limit set by hand is new.
         if (rec.charLimits.empty()) return false;
         for (long v : RunLimits(basic, s, item)) if (!rec.charLimits.count(v)) return true;
@@ -3104,7 +3104,7 @@ bool Overridden(SPBasicSuite* basic, const FixSuites& s, AIArtHandle item, const
     // The path's own stroke, by its recorded limit when the limits of the Appearance panel's strokes
     // were not recorded (before region-prep-32), and only when it is the one stroke: with several,
     // the stroke Illustrator takes for the path's own follows the Appearance panel's selection (the
-    // owner's triangle with a second stroke was taken for changed by hand, 2026-10-31).
+    // retest triangle with a second stroke was taken for changed by hand, 2026-10-31).
     if (rec.fieldLimits.empty() && rec.hasLimit && style.stroke.join == kAIMiterJoin &&
         std::fabs(style.stroke.miterLimit - rec.limit) > 1e-3) {
         const std::string order = FieldOrderOf(s.styles, s.parser, item);
@@ -3192,11 +3192,11 @@ ASErr SyncOffset(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, doubl
 // counted and traced, and the others are still fixed. `refix`: the automatic re-fix, which first
 // leaves alone (and unmarks) items whose managed attributes the user has changed. `done` returns
 // the items fixed (re-fix bookkeeping).
-// Close holes' fill (the owner, 2026-10-31): last in the style of a text frame or a story group,
+// Close holes' fill (asked for on 2026-10-31): last in the style of a text frame or a story group,
 // beneath its strokes, in the color of the widest stroke that paints below Characters (its own,
 // or the route's), its effect reaching as far as that stroke (half its width, the stroke on type
 // being Center, times the frame's scale), with that stroke's join and miter limit. On a path or a
-// compound path (the owner's retest notes, 2026-11-01: outlined text was left out), last beneath
+// compound path (the retest notes of 2026-11-01: outlined text was left out), last beneath
 // all its fields, its widest stroke reaching by `align` (Outside its whole width, Center half,
 // Inside nothing to close). Holes alone beneath a dashed stroke; letters nothing fills kept
 // hollow. Taken off when `want` is false or no stroke paints there. `changed`: the style was
@@ -3341,7 +3341,7 @@ ASErr CloseHolesField(SPBasicSuite* basic, const FixSuites& s, AIArtHandle targe
 // two or more of its own paths and compound paths are stroked, the widest of their strokes, its
 // reach by its alignment (Inside: none), and whether none of them is filled. Close holes then goes
 // on the group, beneath all its letters, so that the gaps their strokes close off between them are
-// filled too (the owner's retest notes, 2026-11-01: each letter only filled its own counters).
+// filled too (the retest notes of 2026-11-01: each letter only filled its own counters).
 bool GroupHoleStroke(SPBasicSuite* basic, const FixSuites& s, AIArtHandle group, HoleStroke* out) {
     int stroked = 0;
     bool filled = false;
@@ -3389,12 +3389,12 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
     return unfilled;
 }
 
-// Glyph tips drawn natively (the owner, 2026-11-01: InDesign cuts a sharp glyph tip flush at the
-// stroke's reach, which no native Illustrator construction does; the closest, chosen by the owner,
+// Glyph tips drawn natively (chosen on 2026-11-01: InDesign cuts a sharp glyph tip flush at the
+// stroke's reach, which no native Illustrator construction does; the closest, the one chosen,
 // reaches as far with a rounded end). Fills of the stroke's color just below Characters (a story
 // group's Contents), each Illustrator's own Effect > Path > Offset Path of the letters by the
 // stroke's reach, outward only, so they draw no interior join and need no miter limit against
-// spikes (the story's one route limit beveled every letter's tips: the owner's AA3):
+// spikes (the story's one route limit beveled every letter's tips: retest AA3):
 //   - Trim glyph tips on: one mitered at the user's limit, at most 2 (corners under 60 degrees
 //     sharper are tips), and one round, which carries every tip to the stroke's reach, rounded.
 //   - Trim glyph tips off: one mitered at the user's limit, which gives each letter back the
@@ -3489,7 +3489,7 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     // A shape: the limit its outer corners want, judged without its interior spikes (the mitered
     // fill is outward only), as InDesign judges a shape's corners: whole points kept past the limit,
     // glyph tips trimmed within it. A thin triangle whose interior spike lowered the stroke's one
-    // limit got its whole point back so (the owner's question with CC3, 2026-11-01). Outlined
+    // limit got its whole point back so (a question raised with retest CC3, 2026-11-01). Outlined
     // letters (`letters`) get the round fill too with Trim glyph tips; another shape gets the
     // mitered fill only where it adds to its stroke.
     if (want && reach > 0 && shape) {
@@ -3756,7 +3756,7 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
         if (refix && !hasPrior) { if (done) done->push_back(items[i]); continue; }   // routed only
         // A dashed Outside stroke the opt-in drew as Center at twice the weight under its fill, since
         // set Inside or Outside in the Stroke panel: the alignment is the user's, given to the stroke
-        // as it was (the owner's retest P-dash, 2026-10-31: it went to the doubled stroke, so Inside
+        // as it was (retest P-dash, 2026-10-31: it went to the doubled stroke, so Inside
         // hid it). Taken first: the new alignment also drops the dash alignment, which is no change
         // by hand. The fix and the re-fix's dashed opt-in then judge it again.
         bool realigned = false;
@@ -3771,7 +3771,7 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
         if (refix && hasPrior && !realigned && Overridden(basic, s, items[i], judged, rerouted)) {
             // A limit set in the Stroke panel on text whose characters are unstroked lands on the
             // characters, where it draws nothing: it is carried to the strokes below Characters
-            // (the route's, or the object's own), which then are the user's (the owner's retest
+            // (the route's, or the object's own), which then are the user's (retest
             // S3, 2026-10-31: "doesn't change the result visually, but value does remain").
             if (type == kTextFrameArt) {
                 std::set<long> added;
@@ -3849,7 +3849,7 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                 const bool letters = !s.art.GetArtParent(items[i], &up) && up && !s.art.GetArtType(up, &upType) && upType == kGroupArt &&
                                      ReadRouteRecord(s.art, *dict.operator&(), up) == kRouteNone && GroupHoleStroke(basic, s, up, &group);
                 // Outlined text whose stroke is the group's own (the Appearance panel's, carried by
-                // Create Outlines): Close holes and the tips on the group (the owner's retest BB5).
+                // Create Outlines): Close holes and the tips on the group (retest BB5).
                 const bool grouped = !letters && up && upType == kGroupArt && ReadRouteRecord(s.art, *dict.operator&(), up) == kRouteNone &&
                                      HasPaintingStroke(s.styles, s.parser, up);
                 bool holes = false;
@@ -3958,7 +3958,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state);
 // hidden, or clipping art, art inside anything but groups and compound paths (a blend, an
 // envelope, a symbol), art with no stroke that paints (the Appearance panel's strokes count), and
 // more than `cap` such items at once (Correct Selection is there for those). Threaded text is
-// corrected across its frames as Correct Selection does it, its frames grouped (the owner,
+// corrected across its frames as Correct Selection does it, its frames grouped (chosen on
 // 2026-10-31), with the selection put back after. Returns the items corrected.
 // Before an automatic pass: each marked item whose managed attributes differ from its record was
 // changed by hand where the timer did not see it (another machine, or while Correct automatically
@@ -4119,7 +4119,7 @@ ai_settings::Settings Corrections(ai_settings::Settings s) {
 
 // The active document's corrected art brought to the switches as they are now, through Correct
 // Selection, after a switch changed (the panel, Restore Defaults, the bridge) or as the document
-// opens with Also documents as they open (the owner, 2026-10-31: "active document at once"; S7,
+// opens with Also documents as they open (chosen on 2026-10-31: "active document at once"; S7,
 // S9, and T5 had expected it of a move or of opening). Art the user took back stays theirs;
 // threaded text goes whole, each story with all its frames. `opening`: what was never corrected
 // is corrected too (AutoCorrect). Returns the items corrected.
@@ -4193,7 +4193,7 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
     // Across other text objects: each set of stories whose frames overlap (visible bounds, strokes
     // included), not yet in a story group, corrected on its own, so it is grouped as Correct
     // Selection groups the stories selected together; the switch turned off, then on again, left
-    // them apart (the owner's retest, 2026-10-31).
+    // them apart (a retest of 2026-10-31).
     const auto& sw = Switches();
     if (sw.textBehind && sw.textStory && sw.textStories) {
         std::map<ai::int32, std::vector<AIArtHandle>> byStory;
@@ -4448,7 +4448,7 @@ ASErr Refix(SPMessageData& message, State& state) {
         const bool marked = Marked(*art.operator&(), *dict.operator&(), a);
         if (!marked && !storyFrame && ReadRouteRecord(*art.operator&(), *dict.operator&(), a) == kRouteNone) {
             // Never corrected: new art, or art edited since the last scan, is corrected
-            // automatically, as InDesign corrects whatever it draws (the owner, 2026-10-30). The
+            // automatically, as InDesign corrects whatever it draws (chosen on 2026-10-30). The
             // first scan of a document sees nothing as new, so opening one changes nothing in it
             // (Also documents as they open is Reapply's).
             if (!undoing && type != kGroupArt && r.global != 0 && stampOf(a) > r.global) fresh.push_back(a);
@@ -4465,7 +4465,7 @@ ASErr Refix(SPMessageData& message, State& state) {
         }
         // A frame of threaded text corrected on its own (before it was threaded, or before
         // threading was grouped): grouped with its story's other frames, as Correct Selection
-        // does it (the owner's retest T1, 2026-10-31: only the button grouped them).
+        // does it (retest T1, 2026-10-31: only the button grouped them).
         if (!storyFrame && type == kTextFrameArt && Switches().textBehind && Switches().textStory && threaded(a)) {
             regroup.push_back(a);
             next.push_back({a, stamp});
@@ -4499,7 +4499,7 @@ ASErr Refix(SPMessageData& message, State& state) {
         r.routeReleased += static_cast<unsigned long long>(st.routeReleased);
         // A corrected dashed path the user has just set Outside (the Stroke panel) gets the opt-in
         // for dashed Outside strokes, as Correct Selection gives it, in the same undo step:
-        // Illustrator's own Outside dashes leave the corners empty (the owner's retest,
+        // Illustrator's own Outside dashes leave the corners empty (a retest,
         // 2026-10-30: Inside, corrected, then Outside). The fix then judges it again.
         r.dashed += RefixDashes(message.basic, s, fixed);
         // Every due item is followed from its new stamp: fixed, released (no longer marked: it
@@ -4510,7 +4510,7 @@ ASErr Refix(SPMessageData& message, State& state) {
         for (auto& x : next) x.stamp = stampOf(x.art);
     }
     // Illustrator redraws after a plugin's own command, not after a timer: an automatic
-    // correction showed only once the object was moved (the owner's retest Q1, 2026-10-31).
+    // correction showed only once the object was moved (retest Q1, 2026-10-31).
     if (!due.empty() || !fresh.empty() || !regroup.empty()) { document->RedrawDocument(); ++r.redraws; }
     r.count = 0;
     for (const auto& e : next) { if (r.count >= RefixState::kSeen) break; r.seen[r.count++] = e; }
@@ -5720,8 +5720,8 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     }
     // A dashed Outside stroke the opt-in drew as Center at twice the weight: Illustrator grays the
     // Stroke panel's Inside and Outside for it (its dashes are aligned to corners, which Illustrator
-    // does on Center strokes only), so Align Selection Inside is the way to set it Inside (the
-    // owner's V4, 2026-10-31). Outside it is already.
+    // does on Center strokes only), so Align Selection Inside is the way to set it Inside
+    // (retest V4, 2026-10-31). Outside it is already.
     if (ar.as == "doubled" && ar.dashes && (inside || outside)) {
         if (outside) return kNoErr;
         return Realign(basic, s, art, kAIStrokeAlignmentInside) ? kNoErr : refuse("realign");
@@ -5937,7 +5937,7 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
         if (paintStyle->SetStrokeAlignment(art, want) || ReadAlignment(basic, s, art) != want) return refuse("native-refused");
         ++st.native;
         // A dashed stroke set Outside takes the dashed Outside opt-in, as one set Outside in the
-        // Stroke panel does through the re-fix (the owner's W2, 2026-10-31: Align Selection Outside
+        // Stroke panel does through the re-fix (retest W2, 2026-10-31: Align Selection Outside
         // after Inside lost its whole-point dashes).
         const auto& sw = Switches();
         if (outside && style.stroke.dash.length > 0 && sw.wholePoints && sw.patternPoints && sw.outsideDashes)
@@ -6295,7 +6295,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             const bool keep = sw.textBehind && sw.textStory && (ids.size() < 2 || sw.textStories) && !grown &&
                               (!lifted || sw.appearanceStrokes);
             if (keep && !GroupRouteSupportsFields(existingRoute, sw.closeHoles, sw.textMiter)) {
-                // Preserve the existing group, including owner opacity, blend mode,
+                // Preserve the existing group, including its own opacity, blend mode,
                 // name, and paint. It is excluded from this correction pass entirely.
                 ++c.refused;
                 c.refusal = "correct.existing-mixed-group";
@@ -6361,7 +6361,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             // Routes of their own (corrected frame by frame before) give way to the group's, and
             // so do their own Close holes fills, which the group's fill refused as the frames'
             // own construction (story.frame-style): Across other text objects turned off, then on,
-            // left the stories apart with Close holes on (the owner's V1, 2026-10-31).
+            // left the stories apart with Close holes on (retest V1, 2026-10-31).
             bool prepared = true;
             for (AIArtHandle f : run) {
                 bool removed = false, holes = false, tips = false;
@@ -6875,8 +6875,8 @@ extern "C" ASAPI ASErr PluginMain(char* caller, char* selector, void* raw) {
                 region_probe::CorrectSelection(tm.d, *state);
                 state->refixRefreshOnly = true;
                 // Illustrator redraws after a plugin's own menu command, not after a timer: a correction
-                // showed only once the object moved, so each press showed the one before it (the
-                // owner's retests Q1 and P17, 2026-10-31: Trim glyph tips seemed to act when turned off).
+                // showed only once the object moved, so each press showed the one before it
+                // (retests Q1 and P17, 2026-10-31: Trim glyph tips seemed to act when turned off).
                 region_probe::Suite<AIDocumentSuite> document(tm.d.basic, kAIDocumentSuite, kAIDocumentVersion);
                 if (!document.error) document->RedrawDocument();
             }

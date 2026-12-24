@@ -1,7 +1,7 @@
 // The review of 2026-11-01, host-tested: one phase per run in one Illustrator (the phase is the
 // number of <runId>-phase<n>.json files already written), the timer running between.
 //   1  Strokes added through the Appearance panel, Close holes, and Also documents as they open
-//      on; args.file opened (the owner's Tests.ai: threaded frames whose Appearance strokes are
+//      on; args.file opened (the retests' Tests.ai: threaded frames whose Appearance strokes are
 //      lifted onto their story group), corrected as it opens.
 //   2  read. The Appearance opt-in off: the lifted stroke goes back to each frame (it was read
 //      after being freed, a crash).
@@ -30,7 +30,7 @@
     function order(d) { var m = /order '([^']*)'/.exec(d); return m ? m[1] : '?'; }
     function rec(d) { var m = /RECORD[^;]*/.exec(d); return m ? m[0] : ''; }
     function named(doc, n) { try { return doc.pageItems.getByName(n); } catch (e) { return null; } }
-    // The owner's text objects that are not ours: parent and stroke order of each.
+    // The opened file's text objects, not the ones made here: parent and stroke order of each.
     function owners(doc) {
         var out = [];
         for (var i = 0; i < doc.textFrames.length && out.length < 12; i++) {

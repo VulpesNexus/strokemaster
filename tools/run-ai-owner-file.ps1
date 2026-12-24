@@ -1,5 +1,5 @@
-# A probe (default ai-owner-file-inspect.jsx) on a copy of a document the owner saved, in one
-# fresh Illustrator, with further phases after idle time. Pass a copy, never the owner's own file:
+# A probe (default ai-owner-file-inspect.jsx) on a copy of a document saved by hand, in one
+# fresh Illustrator, with further phases after idle time. Pass a copy, never the original file:
 # the probe may correct it. Without -File, any probe with -Extra's arguments: a JSON object, or
 # @<path> of a file holding one (quotes do not survive the hidden desktop's command line).
 # Launch on the isolated hidden desktop. Pure ASCII.

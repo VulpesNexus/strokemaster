@@ -1,4 +1,4 @@
-// Close holes (region-prep-33, the owner's request of 2026-10-31: "close all holes"): for each font
+// Close holes (region-prep-33, asked for on 2026-10-31: "close all holes"): for each font
 // found among ISE_REGION_ARGS.fonts (name fragments), args.text (default "uoazRtyu") at 72 pt, black
 // fill and a red stroke of args.weight (default 12), three copies corrected by Correct Selection:
 // with close_holes off, on, and on then off again (the fill taken off). Each copy's style dump,

@@ -134,8 +134,8 @@ struct Control {
     bool deferProbe = false;
     bool screen = true;   // Research builds can disable the screen path to compare the old behavior.
     bool miter = true;   // route W's miter correction (IseMiterCore.h)
-    bool textTips = true;   // ... with glyph tips trimmed on live text too (the owner, 2026-10-31)
-    bool closeHoles = false;   // route W fills the holes a run's stroke encloses (the owner, 2026-10-31)
+    bool textTips = true;   // ... with glyph tips trimmed on live text too (chosen on 2026-10-31)
+    bool closeHoles = false;   // route W fills the holes a run's stroke encloses (asked for on 2026-10-31)
     bool shapes = true;  // page-item strokes (IsePageItemStroke.cpp)
     bool shapesAlone = false;   // page-item strokes also when text is left to InDesign (the switches)
     ise_page_stroke::Coverage coverage;   // what page-item strokes may take over
@@ -161,7 +161,7 @@ Control FromSettings(const ise_settings::Settings& s)
     c.coverage.overlaps = s.overlaps;
     c.coverage.inside = s.inside;
     c.coverage.openPaths = s.openPaths;
-    // Close holes on shapes and outlined text too (the owner's retest notes, 2026-11-01).
+    // Close holes on shapes and outlined text too (the retest notes of 2026-11-01).
     c.coverage.closeHoles = s.enabled && s.closeHoles;
     return c;
 }

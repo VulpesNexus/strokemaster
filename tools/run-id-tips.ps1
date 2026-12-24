@@ -1,6 +1,6 @@
 # Trim glyph tips on InDesign's live text (tools\jsx\id-text-tips.jsx) in a fresh, quietly
 # launched InDesign 2026 with the tests' own settings file (STROKEMASTER_SETTINGS, never the
-# user's), then quits it. Refuses when InDesign is already running: that session is the owner's.
+# user's), then quits it. Refuses when InDesign is already running: that session was started by hand.
 # Launch on the isolated hidden desktop. Pure ASCII.
 param(
     [Parameter(Mandatory = $true)][string]$OutDir,

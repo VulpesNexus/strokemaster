@@ -1,4 +1,4 @@
-// The owner's retests of region-prep-29 (2026-10-30), phase 1 of 3. Three findings:
+// The hand retests of region-prep-29 (2026-10-30), phase 1 of 3. Three findings:
 //   tips     R17: Trim glyph tips turned off, then Correct Selection on a frame already corrected
 //            with it on (Kerberos Fang 72 pt, 14 pt stroke): its route limit read back after each
 //            of on, off, and on again
@@ -71,7 +71,7 @@
         stage('stories-never', '', [a2, b2], [[a2], [b2]]);
         doc.selection = null; app.redraw(); lib.pdf(doc, args, 'stories-off');
         send('settings', 'defaults');
-        // The dashed square: Inside, corrected with Dashed Outside strokes on (the owner's switches),
+        // The dashed square: Inside, corrected with Dashed Outside strokes on (the switches of those retests),
         // then Outside as the Stroke panel sets it.
         at = 'square';
         select([sq]); out.squareInside = send('stroke-align', 'inside');

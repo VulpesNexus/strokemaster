@@ -62,7 +62,7 @@ namespace {
 #ifdef STROKEMASTER_ABOUT_ILLUSTRATOR
 /* The Illustrator plugin's prose (2026-10-30): the same window, its corrections written into the
    document instead of drawn, so the third paragraph says the opposite of InDesign's. The notice
-   shown once for each new version is this same window and text (the owner, 2026-11-01: no reason
+   shown once for each new version is this same window and text (decided on 2026-11-01: no reason
    for two texts), its third paragraph the caveat, with the full list a link away. */
 const char* const kBodyRtf =
     "{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0\\fnil Segoe UI;}}"
@@ -201,10 +201,10 @@ void FillBody(HWND dlg, const StrokeMasterAboutTheme& theme, bool hostFont, bool
     es.pfnCallback = RtfReader;
     SendMessageW(body, EM_STREAMIN, SF_RTF, reinterpret_cast<LPARAM>(&es));
 
-    /* The RTF above names no colours, so every run came in as the control's
+    /* The RTF above names no colors, so every run came in as the control's
        default black -- which is unreadable once the panel behind it is dark.
-       Applying one character format over the whole text recolours it without
-       putting a colour table in the prose, where it would have to be kept in
+       Applying one character format over the whole text recolors it without
+       putting a color table in the prose, where it would have to be kept in
        step with the theme by hand. */
     CHARFORMAT2W cf;
     ZeroMemory(&cf, sizeof(cf));
@@ -348,7 +348,7 @@ INT_PTR CALLBACK AboutProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
         SetDlgItemTextW(dlg, IDC_ABOUT_LEGAL,
 #ifdef STROKEMASTER_ABOUT_ILLUSTRATOR
             /* LICENSE-EXCEPTION grants each plugin the exception for the SDK it is built
-               with (owner, 2026-10-30): this one, the Illustrator SDK's. */
+               with (decided on 2026-10-30): this one, the Illustrator SDK's. */
             L"Copyright " SM_COPY L" 2026 Vixen420. "
             L"Free software under the GNU General Public License, version 3 or "
             L"later, with an Adobe Illustrator SDK linking exception. It comes "
@@ -434,10 +434,10 @@ INT_PTR CALLBACK AboutProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NOTIFY: {
         const NMHDR* hdr = reinterpret_cast<const NMHDR*>(lParam);
 
-        /* A SysLink draws its link text in a colour of its own choosing, which
+        /* A SysLink draws its link text in a color of its own choosing, which
            no WM_CTLCOLORSTATIC reaches: the default is a blue picked to sit on
            white, and on a dark panel it is barely legible. Custom draw is the
-           only hook that recolours it. */
+           only hook that recolors it. */
         if (hdr != nullptr && hdr->code == NM_CUSTOMDRAW && st != nullptr &&
             (hdr->idFrom == IDC_ABOUT_TITLE || hdr->idFrom == IDC_ABOUT_ATTRIB ||
              hdr->idFrom == IDC_ABOUT_LEGAL)) {

@@ -224,11 +224,11 @@ void EmitPath(IGraphicsPort* port, const std::vector<ise_miter::Contour>& contou
     draws it. Filled rather than restroked along the corner: InDesign's PDF port rounds
     coordinates to a thousandth of a point, which bent short restrokes beside tiny segments
     enough for renderers to disagree on the join (2026-10-04). Returns whether any was.
-    `tips`: Trim glyph tips, on live text as on shapes (the owner, 2026-10-31): a glyph tip's miter
+    `tips`: Trim glyph tips, on live text as on shapes (chosen on 2026-10-31): a glyph tip's miter
     within the limit is cut flush (TipReach), and past it, with `cutPast` (Outside and Center runs),
     cut flush at the stroke's reach instead of beveled, whatever the length of the edge beside it,
     as StrokeSideJoins draws a shape's (the bevel, made at the letter's point, left the tip
-    wedged close to it: the owner's V5, 2026-10-31). */
+    wedged close to it: retest V5, 2026-10-31). */
 bool FillJoins(IGraphicsPort* port, const std::vector<ise_miter::Stub>& stubs, bool interior, double h, double limit,
                bool tips = false, bool cutPast = false)
 {
@@ -294,7 +294,7 @@ void DrawCenterStubs(GraphicsData* gd, const IWaxRun* run, const IWaxRenderData*
     if (mutableData->GetOverprint(kTrue)) port->setoverprint(kTrue);
     const double limit = ToDouble(mutableData->GetMiterLimit());
     // Past the limit, a glyph tip is cut flush, not left to the bevel: on a letter that tapers to
-    // a hairline, the bevel still reads as a point (the owner's S11, 2026-10-31).
+    // a hairline, the bevel still reads as a point (retest S11, 2026-10-31).
     if (anyExterior) FillJoins(port, stubs, false, options.halfWidth, limit, ise_cross_frame::TextTipsEnabled(), true);
     if (anyInterior) {
         AutoGSave clipScope(port);
@@ -332,7 +332,7 @@ bool HolesWithin(const std::vector<ise_miter::Contour>& contours, const HoleBoun
 #endif
 }
 
-/** Close holes (the owner, 2026-10-31: "close all holes"): the silhouette of a stroke that
+/** Close holes (asked for on 2026-10-31: "close all holes"): the silhouette of a stroke that
     reaches `reach` beyond `contours` (glyph outlines in the run's line coordinates;
     ise_region::Silhouette), filled beneath the stroke in the port's current paint, so every hole
     its outline encloses is filled: a letter's counters and the gaps that the strokes of touching
@@ -414,7 +414,7 @@ void OpenHolesPass(GraphicsData* gd, const IParcelShape* parcel)
     if (p != nil) { tHoles.key = p->GetParcelKey(); tHoles.open = true; }
 }
 
-/** Close holes across a frame's lines (the owner's retest notes, 2026-11-01: on live text the
+/** Close holes across a frame's lines (the retest notes of 2026-11-01: on live text the
     gaps between two lines' words stayed open, where Illustrator closes them): the first run of the
     frame that strokes fills, beneath every stroke of the frame, the silhouette of all its runs
     whose strokes Close holes takes, when they are all alike (paint, overprint, weight, alignment,
@@ -434,7 +434,7 @@ bool FrameHoles(IGraphicsPort* port, const IWaxRun* run, const IWaxRenderData* d
     if (line == nil) return false;
     const ParcelKey key = line->GetParcelKey();
     // Within the frame's pass (GetIsActive, StartOfParcelDraw): its first stroking run drawn fills
-    // the frame. Without it, as InDesign's first screen draw of a document had it (the owner's
+    // the frame. Without it, as InDesign's first screen draw of a document had it (hand
     // retest CC1, 2026-11-01: a toggle was still needed), the frame's first stroking run in text
     // order fills the frame, and every other run its own line (the caller's FillSilhouette).
     // STROKEMASTER_HOLES_UNBRACKETED (tests only): as if no pass were open, as on screen.
@@ -538,7 +538,7 @@ bool FrameHoles(IGraphicsPort* port, const IWaxRun* run, const IWaxRenderData* d
     }
     if (bracketed) tHoles.done = true;
     FillHoles(port, run, all, reach, join, limit, hollow);
-    // Holes closed together with other frames' strokes (the owner's retest BB1, 2026-11-01): those
+    // Holes closed together with other frames' strokes (retest BB1, 2026-11-01): those
     // frames' glyphs painted earlier in this traversal, with strokes alike, are taken with the
     // frame's, and only the holes are filled, so nothing is painted over a glyph already drawn.
     if (!all.empty()) {
@@ -691,7 +691,7 @@ public:
 #ifdef ISE_ROUTE_X
     /** Route X also learns here which parcel (frame, story) the pass is about to draw, and Close
         holes' pass opens here too: a screen draw that never called StartOfParcelDraw left each
-        line to fill its own (the owner's retest BB1, 2026-11-01). */
+        line to fill its own (retest BB1, 2026-11-01). */
     virtual bool16 GetIsActive(const IParcelShape* parcel, const ITextOptions*, int32 flags)
     {
         if (parcel != nil) ise_cross_frame::NoteParcel(parcel, 'W', flags);
@@ -755,7 +755,7 @@ void IseStrokeBehindAdornment::Draw(GraphicsData* gd, int32, const IWaxRun* run,
     RecoverJoin(run, data, glyphs, db, nil);
     // Vertical text stays InDesign's: its glyphs are placed and turned by the run in ways the
     // outline written here does not follow, and its strokes landed beside and across the
-    // glyphs (the owner's vertical frame, 2026-10-06).
+    // glyphs (a vertical frame checked on 2026-10-06).
     if (run->IsVerticalWritingMode()) return;
 #ifdef ISE_ROUTE_X
     ise_cross_frame::TraceRun('W', gd, run, data, glyphs, db, "visit");

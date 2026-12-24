@@ -1,4 +1,4 @@
-// The owner's miter rulings as one native miter limit per path or character (2026-10-15).
+// The miter rulings as one native miter limit per path or character (2026-10-15).
 //
 // InDesign's plugin draws each corner by rule (plugin/source/IseMiterCore.h): within the
 // limit, a glyph tip is trimmed (TrimmedTip) and every other corner keeps its miter; past
@@ -36,7 +36,7 @@ constexpr double kMinLimit = 1, kMaxLimit = 500;
 // Whether an exterior corner must keep its miter under limit `limit` and half width h. Live
 // text (`wholePoints` false) keeps no point past the run's own limit: InDesign's plugin strokes
 // a text run with the run's own limit and keeps whole points only on shapes and outlined text
-// (owner's question on the German Beauty bevels, 2026-10-30).
+// (a question on the German Beauty bevels, 2026-10-30).
 // `glyphTips` false (the panel's Trim glyph tips off): every corner within the limit keeps its miter.
 inline bool MustKeep(const ise_miter::Stub& s, double h, double limit, bool wholePoints = true, bool glyphTips = true)
 {

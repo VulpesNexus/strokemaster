@@ -1,4 +1,4 @@
-// StrokeMaster status, for the owner to run in their own Illustrator (File > Scripts > Other
+// StrokeMaster status, to run by hand in Illustrator (File > Scripts > Other
 // Script...) right after automatic correction seemed to do nothing. Read-only: it changes nothing
 // in any document and writes the plugin's status, the open documents' names and counts, and the
 // selection's style dump to strokemaster-status.txt in the temporary folder, then says where.

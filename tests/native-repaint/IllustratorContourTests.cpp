@@ -84,7 +84,7 @@ int main() {
         Check(curvedChoice.cut >= 1 && curvedChoice.limit <= 4, "the real curve does not acquire whole-point protection");
     }
 
-    // The owner's triangle as drawn (CC3): its first point kept a short handle, so its first edge
+    // The triangle of retest CC3 as drawn: its first point kept a short handle, so its first edge
     // is a curve 0.75 pt off its chord. It keeps its whole point, at the limit its tangent needs
     // (ratio 4.377; the chord's 4.289 would still bevel it).
     {
@@ -105,7 +105,7 @@ int main() {
     Check(!ise_miter::FlatCubic({0, 0}, {30, 0}, {101, -0.1}, {100, 0}),
           "a near-chord reversed end tangent remains curved");
 
-    // native_miter::ChooseLimit: the owner's rulings as one native limit.
+    // native_miter::ChooseLimit: the miter rulings as one native limit.
     {
         // The census thorn: a 10-degree tip between straight 20 pt sides on a 30 pt square
         // base. Outside 4 (h = 4): the tip (ratio 11.47) is a whole point, so the limit

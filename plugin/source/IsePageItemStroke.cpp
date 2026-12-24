@@ -65,9 +65,9 @@
 //     Outside outside the fill, for Inside within it. That removes escaping tips and the
 //     stroke shown through the letters while keeping InDesign's pattern; Outside and Inside
 //     are filled at the fill event. Past the limit, InDesign bevels the pattern; the whole
-//     points (below) are filled solid from the vertex over it, without the pattern (the
-//     owner's choice, 2026-10-05; from the vertex since 2026-10-06).
-//     Outside patterns follow one outline per word instead (the owner's choice, 2026-10-05;
+//     points (below) are filled solid from the vertex over it, without the pattern
+//     (chosen on 2026-10-05; from the vertex since 2026-10-06).
+//     Outside patterns follow one outline per word instead (chosen on 2026-10-05;
 //     PrepareWord, DrawWord): InDesign strokes each contour's offset, so where letters touch
 //     or overlap their patterns cross. A path stroker (dashes, dots, hashes, waves, diamonds)
 //     draws its pattern, corner adjustment included, along the word's united offset, its
@@ -76,12 +76,12 @@
 //     the stripe stroker draws along a page item's path only, are filled as regions by
 //     distance from the fill (ise_region::DistanceBands), the gap color's beneath them: into
 //     the notches, without seams against the fill, and with the whole points, each stripe
-//     following the point (the owner's check, 2026-10-06). Custom stripes, whose layout no
+//     following the point (the check of 2026-10-06). Custom stripes, whose layout no
 //     public interface reads, are drawn along the outline by their stroker's StrokePathForUI;
 //     a stroker that refuses the outline keeps the clip above. A pattern its stroker fits to
 //     corners (a corner adjustment) is laid by runs between the outline's real corners
 //     (ise_pattern): its adjustment fitted the pattern between every two anchors, which ran
-//     dashes solid along outlined script (the owner's check, 2026-10-06).
+//     dashes solid along outlined script (the check of 2026-10-06).
 //     Center and Inside patterns follow one outline as well where contours meet (Center
 //     stripes: contours within the weight of one another or overlapping; Center path strokers
 //     and Inside: overlapping contours), across the outline and within it (2026-10-06):
@@ -101,7 +101,7 @@
 // drawing its content, so a refill at the stroke would paint the frame's fill over its text or
 // image. Both events analyze the item alike (Analyze), so they agree on taking it.
 //
-// Whole points (the owner's rule, 2026-10-05): past the miter limit, a corner between two
+// Whole points (the rule of 2026-10-05): past the miter limit, a corner between two
 // straight edges, the shorter at least the stroke's reach long and the point at most five times
 // that edge, is a shape's own point and is drawn all the way (ise_miter::WholePoint). Every
 // other corner past the limit is beveled as InDesign bevels it: the tapered tips of script and
@@ -112,7 +112,7 @@
 // cut at the reach along the tip, within the limit and past it; otherwise its miter reaches
 // past the stroke's edge no farther than that edge within the limit, and past it the stroke
 // ends flush at the reach (Outside and Center). A glyph tip's whole miter stuck out as a
-// spike (Segoe Script's W, Great Vibes' g; the owner asked for them trimmed, 2026-10-05, and
+// spike (Segoe Script's W, Great Vibes' g; trimmed as asked on 2026-10-05, and
 // flush, 2026-10-06). Blunter corners, such as serif feet, keep their whole miters.
 //
 // Where an Outside or Inside stroke follows the resolved region, the region's boundary has
@@ -128,7 +128,7 @@
 // 2026-10-05). Within the limit, such a corner's miter reaches past the stroke's edge no
 // farther than the corner's shorter edge (ise_miter::EffectMiterReach): the fancy and inset
 // effects cut corners into zigzags of segments under half a point, whose whole miters stuck out
-// 7 to 10 pt (InDesign's own stroke draws them; the owner asked for them trimmed, 2026-10-05).
+// 7 to 10 pt (InDesign's own stroke draws them; trimmed here as asked on 2026-10-05).
 //
 // Transparency: object-level opacity, blending, and effects are kept (InDesign draws the whole
 // item, the plugin's stroke included, inside them); under the object's opacity or blending, or
@@ -457,13 +457,13 @@ std::vector<std::vector<Pt>> StrokeSideJoins(const std::vector<Stub>& stubs, con
             out.push_back(ise_miter::JoinPolygon(s, h, reach));
         } else if (join == kPMMiterJoin && align != Align::Inside && coverage.wholePoints && ise_miter::WholePoint(s, h) &&
                    bounds.Fit(s, h, ise_miter::WholePointReach(s, h, kLongestMiter)) > 0) {
-            // Past the limit, a shape's own point: kept whole (the owner's whole points), within
+            // Past the limit, a shape's own point: kept whole (the whole-points rule), within
             // the bounds of the object's transparency group; none left there, the bevel below.
             out.push_back(ise_miter::JoinPolygon(s, h, bounds.Fit(s, h, ise_miter::WholePointReach(s, h, kLongestMiter))));
         } else if (join == kPMMiterJoin && align != Align::Inside && tip) {
             // Past the limit, a glyph tip, Outside or Center: cut flush at the stroke's reach, not
             // beveled, whatever the edge beside it (the bevel, made at the letter's point, still
-            // reads as a point on a hairline taper, or as a wedge close to it: the owner's V5).
+            // reads as a point on a hairline taper, or as a wedge close to it: retest V5).
             out.push_back(ise_miter::JoinPolygon(s, h, h));
         } else if (join == kPMMiterJoin && align == Align::Center) {
             continue;   // past the limit, any other corner: the stroke's bevel, as InDesign's
@@ -480,7 +480,7 @@ std::vector<std::vector<Pt>> StrokeSideJoins(const std::vector<Stub>& stubs, con
 /** The whole points a patterned stroke (Center or Outside, Miter) keeps past the limit: the
     whole miter from the vertex (ise_miter::CutMiter), filled solid over the pattern, so the
     pattern ends where each side meets the point. Drawn from the bevel the pattern draws
-    there, it left a dash cut short and a gap below the point (the owner's check, 2026-10-06).
+    there, it left a dash cut short and a gap below the point (the check of 2026-10-06).
     The corners as in StrokeSideJoins, and within `bounds` likewise. */
 std::vector<std::vector<Pt>> PatternPoints(const std::vector<Stub>& stubs, const std::vector<char>& crossing, Align align,
                                            int32 join, double h, double limit, const Coverage& coverage, const PointBounds& bounds)
@@ -1010,7 +1010,7 @@ std::vector<ise_region::BandCorner> BandCorners(const Prepared& p, double h, dou
     return out;
 }
 
-/** One outline per word for an Outside patterned stroke (the owner's choice, 2026-10-05):
+/** One outline per word for an Outside patterned stroke (chosen on 2026-10-05):
     InDesign strokes each contour's offset, so where letters touch or overlap their patterns
     cross. For a path stroker (dashes, dots, hashes, waves), the word's path at half the weight
     (ise_region::WordPath: the united offset, its creases rounded), along which the stroker
@@ -1018,17 +1018,17 @@ std::vector<ise_region::BandCorner> BandCorners(const Prepared& p, double h, dou
     leaves unpainted where letters meet (ise_region::Uncovered). InDesign's own offset
     (IOffsetPath) left creases where the pattern spiked and restarted, two anchors at a corner
     where dots doubled, and a slightly different offset from the notches', which left crescent
-    gaps between them (the owner's check, 2026-10-06). For stripes, each
+    gaps between them (the check of 2026-10-06). For stripes, each
     stripe's region by distance from the fill, and the gap color's (ise_region::DistanceBands):
     the stripes' own offsets, stroked, left the notches white, seams against the fill, and a
-    stray island where InDesign's offset folded (the owner's check, 2026-10-06), and now carry
+    stray island where InDesign's offset folded (the check of 2026-10-06), and now carry
     the whole points. Leaves `out` without them when an offset fails, and the stroke is then
     drawn as for other stroke types.
     A pattern its stroker fits to corners (a corner adjustment: Fitted) is laid along the path
     by runs between its real corners (`record`: what the stroker paints along a straight line
     of a length; ise_pattern::LayContour), not by the stroker along the whole path: its
     adjustment fitted the pattern between every two anchors, which ran dashes solid along
-    outlined script (the owner's check of the corner adjustment study, 2026-10-06). A stroker
+    outlined script (the check of the corner adjustment study, 2026-10-06). A stroker
     that sets a mark of its own at each corner (White Diamond) draws along the path itself,
     since no run can lay that mark (LayContour). A wave (`wave`, Wavy) is laid along the path
     here too, with a whole number of half-waves between real corners (ise_pattern::LayWave):
@@ -1070,7 +1070,7 @@ void PrepareWord(const std::vector<Contour>& contours, Align align, bool resolve
     if (pathStroker) {
         // Creases are rounded only where contours' strokes meet (ise_region::ContoursInteract),
         // and never for stripes, which keep their distance from the fill: along a rounded crease
-        // custom stripes left the letters (the owner's check, 2026-10-06).
+        // custom stripes left the letters (the check of 2026-10-06).
         const bool creases = outside && !stripedPath && ise_region::ContoursInteract(contours, weight / 2, std::max(tol, 0.01));
         // Fitted within 0.02 pt: the stroker's corner adjustment fits its pattern between every
         // two anchors, so the path keeps as few as it can.
@@ -1596,7 +1596,7 @@ bool DrawFill(GraphicsData* gd, IPMUnknown* item, const Coverage& coverage)
     return true;
 }
 
-/** Close holes on a shape or outlined text (the owner's retest notes, 2026-11-01: live text only
+/** Close holes on a shape or outlined text (the retest notes of 2026-11-01: live text only
     left an outlined script's counters and gaps open): the silhouette of the stroke's outer reach
     `h` beyond the closed outline (ise_region::Silhouette, with the stroke's join and limit), clipped
     to outside the outline's nonzero fill, filled in the stroke's paint before the stroke is drawn

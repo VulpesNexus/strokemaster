@@ -5,7 +5,7 @@
 // Stripes (StripeRecorder): each stripe is read off as the band it paints across the line. A
 // custom striped style keeps its stripes where no public interface reads them (only its stroker
 // does), and drawn along the word's path by that stroker, its stripes left the letters and
-// crossed in the counters (the owner's check, 2026-10-06); with the layout, custom stripes are
+// crossed in the counters (the check of 2026-10-06); with the layout, custom stripes are
 // filled as regions by distance from the fill, as the built-in styles are. Calibrated on the
 // built-in Thick - Thin style, whose layout is known (BuiltInStripes): the side of the line its
 // thick stripe falls on is the side away from the object.

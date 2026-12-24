@@ -23,32 +23,32 @@ namespace ai_settings {
 
 struct Settings {
     bool enabled = true;          // StrokeMaster switch: off, Correct Selection is disabled and edits are not followed
-    // The panel's sections by what each switch corrects (the owner, 2026-10-31). Stacking:
+    // The panel's sections by what each switch corrects (chosen on 2026-10-31). Stacking:
     bool textBehind = true;       // strokes behind other letters' fills (native-route)
     bool textStory = true;        // ... across a story's threaded frames (story route)
     bool textStories = false;     // ... and across separate stories
-    // ... and a text object's own strokes, the Appearance panel's, below its fills: an opt-in (the
-    // owner's retest T1, 2026-10-31: a stroke above on purpose has its uses, in documents made
+    // ... and a text object's own strokes, the Appearance panel's, below its fills: an opt-in
+    // (retest T1, 2026-10-31: a stroke above on purpose has its uses, in documents made
     // before and in new art alike).
     bool appearanceStrokes = false;
     // Corners
     bool textMiter = true;        // no miter spikes in live text (a miter limit per character)
-    bool shapeMiter = true;       // ... in shapes and outlined text (the path's limit; a switch of its own, the owner 2026-10-31)
+    bool shapeMiter = true;       // ... in shapes and outlined text (the path's limit; a switch of its own, chosen on 2026-10-31)
     bool wholePoints = true;      // past the miter limit, a shape's own points kept whole
     bool patternPoints = true;    // also on dashed strokes (Center: Align Dashes to Corners)
-    bool outsideDashes = false;   // ... and dashed Outside strokes (opt-in, owner 2026-10-30)
+    bool outsideDashes = false;   // ... and dashed Outside strokes (opt-in, chosen on 2026-10-30)
     // Within the limit, glyph tips trimmed, live text included. On by default in both applications
-    // (the owner, 2026-10-31; off in Illustrator from region-prep-31 to -33). A frame has one limit,
+    // (chosen on 2026-10-31; off in Illustrator from region-prep-31 to -33). A frame has one limit,
     // and Illustrator can only bevel a tip at its point where InDesign cuts it flush half a width
     // beyond, so a trimmed tip reads as a small wedge in Illustrator.
     bool glyphTips = true;
-    bool flatTips = false;        // tips cut flat by StrokeMaster's own effect (opt-in, the owner 2026-11-01)
+    bool flatTips = false;        // tips cut flat by StrokeMaster's own effect (opt-in, chosen on 2026-11-01)
     // Contours
     bool overlaps = true;         // overlapping contours: one outline (fill above, Pathfinder Add)
-    bool closeHoles = false;      // every hole a text stroke's outline encloses filled (opt-in, the owner 2026-10-31)
+    bool closeHoles = false;      // every hole a text stroke's outline encloses filled (opt-in, chosen on 2026-10-31)
     // Edits, Illustrator only
     bool followEdits = true;      // Correct automatically: new and edited art, and the re-fix (region-prep-31)
-    bool openDocuments = false;   // ... and every document as it opens (opt-in, the owner 2026-10-31)
+    bool openDocuments = false;   // ... and every document as it opens (opt-in, chosen on 2026-10-31)
 
     bool operator==(const Settings& o) const { return std::memcmp(this, &o, sizeof *this) == 0; }
 };

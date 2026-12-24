@@ -95,7 +95,7 @@ resource ClassDescriptionTable(kSDKDefClassDescriptionTableResourceID)
     },
 }}};
 
-// The panel's icon, from the owner's artwork (tools/make_panel_icons.py): dark art for the
+// The panel's icon, from the original artwork (tools/make_panel_icons.py): dark art for the
 // light interfaces (PNGA, SVGA) and light art for the dark ones (PNGD, SVGD), which InDesign
 // switches between with its interface brightness, each at 1x and 2x (kHIDPIIconOffset).
 resource PNGA(kIseUIPanelIconRsrcID) "icons/StrokeMaster_N_23.png"
@@ -284,7 +284,7 @@ resource IseUIPanelWidget(kSDKDefPanelResourceID + index_enUS)
         IseUICheckBoxWidget(kIseUIEnabledWidgetID, kSysCheckBoxPMRsrcId, kBindLeft | kBindRight | kBindTop, Frame(8, 8, 262, 26) kTrue, kTrue, kAlignLeft, kIseUIEnabledKey),
         SeparatorWidget(kIseUIMasterSeparatorWidgetID, kPMRsrcID_None, kBindLeft | kBindRight | kBindTop, Frame(8, 32, 262, 33) kTrue, kTrue),
 
-        // The sections by what each switch corrects (the owner, 2026-10-31), what StrokeMaster
+        // The sections by what each switch corrects (decided on 2026-10-31), what StrokeMaster
         // draws first, as the Illustrator panel's Stacking, Corners, and Contours follow it.
         StaticTextWidget(kIseUIShapesHeadWidgetID, kSysStaticTextPMRsrcId, kBindLeft | kBindRight | kBindTop, Frame(8, 42, 262, 58) kTrue, kTrue, kAlignLeft, kEllipsizeEnd, kTrue, kIseUIShapesHeadKey, 0),
         IseUICheckBoxWidget(kIseUIShapesWidgetID, kSysCheckBoxPMRsrcId, kBindLeft | kBindRight | kBindTop, Frame(16, 60, 262, 78) kTrue, kTrue, kAlignLeft, kIseUIShapesKey),

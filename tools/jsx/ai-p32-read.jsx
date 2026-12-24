@@ -1,5 +1,5 @@
 // region-prep-32 retests, phase 3 of 4 (ai-p32-start.jsx): what automatic correction made of the
-// edits, then the text's Appearance stroke given a limit of 9 by hand (the owner's Q4).
+// edits, then the text's Appearance stroke given a limit of 9 by hand (retest Q4).
 (function () {
     var args = $.global.ISE_REGION_ARGS || {};
     if (app.documents.length !== 1) return 'FAIL|expected the phase 1 document';

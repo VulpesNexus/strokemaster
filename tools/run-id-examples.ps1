@@ -1,9 +1,9 @@
 # The feature illustrations' examples (tools\jsx\build-feature-examples.jsx) in a fresh, quietly
 # launched InDesign 2026 with the tests' own settings file (STROKEMASTER_SETTINGS, never the
 # user's), exported once per switch, then quits it. Refuses when InDesign is already running:
-# that session is the owner's. Launch on the isolated hidden desktop. Then
+# that session was started by hand. Launch on the isolated hidden desktop. Then
 # tools\compose_feature_examples.py sets the exports side by side. -Script build-name-examples.jsx
-# exports the presentation video's name examples instead (tools\make_promo_video.py). Pure ASCII.
+# exports the name examples instead. Pure ASCII.
 param(
     [Parameter(Mandatory = $true)][string]$OutDir,
     [ValidatePattern('^build-[a-z-]+\.jsx$')][string]$Script = 'build-feature-examples.jsx',

@@ -4,7 +4,7 @@ CLI: RUN SCREEN OUTPUT --gs GSWIN64C --work ASCII_DIR
 
 RUN is the route W victim-census folder (its fixture.indd, split reference, fill mask, and the
 census exports in pdf/ and eps/). SCREEN holds what tools/jsx/ise-export-open.jsx wrote from
-that fixture while it was open in a window after the owner's screen check (live.pdf, live.eps,
+that fixture while it was open in a window after the screen check by eye (live.pdf, live.eps,
 live-600ppi.png, and the saved copy live.indd), plus what tools/jsx/ise-reexport.jsx wrote from
 the copy (copy.pdf, copy.eps, copy-600ppi.png).
 
@@ -78,7 +78,7 @@ def main(argv=None):
                          'eps': eps_record(args.screen / (stem + '.eps'), stem + '-eps', base_eps, args)}
     record = {'schema': 1, 'host': 'InDesign', 'version': '21.5.1.73', 'plugin': 'route W',
               'plugin_sha256': 'f31dd2c9c7a4f7bd94ea9c9c1c48b19ba33fec76f2c3332730d1d82d7c4f4215',
-              'screen_check': 'owner, by eye: VC00 at 400% zoom showed the first line whole; then scrolled and zoomed to interrupt redraws',
+              'screen_check': 'by eye: VC00 at 400% zoom showed the first line whole; then scrolled and zoomed to interrupt redraws',
               'census_fixture_sha256': census.sha(args.run / 'fixture.indd'),
               'live': 'exported from the open window by tools/jsx/ise-export-open.jsx; document unmodified before and after',
               'copy': 'saveACopy of the open document, reopened without a window and re-exported by tools/jsx/ise-reexport.jsx',

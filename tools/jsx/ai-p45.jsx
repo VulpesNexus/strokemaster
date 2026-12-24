@@ -1,10 +1,10 @@
-// The owner's retest notes of 2026-11-01: Close holes left a gap open on their AVMWxy stories with
+// The retest notes of 2026-11-01: Close holes left a gap open on the AVMWxy stories with
 // Trim glyph tips off. One phase per run in one Illustrator, the timer running between:
-//   1  the switches of the owner's panel (Across other text objects, Dashed outside strokes, and
+//   1  the panel's switches in those retests (Across other text objects, Dashed outside strokes, and
 //      Close holes on; Trim glyph tips, the Appearance opt-in, and Also documents off, then
-//      Also documents on for this open); args.file opened (a copy of their Tests.ai), corrected
+//      Also documents on for this open); args.file opened (a copy of the retests' Tests.ai), corrected
 //      as it opens.
-//   2  every text frame selected: Correct Selection, as the owner would.
+//   2  every text frame selected: Correct Selection, as by hand.
 //   3  exported as PDF; the text objects' positions and groups read.
 // ISE_REGION_ARGS: outDir, runId, file.
 (function () {
@@ -58,7 +58,7 @@
                     doc.selection = null;
                 }
             }
-            // The paths' styles (args.detail): the owner's triangle among them (CC3).
+            // The paths' styles (args.detail): the triangle of retest CC3 among them.
             if (args.detail) {
                 out.paths = [];
                 for (var pi = 0; pi < doc.pathItems.length && pi < 12; pi++) {

@@ -1,7 +1,7 @@
-// The owner's prep-37 retests V1 and V4 (2026-10-31), one phase per run in one Illustrator (the
+// The prep-37 hand retests V1 and V4 (2026-10-31), one phase per run in one Illustrator (the
 // phase is the number of <runId>-phase<n>.json files already written), the timer running between:
-//   1  the owner's switches (their status log: every opt-in on); args.file opened (their hand
-//      tests): corrected as it opens.
+//   1  the retests' switches (from the status log: every opt-in on); args.file opened (the hand
+//      test document): corrected as it opens.
 //   2  read: section 4's two stories and the dashed square. Across other text objects off.
 //   3  read (V1: the stories taken apart). On again.
 //   4  read (grouped again). The square selected, then the panel menu's Align Selection Inside

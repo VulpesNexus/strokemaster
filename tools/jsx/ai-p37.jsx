@@ -1,8 +1,8 @@
-// The owner's prep-36 retests U5 and the side note on Across other text objects (2026-10-31), one
+// The prep-36 hand retests U5 and the side note on Across other text objects (2026-10-31), one
 // phase per run in one Illustrator (the phase is the number of <runId>-phase<n>.json files already
 // written), the timer running between:
-//   1  the owner's switches (Dashed outside strokes, Across other text objects, Also documents as
-//      they open on); args.file opened (their hand tests): corrected as it opens.
+//   1  the switches of those retests (Dashed outside strokes, Across other text objects, Also documents as
+//      they open on); args.file opened (the hand-test document): corrected as it opens.
 //   2  read: the dashed square and section 4's two stories. The square set Inside as the Stroke
 //      panel sets it (panel-align, at the next timer message).
 //   3  read the square. Section 4's stories selected and corrected (Correct Selection).

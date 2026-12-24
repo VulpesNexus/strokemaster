@@ -1,4 +1,4 @@
-// The owner's prep-34 retests S3, S4, and S6 (2026-10-31), one phase per run in one Illustrator
+// The prep-34 hand retests S3, S4, and S6 (2026-10-31), one phase per run in one Illustrator
 // (the phase is the number of <runId>-phase<n>.json files already written):
 //   1  the copy args.file opened. S4: its threaded frames (a story of two or more) corrected with
 //      Correct Selection. S6: new text "Lorem ipsum" in Kerberos Fang, red stroke 6 pt, its
