@@ -475,6 +475,22 @@ int main() {
         RestoreFieldOrder(art, dict, styles, parser, Handle(tipped), changed);
         Check(changed && order(tipped) == "SCS" && Near(tipped->style->fields[0]->stroke.width, 2), "and they go back to their places");
     }
+    // A stroke added in the Appearance panel is judged at the reach its alignment gives it.
+    {
+        const auto limitOf = [](ai::uint32 align) {
+            Item* triangle = Put(Group(true), Path({{0, 0}, {40, 0}, {20, 5}}, StrokeOverFill(StrokeField(1, 4))));
+            triangle->style->fields.insert(triangle->style->fields.begin(), StrokeField(20, 4, kAIMiterJoin, align));
+            std::vector<ise_miter::Contour> contours;
+            Contours(suites, Handle(triangle), contours);
+            const AIStrokeStyle own = triangle->style->fields[1]->stroke;
+            NativeFixStats st{};
+            FixRecord rec;
+            FixFieldStrokes(&basic, suites, Handle(triangle), contours, 1, false, false, &own, st, nullptr, rec);
+            return static_cast<double>(triangle->style->fields[0]->stroke.miterLimit);
+        };
+        Check(limitOf(kAIStrokeAlignmentCenter) > 8, "a 20 pt Center stroke keeps the thin triangle's whole points");
+        Check(Near(limitOf(kAIStrokeAlignmentOutside), 4), "a 20 pt Outside stroke, twice as far out, cuts them");
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {

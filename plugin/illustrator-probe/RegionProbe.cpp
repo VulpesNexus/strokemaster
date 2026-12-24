@@ -2675,8 +2675,9 @@ bool RouteField(const AIArtStyleParserSuite& parser, const AIDictionarySuite* di
 
 // The Appearance panel's strokes on an item (a text object's own and the route's, or a path's
 // besides its own stroke, `own`): one miter limit each, from the outline `contours` at the
-// stroke's half width. A stroke under a painting fill (or, on text, under Characters that fill)
-// has its interior miters hidden. Each is judged against the user's own limit: the route's
+// stroke's reach: half its width, or on a path its whole width when it is aligned Outside or
+// Inside. A stroke under a painting fill (or, on text, under Characters that fill) has its interior
+// miters hidden. Each is judged against the user's own limit: the route's
 // against `user` (the characters', 0: its own), any other against the one recorded at the first
 // fix (`prior`) while it still carries a limit the fix wrote. `rec` returns every limit left on a
 // stroke that paints, and the user's. Live text keeps no whole point past the limit (`wholePoints`
@@ -2727,10 +2728,12 @@ ASErr FixFieldStrokes(SPBasicSuite* basic, const FixSuites& s, AIArtHandle item,
         else if (!route && prior && prior->fieldUser > 0 && prior->fieldLimits.count(current)) ruling = prior->fieldUser;
         else if (!route && !(prior && prior->fieldUser > 0)) ruling = FirstRuling(ruling);
         if (!route && !(rec.fieldUser > 0)) rec.fieldUser = ruling;
-        const double h = stroke.width / 2 * scale;
+        const ai::uint32 align = text ? kAIStrokeAlignmentCenter : FieldAlignment(basic, s, field);
+        const double h = (align == kAIStrokeAlignmentCenter ? stroke.width / 2 : stroke.width) * scale;
         const auto choice = text ? native_miter::ChooseLimitForOutline(contours, h, ruling, true, fillAbove, false, false,
                                                                        Switches().glyphTips)
-                                 : native_miter::ChooseLimitForOutline(contours, h, ruling, Switches().shapeMiter, false, false,
+                                 : native_miter::ChooseLimitForOutline(contours, h, ruling, Switches().shapeMiter && align != kAIStrokeAlignmentOutside,
+                                                                       false, align == kAIStrokeAlignmentInside,
                                                                        Switches().wholePoints, Switches().glyphTips);
         Tally(st, choice);
         std::snprintf(gPathJudged, sizeof gPathJudged, "field w%.2f lim%.3f ruling%.3f h%.2f choice%.3f kept%d cut%d", static_cast<double>(stroke.width),
