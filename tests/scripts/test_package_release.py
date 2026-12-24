@@ -114,6 +114,18 @@ class PackageRelease(unittest.TestCase):
                 self.assertNotIn(f"\\{MAJOR[other]}", install, "and only its own folder")
         self.assertEqual(self.make()[0], 1, "an archive is never overwritten")
 
+    def test_one_program_goes_out_alone(self):
+        """As Illustrator in 1.2.2, with none of InDesign's files at hand."""
+        code, said = self.make(hosts=HOSTS[:2], later={p: None for p in candidate() if "/InDesign/" in p})
+        self.assertEqual(code, 0, said)
+        names = [f"StrokeMaster-9.9.9-{h}-Windows-x64.zip" for h in HOSTS[:2]]
+        self.assertEqual(sorted(p.name for p in (self.dir / "out").iterdir()), ["SHA256SUMS.txt", *names])
+        self.assertEqual((self.dir / "out/SHA256SUMS.txt").read_text().split()[1::2], names)
+        for name in names:
+            with zipfile.ZipFile(self.dir / "out" / name) as z:
+                self.assertEqual([n for n in z.namelist() if n.endswith((".aip", ".pln"))], ["StrokeMaster-Illustrator/StrokeMasterRegionProbe.aip"])
+                self.assertFalse([n for n in z.namelist() if b"InDesign" in z.read(n) and "LICENSE" not in n], "nothing speaks of InDesign")
+
     def test_refusals(self):
         self.assertRefused("not the tested file", later={PLUGIN: program(extra=b"rebuilt")})
         self.assertRefused("No such file", later={PLUGIN: None})

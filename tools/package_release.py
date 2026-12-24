@@ -2,10 +2,11 @@
 
     python tools/package_release.py --version 1.2.2 --date 2026-12-24 --commit <the commit it was built from>
         --report docs/RELEASE_1.2.2.md --candidate <folder> --sums-sha256 <of its SHA256SUMS.txt> --out build/release-1.2.2
-        --host Illustrator-2026=<version tested> --host Illustrator-2027=<...> --host InDesign-2026=<...> --host InDesign-2027=<...>
+        --host Illustrator-2026=<version tested> --host Illustrator-2027=<...> [--host InDesign-2026=<...> --host InDesign-2027=<...>]
         [--certification InDesign-2026=<label>] [--note InDesign=<file with what an update must know>]
 
-One call makes an archive for each host. A program goes out for both years or not at all. The candidate
+One call makes an archive for each host. A program goes out for both years or not at all; one program can go
+out alone, as Illustrator did in 1.2.2, and then the other's files are not needed. The candidate
 folder holds, for each year, Illustrator/StrokeMasterRegionProbe.aip and InDesign/<plugin>/<plugin>.pln with
 its resources folder, each with the build's host-major.txt beside it, as the build scripts leave them.
 Its SHA256SUMS.txt (sha256sum's format) lists every file and is written when the builds are made; its own
