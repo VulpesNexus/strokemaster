@@ -2,7 +2,7 @@
 
 Before relying on either plugin, read [what to know](WHAT_TO_KNOW.md): one page on what each does to your files, and its limits.
 
-Status: version 1.2.1 of the InDesign plugin is certified on InDesign 2026 (21.6.1) and InDesign 2027 (22.0.1) with its default switches ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121)); the Illustrator plugin is at 1.2.0, tested on Illustrator 2026 (30.8.2). The [November 2 review](REVIEW_2026-11-02.md) records the narrower coverage of the later switches and fixes. The scripts below remain the document-level alternative. Keep an original copy when evaluating a new version.
+Status: both plugins are at [1.2.2](RELEASE_1.2.2.md). InDesign: @RESULT-INDESIGN@; version 1.2.1 was certified on InDesign 2026 (21.6.1) and InDesign 2027 (22.0.1) with its default switches ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121)). Illustrator: tested on Illustrator 2026 (@TESTED-ILLUSTRATOR-2026@) and Illustrator 2027 (@TESTED-ILLUSTRATOR-2027@). The [November 2 review](REVIEW_2026-11-02.md) records the narrower coverage of the later switches and fixes. The scripts below remain the document-level alternative. Keep an original copy when evaluating a new version.
 
 Which correction to use depends on one question: **does the file have to look right somewhere other than this machine?**
 
@@ -85,9 +85,9 @@ powershell -NoProfile -File tools\install-indesign-plugin.ps1 -Variant Release-U
 
 For InDesign 2027, the builds are *Release-RouteX-ID22* and *Release-UI-ID22*; add `-InDesign "$env:ProgramFiles\Adobe\Adobe InDesign 2027"` to both install commands. The installer refuses a build made for another InDesign.
 
-It backs up the installed plugin first, verifies the copy by hash, and prints the backup folder; `-Restore <that folder>` puts the previous plugin back, and `-ValidateOnly` with either form shows the plan without writing anything. Start InDesign to load the new plugin. The ID prefix remains a development placeholder; see the [release notes](RELEASE_1.2.1.md) and [distribution notes](PLUGIN_DISTRIBUTION.md) for the identity limitation.
+It backs up the installed plugin first, verifies the copy by hash, and prints the backup folder; `-Restore <that folder>` puts the previous plugin back, and `-ValidateOnly` with either form shows the plan without writing anything. Start InDesign to load the new plugin. The ID prefix remains a development placeholder; see the [release notes](RELEASE_1.2.2.md) and [distribution notes](PLUGIN_DISTRIBUTION.md) for the identity limitation.
 
-Native development details are in [the load report](ILLUSTRATOR_NATIVE_LOAD_REPORT.md), [the InDesign root-cause report](UNSTROKED_VICTIM_ROOT_CAUSE.md), and [the cross-frame research](CROSS_FRAME_RESEARCH_2026-09-26.md). The Illustrator plugin is a separate download, in [release 1.2.0](RELEASE_1.2.0.md).
+Native development details are in [the load report](ILLUSTRATOR_NATIVE_LOAD_REPORT.md), [the InDesign root-cause report](UNSTROKED_VICTIM_ROOT_CAUSE.md), and [the cross-frame research](CROSS_FRAME_RESEARCH_2026-09-26.md). The Illustrator plugin is a separate download, one for Illustrator 2026 and one for Illustrator 2027, in [release 1.2.2](RELEASE_1.2.2.md).
 
 ## The Illustrator plugin
 

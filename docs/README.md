@@ -3,6 +3,7 @@
 - [What to know](WHAT_TO_KNOW.md): what each plugin does to documents, and its limits
 - [What each switch fixes](FEATURES.md): one example per switch, off and on
 - [Using StrokeMaster](USING_STROKEMASTER.md): workflow, installation, and the InDesign scripts
+- [Release notes for 1.2.2](RELEASE_1.2.2.md): Illustrator and InDesign
 - [Release notes for 1.2.1](RELEASE_1.2.1.md): InDesign
 - [Release notes for 1.2.0](RELEASE_1.2.0.md): Illustrator and InDesign
 - [Technical background and verification](TECHNICAL_BACKGROUND.md): how the plugins draw, how they are built, and what was tested
