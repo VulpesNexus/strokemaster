@@ -4,13 +4,13 @@ Primary-source audit: September 12, 2026. Adobe’s public documentation and the
 
 ## Requesting an InDesign prefix
 
-**Not sent.** The published InDesign plugin (1.2.0 to 1.2.2) uses the unassigned placeholder `0x5A200`. The SDK asks for an Adobe-assigned prefix for any plugin released outside its maker’s organization, because plugins that share a prefix cannot load together.
+**Not sent.** The published InDesign plugin (1.2.0 and 1.2.1) uses the unassigned placeholder `0x5A200`. The SDK asks for an Adobe-assigned prefix for any plugin released outside its maker’s organization, because plugins that share a prefix cannot load together.
 
 - **Address:** **wwds@adobe.com**, from the installed *InDesign 2026 SDK* guide, section *Step 1.3: Specify the prefix ID* (reconfirmed October 3, 2026).
 - **Send:** name, company, Adobe ID, and the purpose of the prefix.
 - **Independent of Creative Cloud:** a prefix is an ID allocation, not a Marketplace listing; a plugin built with it can be distributed as a plain file.
 - **Unverified:** Adobe shut its web registration for prefixes down in 2017 ([forum answer](https://community.adobe.com/t5/indesign-discussions/need-new-prefix-id-for-my-plugin/m-p/9379596)); whether this mailbox answers, and how fast, has not been tested.
-- **Before switching:** review every ID derived from `kIsePrefixNumber` in *plugin/source/IseID.h* and test documents saved with 1.2.0: they record the old prefix and the plugin’s name ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#the-mark-in-saved-documents)). Documents saved with 1.2.1 or later do not.
+- **Before switching:** review every ID derived from `kIsePrefixNumber` in *plugin/source/IseID.h* and test documents saved with 1.2.0: they record the old prefix and the plugin’s name ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#the-mark-in-saved-documents)). Documents saved with 1.2.1 do not.
 
 ## Separate identities
 

@@ -5,7 +5,7 @@ Two Windows x64 downloads are available in [one release](https://github.com/Vulp
 - **InDesign 2026:** *StrokeMaster-1.2.1-InDesign-2026-Windows-x64.zip*, tested on InDesign 21.6.1.
 - **InDesign 2027:** *StrokeMaster-1.2.1-InDesign-2027-Windows-x64.zip*, tested on InDesign 22.0.1. This is the first download for InDesign 2027.
 
-Each includes the engine and the StrokeMaster panel. The Illustrator plugin is unchanged and stays at [1.2.0](RELEASE_1.2.0.md).
+Each includes the engine and the StrokeMaster panel. The Illustrator plugin is not part of this release; its current version is [1.2.2](RELEASE_1.2.2.md).
 
 ## What changed
 

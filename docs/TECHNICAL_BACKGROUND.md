@@ -1,6 +1,6 @@
 # Technical background and verification
 
-Moved from the project README for reference. Dated certifications apply to their recorded builds; see the release notes for [1.2.2](RELEASE_1.2.2.md) for the packaged builds.
+Moved from the project README for reference. Dated certifications apply to their recorded builds; see the release notes for [1.2.2](RELEASE_1.2.2.md) (Illustrator) and [1.2.1](RELEASE_1.2.1.md) (InDesign) for the packaged builds.
 
 Experimental stroke scripts, native Adobe integration, and topology research. Version 1.2.1 of the InDesign plugin (route X) was certified on InDesign 2026 and 2027 on 2026-12-12 ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121)). The switches and fixes added after the certification of 2026-10-07 (`73fb1805`, [status](RELEASE_CANDIDATE_CHECKS_2026-10-06.md#status)) have narrower host coverage; see the [review](REVIEW_2026-11-01.md), [screen refresh tests](INDESIGN_SCREEN_REFRESH_2026-11-01.md), and [small-hole regression](INDESIGN_SMALL_HOLES_2026-11-02.md). Those results do not recertify every rendering route. Illustrator remains experimental. The [support matrix](HOST_SUPPORT_MATRIX.md) separates current behavior, historical prototype results, and unresolved release gates.
 
