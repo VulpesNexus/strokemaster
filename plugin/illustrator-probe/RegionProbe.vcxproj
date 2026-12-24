@@ -21,7 +21,7 @@
   <ItemDefinitionGroup>
     <ClCompile>
       <AdditionalIncludeDirectories>$(ProbeSdkRoot)\illustratorapi\illustrator;$(ProbeSdkRoot)\illustratorapi\ate;$(ProbeSdkRoot)\illustratorapi\pica_sp;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN_ENV;_WINDOWS;NDEBUG;PROBE_TRACE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN_ENV;_WINDOWS;NDEBUG;PROBE_TRACE;BOOST_DISABLE_CURRENT_LOCATION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/source-charset:windows-1252 /execution-charset:utf-8 /Zc:sizedDealloc- %(AdditionalOptions)</AdditionalOptions>
       <TreatWChar_tAsBuiltInType>false</TreatWChar_tAsBuiltInType>

@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from xml.sax.saxutils import escape as xml_escape
@@ -76,6 +77,8 @@ for project, folder in (('RegionSdkOutputTests', 'region-sdk-output-tests'), ('S
 binary = out / 'StrokeMasterRegionProbe.aip'
 assert (out / 'plugin.pipl').read_bytes() in binary.read_bytes(), 'PiPL resource missing'
 assert b'StrokeMasterRegionProbe' in (out / 'plugin.pipl').read_bytes(), 'Wrong PiPL identity'
+# Boost puts the full path of its headers into exceptions unless BOOST_DISABLE_CURRENT_LOCATION is defined.
+assert not re.search(rb'[A-Za-z]:[\\/][^\x00]{4,400}?\.(?:hpp|cpp|h)\x00', binary.read_bytes()), 'The plugin names the folder it was built in'
 assert all(digest(p) == h for p, h in frozen.items()), 'Frozen prep artifact changed during build'
 assert digest(core_header) == header_sha and digest(core_cpp) == cpp_sha, 'Core changed during build'
 record = {'status': 'PROPOSED_NATIVE_ROUTE', 'plugin': 'StrokeMasterRegionProbe', 'build': 'region-prep-51',
