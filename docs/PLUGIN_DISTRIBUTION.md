@@ -4,13 +4,13 @@ Primary-source audit: September 12, 2026. Adobe’s public documentation and the
 
 ## Requesting an InDesign prefix
 
-**Not sent.** The current build uses the unassigned placeholder `0x5A200`, which is enough for a proof of concept shown to Adobe. If a distributed fallback plugin is ever needed, it needs an Adobe-assigned prefix, because plugins that share a prefix cannot load together.
+**Not sent.** The published InDesign plugin (1.2.0 and 1.2.1) uses the unassigned placeholder `0x5A200`. The SDK asks for an Adobe-assigned prefix for any plugin released outside its maker’s organization, because plugins that share a prefix cannot load together.
 
 - **Address:** **wwds@adobe.com**, from the installed *InDesign 2026 SDK* guide, section *Step 1.3: Specify the prefix ID* (reconfirmed October 3, 2026).
 - **Send:** name, company, Adobe ID, and the purpose of the prefix.
 - **Independent of Creative Cloud:** a prefix is an ID allocation, not a Marketplace listing; a plugin built with it can be distributed as a plain file.
 - **Unverified:** Adobe shut its web registration for prefixes down in 2017 ([forum answer](https://community.adobe.com/t5/indesign-discussions/need-new-prefix-id-for-my-plugin/m-p/9379596)); whether this mailbox answers, and how fast, has not been tested.
-- **Before switching:** review every ID derived from `kIsePrefixNumber` in *plugin/source/IseID.h* and confirm that no saved document records the old IDs.
+- **Before switching:** review every ID derived from `kIsePrefixNumber` in *plugin/source/IseID.h* and test documents saved with 1.2.0: they record the old prefix and the plugin’s name ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#the-mark-in-saved-documents)). Documents saved with 1.2.1 do not.
 
 ## Separate identities
 
@@ -27,13 +27,13 @@ These sources define different fields for different jobs. No cited source establ
 
 ## Local SDK evidence and project state
 
-The installed [*InDesign 2026 SDK getting-started guide*](<../../.workspace/Adobe SDK/Adobe InDesign 2026 SDK/docs/html/id_getting_started_with_indesign_plugin_development.html>), section *Step 1.3: Specify the prefix ID*, says that Adobe assigns prefixes and that plugins sharing a prefix cannot load simultaneously. Its *Unique IDs* discussion distinguishes the separate boss, interface, and implementation spaces. **High confidence in the SDK’s requirements.**
+The installed *InDesign 2026 SDK getting-started guide* (*docs/html/id_getting_started_with_indesign_plugin_development.html* in the SDK), section *Step 1.3: Specify the prefix ID*, says that Adobe assigns prefixes and that plugins sharing a prefix cannot load simultaneously. Its *Unique IDs* discussion distinguishes the separate boss, interface, and implementation spaces. **High confidence in the SDK’s requirements.**
 
 That SDK instructs applicants to contact **wwds@adobe.com**, supplying their name, company, Adobe ID, and prefix purpose. This is a request route present in the installed 2026 SDK, not merely an old forum suggestion. Mailbox operation, turnaround, fees, and account eligibility were not tested or established. Adobe’s current [InDesign developer page](https://developer.adobe.com/indesign/) links to its [SDK console](https://developer.adobe.com/console/servicesandapis/id); [Adobe Developer Support](https://developer.adobe.com/developer-support/) provides a current support entry point if the SDK procedure needs clarification.
 
-In [*IseID.h*](<../plugin/source/IseID.h>), `kIsePrefixNumber` is `0x5A200`, explicitly labeled unassigned. This is source evidence of a development placeholder, not a reservation. A future assigned-prefix change needs the implementation owner’s review of derived IDs and any persisted data; this audit does not establish that migration is always a one-line change.
+In [*IseID.h*](<../plugin/source/IseID.h>), `kIsePrefixNumber` is `0x5A200`, explicitly labeled unassigned. This is source evidence of a development placeholder, not a reservation. A future assigned-prefix change needs a review of the derived IDs and any persisted data; this audit does not establish that migration is always a one-line change.
 
-The installed [*Illustrator 2026 SDK AILiveEffect.h*](<../../.workspace/Adobe SDK/Adobe Illustrator 2026 SDK/illustratorapi/illustrator/AILiveEffect.h>), declarations of `AILiveEffectData`, `GetLiveEffectName`, and `GetLiveEffectTitle`, establishes the name/title distinction. [*Probe.cpp*](<../plugin/illustrator-probe/Probe.cpp>) currently registers `org.strokemaster.proposed.line-replacement.v1` through `data.name` and supplies a separate display title. This is a proposed diagnostic identity, not evidence of a finalized release namespace.
+The installed *Illustrator 2026 SDK AILiveEffect.h* (*illustratorapi/illustrator/AILiveEffect.h* in the SDK), declarations of `AILiveEffectData`, `GetLiveEffectName`, and `GetLiveEffectTitle`, establishes the name/title distinction. [*Probe.cpp*](<../plugin/illustrator-probe/Probe.cpp>) currently registers `org.strokemaster.proposed.line-replacement.v1` through `data.name` and supplies a separate display title. This is a proposed diagnostic identity, not evidence of a finalized release namespace.
 
 **Recommendation:** choose an owned, durable effect-name namespace before releasing saved-document fixtures, and keep that identifier stable while display branding changes. This follows from its identity role; the inspected declarations alone do not establish every saved-document migration consequence or a mandated reverse-domain syntax.
 
@@ -49,8 +49,8 @@ ZXP signing, native binary signing, operating-system trust/notarization, host lo
 
 ## Cheap next steps and gates
 
-1. **Human Adobe account step:** confirm the publishing owner and Adobe ID, then prepare the SDK’s four prefix-request fields. The owner must initiate the request and retain Adobe’s allocation response before external InDesign distribution. The installed SDK supplies the contact route above; delivery remains unverified.
-2. **Implementation-owner step:** record the assigned InDesign prefix separately from the proposed Illustrator effect name, package ID, display names, and publisher identity. Review compatibility before changing native identifiers. No identifier is assigned by this document.
+1. **Human Adobe account step:** confirm the publishing account and Adobe ID, then prepare the SDK’s four prefix-request fields. The request must be sent from that account, and Adobe’s allocation response kept. The installed SDK supplies the contact route above; delivery remains unverified.
+2. **Implementation step:** record the assigned InDesign prefix separately from the proposed Illustrator effect name, package ID, display names, and publisher identity. Review compatibility before changing native identifiers. No identifier is assigned by this document.
 3. **Human portal inspection:** inspect the available host applications, host versions, operating systems, architectures, package types, and distribution channels in the signed-in account. Confirm the native/hybrid installation route and destination rules before selecting packaging. Unavailable or unseen UI choices remain unknown, not evidence of rejection.
 4. **Release gate:** obtain current requirements for the selected package and each native target, including signing and review. Subsequently plan a minimal install, update, uninstall, and saved-document compatibility check on a disposable test setup. These are future validation steps, not completed results.
 

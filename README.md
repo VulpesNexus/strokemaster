@@ -31,9 +31,7 @@ Quit the host before installing or updating, back up an older plugin, and keep o
 
 **Illustrator 2026 or 2027:** copy *StrokeMasterRegionProbe.aip* into *%ProgramFiles%\Adobe\Adobe Illustrator 2026\Plug-ins* (or *Adobe Illustrator 2027\Plug-ins*) with administrator permission. Alternatively, use *%LOCALAPPDATA%\Adobe Illustrator Plug-ins\30* for Illustrator 2026, or *%LOCALAPPDATA%\Adobe Illustrator Plug-ins\31* for Illustrator 2027, and select that shared folder under *Edit > Preferences > Plug-ins & Scratch Disks > Additional Plug-ins Folder*. That single preference is shared by all additional plugins, and each Illustrator version keeps its own; do not point it at a StrokeMaster-only folder. Restart Illustrator. Duplicate copies can prevent the additional folder from loading.
 
-**InDesign 2026:** copy both folders from the archive's *Plug-Ins* folder into *%ProgramFiles%\Adobe\Adobe InDesign 2026\Plug-Ins* with administrator permission. Keep each parenthesized resources folder alongside its *.pln* file. Restart InDesign, then open *Window > StrokeMaster*.
-
-**InDesign 2027:** the published archive does not load there. Build the engine and the panel against the InDesign 2027 SDK with *plugin\build-plugin.ps1*, then install the two builds (*build\Release-RouteX-ID22* and *build\Release-UI-ID22*) into *%ProgramFiles%\Adobe\Adobe InDesign 2027\Plug-Ins* with *tools\install-indesign-plugin.ps1 -InDesign*, which verifies the copy and refuses a build made for another InDesign.
+**InDesign 2026 or 2027:** take the archive made for your version, and copy both folders from its *Plug-Ins* folder into *%ProgramFiles%\Adobe\Adobe InDesign 2026\Plug-Ins* (or *Adobe InDesign 2027\Plug-Ins*) with administrator permission. Keep each parenthesized resources folder alongside its *.pln* file. Restart InDesign, then open *Window > StrokeMaster*. To build the InDesign plugin yourself, see the [usage guide](docs/USING_STROKEMASTER.md#the-plugin).
 
 These are native plugins, not Creative Cloud Marketplace installers. For updates and removal, follow *INSTALL.txt* in the relevant archive.
 

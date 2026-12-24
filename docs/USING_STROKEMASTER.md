@@ -2,7 +2,7 @@
 
 Before relying on either plugin, read [what to know](WHAT_TO_KNOW.md): one page on what each does to your files, and its limits.
 
-Status, 2026-10-03: the InDesign plugin corrects Outside text strokes as InDesign draws them, certified on InDesign 21.6 ([report](ROUTE_X_21_6_RECERTIFICATION_2026-10-03.md)) and confirmed by the owner on *cert-X.indd* and on a real document. Since 2026-10-05 it also covers more page-item strokes (`e2c96147`, certified and installed with the StrokeMaster panel `5f4f5bab` on 2026-10-06; [census follow-up](COVERAGE_CENSUS_2026-10-04.md#follow-up-extended-coverage-2026-10-04-to-10-05)). Those reports certify their dated binaries. Later switches and fixes have narrower coverage, recorded in the [current review](REVIEW_2026-11-02.md); the guide below describes current source behavior. The scripts below remain the document-level alternative. [The support matrix](HOST_SUPPORT_MATRIX.md) records the older tested boundaries. Keep an original copy when evaluating a new revision.
+Status: version 1.2.1 of the InDesign plugin is certified on InDesign 2026 (21.6.1) and InDesign 2027 (22.0.1) with its default switches ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121)); the Illustrator plugin is at 1.2.0, tested on Illustrator 2026 (30.8.2). The [November 2 review](REVIEW_2026-11-02.md) records the narrower coverage of the later switches and fixes. The scripts below remain the document-level alternative. Keep an original copy when evaluating a new version.
 
 Which correction to use depends on one question: **does the file have to look right somewhere other than this machine?**
 
@@ -44,7 +44,7 @@ The introductory notice appears once per version and host. Its seen-version valu
 
 | Switch | On (default unless noted) | Off |
 | --- | --- | --- |
-| *StrokeMaster* | Every correction below | InDesign draws everything itself |
+| *StrokeMaster switch* | Every correction below | InDesign draws everything itself |
 | *Strokes behind other letters' fills* | Text strokes drawn beneath the fills of their frame | InDesign's order |
 | *Across a story's threaded frames* | Also across the frames and columns of one story | Within each frame only |
 | *Across separate stories* | Also across separate stories that overlap; off by default, because it also removes a deliberate halo over another frame | Separate stories keep InDesign's stacking |
@@ -63,13 +63,15 @@ The introductory notice appears once per version and host. Its seen-version valu
 
 A showcase of what each correction changes, and of the forms handled with the least certainty, is built by *tools/jsx/build-showcase.jsx* and set side by side by *tools/compose_showcase.py*.
 
-**Measured hosts:** InDesign 21.5.1.73 and 21.6.0.57 on Windows. A plugin must be rebuilt for each major InDesign version.
+**Measured hosts:** InDesign 2026 (21.6.1) and InDesign 2027 (22.0.1) on Windows. A plugin loads only in the InDesign version it was built for.
 
-**Installing.** Building needs the InDesign 2026 SDK and Visual Studio's MSVC 14.42 or 14.39 toolset:
+**Installing.** Download the archive for your InDesign version from the [README](../README.md#download) and follow its *INSTALL.txt*. The rest of this section is for building the plugin yourself.
+
+Building needs the SDK of the InDesign version it is for (2026 or 2027) and Visual Studio's MSVC 14.42 or 14.39 toolset:
 
 ```powershell
-powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "<InDesign 2026 SDK folder>" -RouteX
-powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "<InDesign 2026 SDK folder>" -UI
+powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "<InDesign SDK folder>" -RouteX
+powershell -NoProfile -File plugin\build-plugin.ps1 -SdkPath "<InDesign SDK folder>" -UI
 ```
 
 The first builds the engine; the second the StrokeMaster panel, a separate plugin, since the engine is a model plugin (so that background PDF export runs it) and a model plugin carries no interface.
@@ -81,9 +83,32 @@ powershell -NoProfile -File tools\install-indesign-plugin.ps1 -Variant Release-R
 powershell -NoProfile -File tools\install-indesign-plugin.ps1 -Variant Release-UI -Name StrokeMasterUI
 ```
 
-It backs up the installed plugin first, verifies the copy by hash, and prints the backup folder; `-Restore <that folder>` puts the previous plugin back, and `-ValidateOnly` with either form shows the plan without writing anything. Start InDesign to load the new plugin. The ID prefix remains a development placeholder; see the [release notes](RELEASE_1.2.0.md) and [distribution notes](PLUGIN_DISTRIBUTION.md) for the identity limitation.
+For InDesign 2027, the builds are *Release-RouteX-ID22* and *Release-UI-ID22*; add `-InDesign "$env:ProgramFiles\Adobe\Adobe InDesign 2027"` to both install commands. The installer refuses a build made for another InDesign.
 
-Native development details are in [the load report](ILLUSTRATOR_NATIVE_LOAD_REPORT.md), [the InDesign root-cause report](UNSTROKED_VICTIM_ROOT_CAUSE.md), and [the cross-frame research](CROSS_FRAME_RESEARCH_2026-09-26.md). The Illustrator plugin is a separate download in the [same release](RELEASE_1.2.0.md).
+It backs up the installed plugin first, verifies the copy by hash, and prints the backup folder; `-Restore <that folder>` puts the previous plugin back, and `-ValidateOnly` with either form shows the plan without writing anything. Start InDesign to load the new plugin. The ID prefix remains a development placeholder; see the [release notes](RELEASE_1.2.1.md) and [distribution notes](PLUGIN_DISTRIBUTION.md) for the identity limitation.
+
+Native development details are in [the load report](ILLUSTRATOR_NATIVE_LOAD_REPORT.md), [the InDesign root-cause report](UNSTROKED_VICTIM_ROOT_CAUSE.md), and [the cross-frame research](CROSS_FRAME_RESEARCH_2026-09-26.md). The Illustrator plugin is a separate download, in [release 1.2.0](RELEASE_1.2.0.md).
+
+## The Illustrator plugin
+
+Open *Window > StrokeMaster*. With *Correct automatically* on (the default), new and edited text and shapes are corrected as you work, in the undo step of the edit. To correct existing art, select it and press *Correct Selection*. A changed switch applies at once to what the active document has corrected; with *Correct automatically* off, only *Correct Selection* changes anything.
+
+Most switches carry the same names as in InDesign and fix the same defects ([examples](FEATURES.md)). These differ:
+
+| Illustrator | InDesign | Default |
+| --- | --- | --- |
+| *Across threaded text frames* | *Across a story's threaded frames* | On |
+| *Across other text objects* | *Across separate stories* | Off |
+| *Also on dashed strokes* | *Also on dashed and striped strokes* | On |
+| *Strokes added through the Appearance panel* | None | Off |
+| *Flat tips, as InDesign cuts them* | None (*Trim glyph tips* already cuts them flat) | Off |
+| *Dashed outside strokes* | None (InDesign needs no switch) | Off |
+| *Correct automatically* | None (InDesign draws live) | On |
+| *Also documents as they open* (needs *Correct automatically*) | None | Off |
+
+The InDesign switches for shapes, inside strokes, open paths, corner effects, opacity, and one outline per word have no Illustrator counterpart.
+
+The panel menu holds *Restore Defaults*, *Align Selection Outside*, *Align Selection Inside*, *Restore Alignment*, and *About StrokeMaster*. The switches are kept in *%APPDATA%\StrokeMaster\settings-illustrator.txt*. Read [what to know](WHAT_TO_KNOW.md#illustrator) first: this plugin changes the document.
 
 ## Installing the scripts
 
@@ -114,7 +139,7 @@ Duplicating a labeled pair within the same document creates ambiguous tokens. Th
 ## What to know before relying on it
 
 - **The plugin's correction exists only where the plugin runs.** A recipient without it sees InDesign's own drawing. Hand over a PDF exported with the plugin, or use **split**.
-- **Native compatibility requires per-host validation.** The plugin is measured on InDesign 21.5.1.73 and 21.6.0.57; other builds need load, edit, and export checks.
+- **Native compatibility requires per-host validation.** The plugin is measured on InDesign 21.6.1 and 22.0.1; other builds need load, edit, and export checks.
 - **Split frames are ordinary document objects.** They travel without a plugin, but remain two independent stories. Unsupported frame paint/effects are refused. After sending the file, edits require another resync by someone running the script, or manual maintenance of both stories.
 - **A split story lives in two frames.** The investigated linked-story configuration overwrote the child's formatting. That finite result does not rule out every native mapping or SDK route. The implemented **resync** and **watch** commands require the scripts to run.
 - **resync needs the stroke to be uniform** across the bottom frame. A pair whose stroke varies within the story is reported and skipped rather than guessed at, because character positions recorded before an edit no longer mean anything after one.

@@ -1,6 +1,6 @@
 # What each switch fixes
 
-One example per switch of the InDesign panel, rendered by InDesign 2026 itself: the switch off on the left, on on the right, every other switch at its default. Rings mark where the two differ. Where Illustrator has the same switch, it tackles the same defect (see *docs/WHAT_TO_KNOW.md* for host-specific limits). The examples are rebuilt with *tools/run-id-examples.ps1* and *tools/compose_feature_examples.py*.
+One example per switch of the InDesign panel, rendered by InDesign 2026 itself: the switch off on the left, on on the right, every other switch at its default. Rings mark where the two differ. Where Illustrator has the same switch, it tackles the same defect (see *docs/WHAT_TO_KNOW.md* for host-specific limits). Three of these switches have other names in Illustrator ([list](USING_STROKEMASTER.md#the-illustrator-plugin)). The examples are rebuilt with *tools/run-id-examples.ps1* and *tools/compose_feature_examples.py*.
 
 ## Drawing
 
