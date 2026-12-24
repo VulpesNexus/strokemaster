@@ -2462,8 +2462,10 @@ bool gReconcile = false;
 bool gAutomatic = false;
 struct Automatic { bool was = gAutomatic; Automatic() { gAutomatic = true; } ~Automatic() { gAutomatic = was; } };
 // Correct Selection without Across other text objects' grouping of the stories selected together:
-// Reapply's pass over a whole document, which would ask to group every story in it at once.
+// the passes that select stories for the user, whether or not they overlap (Reapply's over a whole
+// document, and AutoCorrect's over the new threaded stories), would group them all at once.
 bool gNoSeparate = false;
+struct NoSeparate { bool was = gNoSeparate; NoSeparate() { gNoSeparate = true; } ~NoSeparate() { gNoSeparate = was; } };
 
 // Illustrator's own default miter limit. Art corrected for the first time is judged against at
 // least it: a lower limit there was inherited from art StrokeMaster had corrected (new text takes
@@ -4157,7 +4159,11 @@ size_t AutoCorrect(SPMessageData& message, State& state, const FixSuites& s, con
             }
             matching->DeselectAll();
             for (AIArtHandle g : threaded) s.art.SetArtUserAttr(g, kArtSelected, kArtSelected);
-            if (!CorrectSelection(message, state)) { made += threaded.size(); state.refix.threaded += static_cast<unsigned long long>(state.correct.runs); }
+            {
+                // Each story in a group of its own. Correct Selection, or a switch changed, groups those that overlap.
+                NoSeparate noSeparate;
+                if (!CorrectSelection(message, state)) { made += threaded.size(); state.refix.threaded += static_cast<unsigned long long>(state.correct.runs); }
+            }
             matching->DeselectAll();
             for (AIArtHandle a : selection) if (s.art.ValidArt(a, true)) s.art.SetArtUserAttr(a, kArtSelected, kArtSelected);
             frames = rest;
@@ -4302,7 +4308,7 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
         }
     }
     {
-        struct NoSeparate { NoSeparate() { gNoSeparate = true; } ~NoSeparate() { gNoSeparate = false; } } noSeparate;
+        NoSeparate noSeparate;
         if (!items.empty()) correct(items);
     }
     matching->DeselectAll();
