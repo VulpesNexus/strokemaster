@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // Bounded diagnostic geometry and admission, independent of Adobe handles.
 #pragma once
 #include "TopologyAdapter.h"

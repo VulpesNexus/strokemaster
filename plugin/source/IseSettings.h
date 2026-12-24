@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 //
 //  StrokeMaster switches, shared by the engine plugin (which reads them at the start of each

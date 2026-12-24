@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // PROPOSED stroke-behind for live text that stays text in every export.
 //
 // Effects that declare path input receive live text as glyph outlines, so the

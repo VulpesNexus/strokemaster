@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // Route W: native Outside text strokes drawn beneath every fill of their frame.
 // EXPERIMENTAL; see IseStrokeBehindCore.h for the mechanism and its pointer-safety rules.

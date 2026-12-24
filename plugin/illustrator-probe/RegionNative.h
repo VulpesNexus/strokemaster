@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // Bounded generated-fixture integration. External SDK declarations only.
 #pragma once
 #include "RegionSdkOutput.h"

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // Original mock tests. No Adobe executable or suite implementation is loaded.
 #include "Probe.cpp"
 #include <array>

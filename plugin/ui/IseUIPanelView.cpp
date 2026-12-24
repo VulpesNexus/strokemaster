@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // The native palette view supplies the dock's resize affordance; keep every switch visible.
 #include "VCPlugInHeaders.h"
 #include "PalettePanelView.h"

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // Page-item strokes: miter corrections, offset fills, and Inside strokes for shapes, frames,
 // and outlined text. EXPERIMENTAL.

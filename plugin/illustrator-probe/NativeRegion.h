@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // Whether a path's contours overlap inside its own fill (2026-10-16), for the native route: an
 // Inside stroke on such a path is drawn along every contour edge, including the edges inside the
 // filled region, which the Inside rule leaves unstroked. Illustrator's own Effect > Pathfinder >

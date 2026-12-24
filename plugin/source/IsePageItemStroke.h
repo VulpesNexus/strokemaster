@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // Page-item strokes (shapes, frames, outlined text): the miter correction route W gives text,
 // for the strokes InDesign draws on page items. See IsePageItemStroke.cpp.

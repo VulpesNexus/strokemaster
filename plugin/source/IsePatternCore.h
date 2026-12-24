@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // A stroke pattern (dashes, dots, any marks a path stroker paints) laid along a path by runs
 // between its real corners. Host-independent: standard C++ on ise_miter's paths, so the same

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // ise_region::NonzeroRegion (IseRegionCore.h). Compiled without the SDK's precompiled header;
 // USINGZ must match IseClipper2.cpp, which compiles Clipper2 itself.

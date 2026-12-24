@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // What a stroke style's own stroker paints, measured: it draws a straight line into a port that
 // only records what is drawn (RecordingPort), and the drawing is read off.

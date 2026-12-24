@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // Convert Illustrator's anchor/in/out path representation to the shared
 // host-independent contour representation. No Adobe types enter this layer.
 #pragma once

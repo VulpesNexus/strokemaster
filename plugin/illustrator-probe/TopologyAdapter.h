@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // PROPOSED host-independent scaffold. No SDK calls or plugin registration.
 // Full-region output is allowed only for generated equal-gray fill/stroke art.
 #pragma once

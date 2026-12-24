@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // Thin SDK boundary for the shared contour geometry. The conversion itself is
 // exercised without Adobe headers in IllustratorContourTests.cpp.
 #pragma once

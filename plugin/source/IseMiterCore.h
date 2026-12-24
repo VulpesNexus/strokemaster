@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // Miter correction for route W's Outside strokes. Host-independent: standard C++ only, so
 // the same code compiles into the plugin and into tests/native-repaint/MiterCoreTests.cpp.

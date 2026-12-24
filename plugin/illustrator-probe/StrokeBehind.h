@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // PROPOSED stroke-behind correction for a post-effect's processing art.
 //
 // Illustrator paints each glyph (or run) fill and then its stroke, so a stroke

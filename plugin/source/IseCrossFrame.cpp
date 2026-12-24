@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // Route X: route W's correction across the frames of one story. EXPERIMENTAL.
 // The rule and its bookkeeping are in IseCrossFrameCore.h; this file is the host side:

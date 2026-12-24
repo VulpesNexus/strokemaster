@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // SDK-free conversion/transaction tests. Reference kernel is a test double;
 // these tests do not admit Euler's kernel or any native output implementation.
 #include "TopologyAdapter.h"

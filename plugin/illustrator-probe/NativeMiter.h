@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // The miter rulings as one native miter limit per path or character (2026-10-15).
 //
 // InDesign's plugin draws each corner by rule (plugin/source/IseMiterCore.h): within the

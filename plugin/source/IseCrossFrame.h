@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // Route X glue: what route W's adornments call to extend their correction across the frames
 // of a story. See IseCrossFrameCore.h for the rule and IseCrossFrame.cpp for the host side.

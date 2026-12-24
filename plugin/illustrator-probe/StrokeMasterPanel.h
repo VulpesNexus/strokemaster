@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 // The StrokeMaster panel in Illustrator (2026-10-30): Window > StrokeMaster.
 //
 // InDesign's panel (plugin/ui/IseUI.fr) kept as the design: a master switch, the sections Stacking,

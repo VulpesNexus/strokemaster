@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 //========================================================================================
 // The region an outline fills, resolved into contours that do not overlap. Host-independent:
 // standard C++ and Clipper2 (plugin/third_party/clipper2), so the same code compiles into the
