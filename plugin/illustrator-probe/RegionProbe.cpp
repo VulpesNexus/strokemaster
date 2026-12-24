@@ -2055,18 +2055,11 @@ ASErr FillAboveStroke(const FixSuites& s, AIArtHandle art, bool& changed) {
 // means Center. (AIPaintStyleSuite reads alignment only from the selection, and ignores a
 // selection set by SetArtUserAttr.) The parameters belong to the style: releasing them
 // crashed Illustrator (access violation, 2026-10-15).
-ai::uint32 ReadAlignment(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art) {
+// One stroke field's (a parsed style can hold several, each with its own).
+ai::uint32 FieldAlignment(SPBasicSuite* basic, const FixSuites& s, AIParserPaintField stroke) {
     Suite<AILiveEffectSuite> live(basic, kAILiveEffectSuite, kAILiveEffectVersion);
     Suite<AIDictionarySuite> dict(basic, kAIDictionarySuite, kAIDictionaryVersion);
     if (live.error || dict.error) return kAIStrokeAlignmentCenter;
-    AIArtStyleHandle style = nullptr;
-    if (s.styles.GetArtStyle(art, &style) || !style) return kAIStrokeAlignmentCenter;
-    AIStyleParser p = nullptr;
-    if (s.parser.NewParser(&p) || !p) return kAIStrokeAlignmentCenter;
-    struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
-    if (s.parser.ParseStyle(p, style)) return kAIStrokeAlignmentCenter;
-    AIParserPaintField stroke = nullptr;
-    if (s.parser.GetFocusStroke(p, &stroke) || !stroke) return kAIStrokeAlignmentCenter;
     AILiveEffectHandle handle = nullptr;
     AILiveEffectParameters params = nullptr;
     if (s.parser.GetPaintLiveEffectInfo(stroke, &handle, &params) || !handle) return kAIStrokeAlignmentCenter;
@@ -2076,6 +2069,19 @@ ai::uint32 ReadAlignment(SPBasicSuite* basic, const FixSuites& s, AIArtHandle ar
     AIBoolean inside = false;
     if (params) dict->GetBooleanEntry(params, dict->Key("StrokeOffsetInside"), &inside);
     return inside ? kAIStrokeAlignmentInside : kAIStrokeAlignmentOutside;
+}
+
+// The path's own stroke's.
+ai::uint32 ReadAlignment(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art) {
+    AIArtStyleHandle style = nullptr;
+    if (s.styles.GetArtStyle(art, &style) || !style) return kAIStrokeAlignmentCenter;
+    AIStyleParser p = nullptr;
+    if (s.parser.NewParser(&p) || !p) return kAIStrokeAlignmentCenter;
+    struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
+    if (s.parser.ParseStyle(p, style)) return kAIStrokeAlignmentCenter;
+    AIParserPaintField stroke = nullptr;
+    if (s.parser.GetFocusStroke(p, &stroke) || !stroke) return kAIStrokeAlignmentCenter;
+    return FieldAlignment(basic, s, stroke);
 }
 
 // Illustrator's own "Align dashes to corners and path ends" on a dashed stroke, as the Stroke
@@ -3404,9 +3410,9 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 // Only with No miter spikes in live text on (off, the stroke keeps the user's limit and its
 // spikes, as Illustrator draws them), a solid stroke of a flat color with a Miter join (these fills
 // would square a Round or Bevel corner), and letters that are filled (the fills cover the stroke's
-// inner half these do not draw). They follow every edit
-// and draw the same without the plugin. The Offset Path effect carries kTipFillKey: 1 mitered,
-// 2 round.
+// inner half these do not draw). An Inside stroke paints nothing outside its shape, so it gets
+// none. They follow every edit and draw the same without the plugin. The Offset Path
+// effect carries kTipFillKey: 1 mitered, 2 round.
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
 const char* gTipGate = "ready";   // where TipFields last stopped (status, for tests)
 
@@ -3450,6 +3456,7 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     std::vector<AIParserPaintField> had;
     std::vector<std::pair<ai::int32, std::pair<AIReal, AIReal>>> hadKinds;
     AIStrokeStyle widest{};
+    ai::uint32 widestAlign = kAIStrokeAlignmentCenter;   // a shape's; the stroke on type is Center
     AIFillStyle hadFill{};
     bool have = false, filled = false;
     for (ai::int32 i = 0; i < n; ++i) {
@@ -3474,6 +3481,7 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
             (!have || stroke.width > widest.width)) {
             widest = stroke;
             have = true;
+            widestAlign = shape ? FieldAlignment(basic, s, f) : kAIStrokeAlignmentCenter;
         }
     }
     // A group's letters are filled by their own paths (outlined text whose stroke is the group's).
@@ -3481,6 +3489,10 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     if (want && (!have || widest.join != kAIMiterJoin || widest.dash.length > 0 || widest.color.kind == kGradient || widest.color.kind == kPattern ||
                  (!filled && (shape || TextUnfilled(s, target))))) {
         gTipGate = !have ? "no-stroke" : widest.join != kAIMiterJoin ? "join" : widest.dash.length > 0 ? "dashed" : !filled ? "unfilled" : "paint";
+        want = false;
+    }
+    if (want && widestAlign == kAIStrokeAlignmentInside) {
+        gTipGate = "inside";
         want = false;
     }
     const AIReal reach = have ? static_cast<AIReal>(widest.width / 2 * scale) : 0;

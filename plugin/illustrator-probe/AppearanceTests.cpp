@@ -325,6 +325,17 @@ int main() {
         Correct({before}, true);
         Check(Tips(before).empty(), "tip fills made while the join was Miter come off");
     }
+    // An Inside stroke: a tip fill would be a band outside the shape.
+    {
+        Item* ring = SquareRing(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentInside));
+        Correct({ring});
+        Check(Tips(ring).empty(), "an outlined letter's Inside stroke gets no tip fill");
+        Item* moved = SquareRing(StrokeField(8, 4));
+        Correct({moved});
+        paintStyle.SetStrokeAlignment(Handle(moved), kAIStrokeAlignmentInside);
+        Correct({moved}, true);
+        Check(Tips(moved).empty(), "a stroke since set Inside loses the fills made for Center");
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {
