@@ -1,11 +1,13 @@
 # The review's InDesign host test (tools\jsx\id-review.jsx) in a fresh, quietly
-# launched InDesign 2026 with the tests' own settings file (STROKEMASTER_SETTINGS, never the
+# launched InDesign 2026 (or 2027 with -Year 2027) with the tests' own settings file (STROKEMASTER_SETTINGS, never the
 # user's), then quits it. Refuses when InDesign is already running:
 # that session was started by hand. Launch on the isolated hidden desktop. Pure ASCII.
 param(
     [Parameter(Mandatory = $true)][string]$OutDir,
     [string]$Place = '',
-    [string]$Exe = 'C:\Program Files\Adobe\Adobe InDesign 2026\InDesign.exe'
+    # 2026 (the default) or 2027; ISE_INDESIGN_YEAR sets it for a whole session, as for run-jsx.ps1.
+    [ValidateSet(2026, 2027)][int]$Year = $(if ($env:ISE_INDESIGN_YEAR) { [int]$env:ISE_INDESIGN_YEAR } else { 2026 }),
+    [string]$Exe = "C:\Program Files\Adobe\Adobe InDesign $Year\InDesign.exe"
 )
 $ErrorActionPreference = 'Stop'
 if (-not $env:CODEX_HIDDEN_DESKTOP_NAME) { throw 'Launch through the isolated desktop runner.' }
@@ -47,12 +49,12 @@ try {
     $table = @{ out = ($out -replace '\\', '/'); settings = ($settings -replace '\\', '/') }
     if ($Place) { $table.place = ((Resolve-Path -LiteralPath $Place).ProviderPath -replace '\\', '/') }
     $argJson = $table | ConvertTo-Json -Compress
-    $r = & (Join-Path $PSScriptRoot 'run-jsx.ps1') 'id-review.jsx' -ArgJson $argJson
+    $r = & (Join-Path $PSScriptRoot 'run-jsx.ps1') 'id-review.jsx' -ArgJson $argJson -Year $Year
     $r | Set-Content -LiteralPath (Join-Path $out 'host.txt') -Encoding utf8
     $r
 } finally {
     if ($launched) {
-        $job = Start-Job { $a = New-Object -ComObject InDesign.Application.2026; $n = $a.Documents.Count; if ($n -eq 0) { $a.Quit(1852776480) }; "docs at quit=$n" }
+        $job = Start-Job { $a = New-Object -ComObject "InDesign.Application.$using:Year"; $n = $a.Documents.Count; if ($n -eq 0) { $a.Quit(1852776480) }; "docs at quit=$n" }
         if (Wait-Job $job -Timeout 120) { Receive-Job $job } else { 'quit call not answered'; Stop-Job $job }
         $deadline = (Get-Date).AddSeconds(150)
         while ((Get-Date) -lt $deadline -and (Get-Process -Id $launched -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 3 }

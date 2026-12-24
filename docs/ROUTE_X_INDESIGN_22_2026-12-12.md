@@ -94,4 +94,4 @@ Limits: no 21.6.1 native or route W control was run, so C43 is judged against th
 
 - **A preference the tools could not restore.** During N22 the PDF export destination profile went from the working profile to sRGB, and no order of assignments reached the saved pair; the same pair was excused on 21.6 (*tools/jsx/ise-lib.jsx*). Session C41's own start and end snapshots agree.
 - **Building.** *plugin/build-plugin.ps1* builds InDesign 2027 into *build\<variant>-ID22*; the SDK differences are in the [SDK map](INDESIGN_STROKE_SDK_MAP.md).
-- **Running the tools on 22.** *tools/run-jsx.ps1 -Year 2027* (or `ISE_INDESIGN_YEAR`); the certification scripts need no other change.
+- **Running the tools on 22.** *tools/run-jsx.ps1 -Year 2027* (or `ISE_INDESIGN_YEAR`); the certification scripts need no other change. The *run-id-\*.ps1* runners and *cert-redraw.ps1* take the same setting since 2026-12-24.

@@ -1,5 +1,7 @@
-# Existing-host InDesign 2026 probe runner for Windows PowerShell 5.1.
-param([Parameter(Mandatory=$true)][string]$Script, [string]$ArgJson='{}', [string]$Output='')
+# Existing-host InDesign probe runner for Windows PowerShell 5.1: InDesign 2026, or 2027 with
+# -Year 2027 or ISE_INDESIGN_YEAR (file major versions 21 and 22).
+param([Parameter(Mandatory=$true)][string]$Script, [string]$ArgJson='{}', [string]$Output='',
+    [ValidateSet(2026, 2027)][int]$Year = $(if ($env:ISE_INDESIGN_YEAR) { [int]$env:ISE_INDESIGN_YEAR } else { 2026 }))
 $ErrorActionPreference='Stop'
 if ($PSVersionTable.PSEdition -ne 'Desktop') { throw 'Use Windows PowerShell 5.1 (powershell.exe).' }
 $null=$ArgJson | ConvertFrom-Json
@@ -10,20 +12,21 @@ $literal=ConvertTo-Json -InputObject ($target -replace '\\','/') -Compress
 # activation then provides the scripting connection; require a preexisting host process.
 $beforeProcesses=@(Get-Process InDesign -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
 if (-not $beforeProcesses) { throw 'Open InDesign before running its host probes.' }
+$hostMajor=$Year - 2005
 $matchingProcesses=@(Get-Process InDesign -ErrorAction Stop | Where-Object {
-    $_.Path -and ([System.Diagnostics.FileVersionInfo]::GetVersionInfo($_.Path).FileMajorPart -eq 21)
+    $_.Path -and ([System.Diagnostics.FileVersionInfo]::GetVersionInfo($_.Path).FileMajorPart -eq $hostMajor)
 })
-if ($matchingProcesses.Count -ne 1) { throw 'Require exactly one running InDesign 2026 (file major version 21); refusing COM activation.' }
-try { $hostApp=[Runtime.InteropServices.Marshal]::GetActiveObject('InDesign.Application.2026') }
+if ($matchingProcesses.Count -ne 1) { throw "Require exactly one running InDesign $Year (file major version $hostMajor); refusing COM activation." }
+try { $hostApp=[Runtime.InteropServices.Marshal]::GetActiveObject("InDesign.Application.$Year") }
 catch [System.Runtime.InteropServices.COMException] {
     if ($_.Exception.HResult -ne -2147221021) { throw }
-    $hostApp=New-Object -ComObject InDesign.Application.2026
+    $hostApp=New-Object -ComObject "InDesign.Application.$Year"
     $afterProcesses=@(Get-Process InDesign -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
     if (@($afterProcesses | Where-Object { $_ -notin $beforeProcesses }).Count) {
         throw 'COM activation started another InDesign process; no probe was dispatched.'
     }
 }
-if ([string]$hostApp.Version -notmatch '^21\.') { throw 'Connected host is not InDesign 2026; no probe dispatched.' }
+if ([string]$hostApp.Version -notmatch "^$hostMajor\.") { throw "Connected host is not InDesign $Year; no probe dispatched." }
 $js='var __result; $.global.ISE_PROBE_ARGS='+$ArgJson+'; try { __result=$.evalFile(new File('+$literal+')); } finally { delete $.global.ISE_PROBE_ARGS; } __result;'
 $result=[string]$hostApp.DoScript($js,1246973031)
 if (-not $result) { throw 'No result returned; host status is unknown.' }

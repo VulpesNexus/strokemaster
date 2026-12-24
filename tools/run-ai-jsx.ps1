@@ -17,7 +17,9 @@
 # Pure ASCII: this file is read in the system codepage.
 param(
     [Parameter(Mandatory = $true)][string]$Script,
-    [string]$ArgJson = ''
+    [string]$ArgJson = '',
+    # Which Illustrator to attach to: 2026 (the default) or 2027.
+    [ValidateSet(2026, 2027)][int]$Year = $(if ($env:ISE_ILLUSTRATOR_YEAR) { [int]$env:ISE_ILLUSTRATOR_YEAR } else { 2026 })
 )
 $ErrorActionPreference = 'Stop'
 
@@ -55,8 +57,8 @@ if ($PSVersionTable.PSEdition -ne 'Desktop') {
 # Attach to the existing desktop instance. Creating a COM application can start another
 # Illustrator instance and gives no assurance that it contains the intended fixture.
 # The versioned ProgID: with Illustrator 2025 installed beside 2026, the plain
-# Illustrator.Application names 2025 and finds no running 2026.
-$ai = [Runtime.InteropServices.Marshal]::GetActiveObject('Illustrator.Application.30')
+# Illustrator.Application names 2025 and finds no running 2026. 2026 is version 30, 2027 is 31.
+$ai = [Runtime.InteropServices.Marshal]::GetActiveObject("Illustrator.Application.$($Year - 1996)")
 $result = $ai.DoJavaScript($js)
 if ([string]::IsNullOrEmpty($result)) {
     # An empty return and a script that never ran look identical, so say which is unknown rather

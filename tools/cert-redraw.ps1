@@ -1,7 +1,7 @@
 # cert-redraw.ps1 - stress InDesign's screen drawing of a route W document, then check that nothing
 # temporary reached the document or its exports.
 #
-#   powershell -NoProfile -File tools\cert-redraw.ps1 -Out <fresh folder> [-Steps 60] [-Seed 7]
+#   powershell -NoProfile -File tools\cert-redraw.ps1 -Out <fresh folder> [-Steps 60] [-Seed 7] [-Year 2027]
 #
 # Route W mutes a stroke in one adornment pass and restores it in a later one. A screen draw cut
 # short between the two could leave a stroke muted in memory, where a save or an export would
@@ -20,7 +20,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Out,
     [int]$Steps = 60,
     [int]$SaveEvery = 15,
-    [int]$Seed = 7
+    [int]$Seed = 7,
+    [ValidateSet(2026, 2027)][int]$Year = $(if ($env:ISE_INDESIGN_YEAR) { [int]$env:ISE_INDESIGN_YEAR } else { 2026 })
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -34,10 +35,14 @@ $copyJs = & $js $copy
 $outJs = & $js $Out
 
 # InDesign does not always publish itself in the Running Object Table; COM activation then
-# attaches to the running process. Require exactly one, so activation can never launch another.
-if (@(Get-Process InDesign -ErrorAction SilentlyContinue).Count -ne 1) { throw 'Require exactly one running InDesign.' }
-try { $app = [Runtime.InteropServices.Marshal]::GetActiveObject('InDesign.Application.2026') }
-catch { $app = New-Object -ComObject InDesign.Application.2026 }
+# attaches to the running process. Require exactly one, and of that year (2026 is version 21, 2027 is
+# 22), so activation can never launch another.
+$running = @(Get-Process InDesign -ErrorAction SilentlyContinue)
+if ($running.Count -ne 1 -or -not $running[0].Path -or [System.Diagnostics.FileVersionInfo]::GetVersionInfo($running[0].Path).FileMajorPart -ne $Year - 2005) {
+    throw "Require exactly one running InDesign, $Year."
+}
+try { $app = [Runtime.InteropServices.Marshal]::GetActiveObject("InDesign.Application.$Year") }
+catch { $app = New-Object -ComObject "InDesign.Application.$Year" }
 function Invoke-Id([string]$code) {
     # One line per call: multi-line strings sent through DoScript have returned empty without running.
     return [string]$app.DoScript($code, 1246973031)

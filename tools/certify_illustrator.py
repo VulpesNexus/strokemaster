@@ -1,7 +1,7 @@
 """Re-certify the Illustrator native route in fresh hosts, as InDesign's C-runs do.
 
     python tools/certify_illustrator.py plan
-    python tools/certify_illustrator.py run --out build/ai-cert-<n> --build region-prep-24 [--only PATTERN] [--budget SECONDS]
+    python tools/certify_illustrator.py run --out build/ai-cert-<n> --build region-prep-24 [--only PATTERN] [--budget SECONDS] [--year 2027]
     python tools/certify_illustrator.py measure --out build/ai-cert-<n>
     python tools/certify_illustrator.py compare --out build/ai-cert-<n> --baseline tests/audit/results/<baseline>.json [--write-baseline]
 
@@ -77,16 +77,16 @@ def receipt(out, job):
     return out / job["id"] / f"{job['id']}-host.txt"
 
 
-def installed_build_ok(build):
+def installed_build_ok(build, year=2026):
     """Whether the installed plugin is the build named: every job checks it in the host but the
     census and panel jobs, whose runners take no build (the review of 2026-11-01)."""
-    aip = Path(os.environ.get("LOCALAPPDATA", "")) / "Adobe Illustrator Plug-ins" / "30" / "StrokeMasterRegionProbe.aip"
+    aip = Path(os.environ.get("LOCALAPPDATA", "")) / "Adobe Illustrator Plug-ins" / str(year - 1996) / "StrokeMasterRegionProbe.aip"
     return aip.is_file() and build.encode("ascii") + b"\0" in aip.read_bytes()
 
 
 def run(args):
     out = (ROOT / args.out).resolve() if not Path(args.out).is_absolute() else Path(args.out)
-    if not installed_build_ok(args.build):
+    if not installed_build_ok(args.build, args.year):
         print(f"the installed plugin is not {args.build}; install it first")
         return 1
     if not HIDDEN.is_file():
@@ -96,10 +96,11 @@ def run(args):
     # second review of 2026-11-01).
     out.mkdir(parents=True, exist_ok=True)
     marker = out / "build.txt"
-    if marker.exists() and marker.read_text(encoding="utf-8").strip() != args.build:
+    tested = args.build if args.year == 2026 else f"{args.build} on Illustrator {args.year}"
+    if marker.exists() and marker.read_text(encoding="utf-8").strip() != tested:
         print(f"{out} holds results of {marker.read_text(encoding='utf-8').strip()}; use another folder")
         return 1
-    marker.write_text(args.build + "\n", encoding="utf-8")
+    marker.write_text(tested + "\n", encoding="utf-8")
     failed = 0
     start = time.time()
     for job in jobs():
@@ -120,7 +121,8 @@ def run(args):
         # Never the user's panel switches: each job gets a settings file of its own (defaults until
         # a job writes one), which Illustrator inherits (IllustratorSettings.h). A run on 2026-10-30
         # read the panel's own file with the master switch off and failed six lines.
-        env = dict(os.environ, STROKEMASTER_SETTINGS=str(folder / f"{job['id']}-settings.txt"))
+        env = dict(os.environ, STROKEMASTER_SETTINGS=str(folder / f"{job['id']}-settings.txt"),
+                   ISE_ILLUSTRATOR_YEAR=str(args.year))
         t = time.time()
         # A job that times out or fails is reported and the run goes on; measure finds its receipt
         # missing (the whole run stopped at a timeout, and exit codes went unread: the review of
@@ -440,6 +442,7 @@ def main():
     r.add_argument("--build", required=True)
     r.add_argument("--only")
     r.add_argument("--budget", type=float, default=0)
+    r.add_argument("--year", type=int, choices=(2026, 2027), default=2026, help="the Illustrator to run in")
     m = sub.add_parser("measure")
     m.add_argument("--out", required=True)
     c = sub.add_parser("compare")

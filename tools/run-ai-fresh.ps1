@@ -24,6 +24,9 @@
 # - Quit: every document left open belongs to this launch and is closed without saving, then
 #   app.executeMenuCommand('quit'), which quits where Application.Quit sometimes does nothing.
 #
+# - Version: Illustrator 2026, or 2027 with -Year 2027. The scripts that call this one do not pass it
+#   on, so ISE_ILLUSTRATOR_YEAR sets it for all of them.
+#
 # Pure ASCII: this file is read in the system codepage.
 param(
     [Parameter(Mandatory = $true)][string]$OutDir,
@@ -33,10 +36,12 @@ param(
     [string]$ArgJson = '{}',
     [ValidatePattern('^ai-[A-Za-z0-9_-]+\.jsx$')][string[]]$Script2 = @(),
     [ValidateRange(0, 600)][int]$IdleSeconds = 5,
-    [string]$Exe = (Join-Path $env:ProgramFiles 'Adobe\Adobe Illustrator 2026\Support Files\Contents\Windows\Illustrator.exe'),
+    [ValidateSet(2026, 2027)][int]$Year = $(if ($env:ISE_ILLUSTRATOR_YEAR) { [int]$env:ISE_ILLUSTRATOR_YEAR } else { 2026 }),
+    [string]$Exe = (Join-Path $env:ProgramFiles "Adobe\Adobe Illustrator $Year\Support Files\Contents\Windows\Illustrator.exe"),
     # The versioned ProgID: since Illustrator 2025 was installed beside 2026, the plain
     # Illustrator.Application names 2025, which starts a second Illustrator instead of attaching.
-    [string]$ProgId = 'Illustrator.Application.30',
+    # Illustrator 2026 is version 30, 2027 is 31.
+    [string]$ProgId = "Illustrator.Application.$($Year - 1996)",
     [int]$ReadySeconds = 240,
     [int]$QuitSeconds = 120
 )
@@ -57,7 +62,7 @@ try { $extraArgs = $ArgJson | ConvertFrom-Json } catch { throw ('-ArgJson is not
 if (Get-Process Illustrator -ErrorAction SilentlyContinue) {
     throw 'Illustrator is already running; this runner only drives an instance it launched itself.'
 }
-$prefs = Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Adobe\Adobe Illustrator 30 Settings') -Recurse -Filter 'Adobe Illustrator Prefs' -ErrorAction SilentlyContinue |
+$prefs = Get-ChildItem -LiteralPath (Join-Path $env:APPDATA "Adobe\Adobe Illustrator $($Year - 1996) Settings") -Recurse -Filter 'Adobe Illustrator Prefs' -ErrorAction SilentlyContinue |
     Select-Object -First 1 -ExpandProperty FullName
 $prefsCopy = Join-Path $env:TEMP ('ise-ai-prefs-' + $RunId + '.bak')
 $guard = Join-Path $PSScriptRoot '..\..\.workspace\tools\adobe-workspace-guard.ps1'
@@ -123,9 +128,10 @@ public static class SmAiLaunch {
 function Get-Host-Ai { [Runtime.InteropServices.Marshal]::GetActiveObject($ProgId) }
 
 $launched = 0
+$saved = $false
 $failure = $null
 try {
-    if ($hasGuard) { & $guard Save -App Illustrator | Out-Null }
+    if ($hasGuard) { & $guard Save -App Illustrator | Out-Null; $saved = $true }
     # Illustrator files every new document in its preferences' recent sizes (File > New), and
     # writes the file at quit; scripted documents filled that list (2026-10-15). The
     # preferences are copied before the launch and put back after the quit.
@@ -193,6 +199,10 @@ try {
         if ($hasGuard -and -not (Get-Process -Id $launched -ErrorAction SilentlyContinue)) {
             & $guard Restore -App Illustrator | Out-Null
         }
+    } else {
+        # Never started, so nothing changed: no snapshot and no copy of the preferences stay behind.
+        if (Test-Path -LiteralPath $prefsCopy) { Remove-Item -LiteralPath $prefsCopy -Force }
+        if ($saved) { & $guard Restore -App Illustrator | Out-Null }
     }
 }
-if ($failure) { Write-Error ('run-ai-probe failed: ' + [string]$failure); exit 1 }
+if ($failure) { Write-Error ('run-ai-fresh failed: ' + [string]$failure); exit 1 }

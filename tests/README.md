@@ -17,6 +17,7 @@ node --test --test-isolation=none tests/scripts/*.test.cjs plugin/illustrator-pr
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests/scripts -v
 powershell -NoProfile -File tests\scripts\test_install_host_match.ps1
 powershell -NoProfile -File tests\scripts\test_no_adornment_ink_bounds.ps1
+powershell -NoProfile -File tests\scripts\test_host_runners.ps1
 ```
 
 *test_install_host_match.ps1* looks for InDesign 2026 and 2027 in their default folders and skips the one that is missing; with neither installed it checks nothing, prints `0 cases run`, and exits with code 1.
