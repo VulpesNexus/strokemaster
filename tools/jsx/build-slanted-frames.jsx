@@ -10,9 +10,13 @@
 //      whole box counts, whatever its form.
 //   B  the border is the upper frame's own. InDesign paints a text frame's border after its text,
 //      so nothing lies in between.
-//   C  the border is the lower frame's own, painted over its letters. A rectangle's counts as four
-//      strips along its edges, any other path's as its whole box. Up to 1.2.1, every path of four
-//      straight segments was taken for a rectangle, so a slanted side through a letter was missed.
+//   C  the border is the lower frame's own, painted over its letters. A path of four straight
+//      segments counts as four strips along the edges of its box, unless the frame is turned; any
+//      other path counts as its whole box. A rectangle's border is therefore noticed where it
+//      touches a letter, a slanted or open one through a letter is not, and an oval's or a turned
+//      frame's counts for every letter in its box. A build for 1.2.2 counted slanted and open paths
+//      as whole boxes, too; it was not released, because exports then lost the letters of C2 to C4
+//      (docs/ROUTE_X_1.2.2_2026-12-25.md).
 //
 // Each cell's manifest entry says what is expected of the lower frame's letters: 'whole' (the
 // stroke held back) or 'as InDesign'. tools/measure_slanted_frames.py compares the exports.
@@ -24,7 +28,7 @@
     var lib = $.global.ISE_LIB;
     $.evalFile(new File(new File($.fileName).parent.fsName + '/cert-lib.jsx'));
     var cert = $.global.ISE_CERT;
-    var COLS = 4, CW = 200, CH = 165, W = 2 * 10 + COLS * CW, H = 20 + 4 * CH;
+    var COLS = 4, ROWS = 5, CW = 200, CH = 165, W = 2 * 10 + COLS * CW, H = 20 + ROWS * CH;
     var SIZE = 40, MIDDLE = 9;   // the letters' size, and half the height of a small letter
 
     return lib.run(function () {
@@ -104,7 +108,7 @@
                 var r = build(x, y);
                 doc.recompose();
                 if (r.lower.lines.length !== 1 || r.upper.lines.length !== 1) { throw new Error('lines: ' + r.lower.lines.length + ' and ' + r.upper.lines.length); }
-                rec.lower = letters(r.lower); rec.upper = letters(r.upper);
+                rec.lower = r.letters || letters(r.lower); rec.upper = letters(r.upper);
                 rec.border = (r.shape || r.bordered || { geometricBounds: null }).geometricBounds;
                 lowerIds.push(r.lower.id); upperIds.push(r.upper.id);
                 if (r.shape) { shapeIds.push(r.shape.id); }
@@ -128,8 +132,15 @@
             return { path: [[x, y + 110], [x + 130, y], [x + 170, y], [x + 170, y + 110], [x + 30, y + 110]], open: true,
                      up: [x + 130, y], down: [x, y + 110], cross: 26, at: 50 };
         }
+        // An ellipse in the diamond's box: four curved segments.
+        function oval(x, y) {
+            var a = 85, b = 60, cx = x + a, cy = y + 50, k = 0.5523;
+            return { path: [[[cx - a * k, cy - b], [cx, cy - b], [cx + a * k, cy - b]], [[cx + a, cy - b * k], [cx + a, cy], [cx + a, cy + b * k]],
+                            [[cx + a * k, cy + b], [cx, cy + b], [cx - a * k, cy + b]], [[cx - a, cy + b * k], [cx - a, cy], [cx - a, cy - b * k]]],
+                     side: function (h) { var t = (h - cy) / b; return cx - a * Math.sqrt(Math.max(0, 1 - t * t)); } };
+        }
         // Where the left side is at a height.
-        function sideX(form, y) { return form.up[0] + (form.down[0] - form.up[0]) * (y - form.up[1]) / (form.down[1] - form.up[1]); }
+        function sideX(form, y) { return form.side ? form.side(y) : form.up[0] + (form.down[0] - form.up[0]) * (y - form.up[1]) / (form.down[1] - form.up[1]); }
 
         // ---- A: the shape is moved so that its left side passes through the middle of the w, or, for
         // the rectangle, so that it surrounds the letters without touching one.
@@ -156,38 +167,55 @@
             };
         }
         // ---- B: "wa" is moved to where the upper frame's left side passes through the middle of the w,
-        // near the H, whose stroke reaches over it.
+        // near the H, whose stroke reaches over it. An oval's line begins farther from its side, so the
+        // letters stand 7 pt closer to it, and the side passes through the left part of the w.
         function upperBorder(form) {
             return function (x, y) {
                 var lower = frame([y, x, y + 44, x + 100], 40), f = form(x + 12, y + 14), upper = border(frameOf(f, 40));
                 fill(lower, upper, 'wa\rHjo');
                 if (form === rectangle) { lower.parentStory.paragraphs[1].leftIndent = 5; doc.recompose(); }
                 var base = upper.lines[0].baseline - 14, b = lower.geometricBounds;
-                var dx = sideX(f, base - MIDDLE) - middle(lower, 'w'), dy = base - lower.lines[0].baseline;
+                var dx = sideX(f, base - MIDDLE) - middle(lower, 'w') + (form === oval ? 7 : 0), dy = base - lower.lines[0].baseline;
                 lower.geometricBounds = [b[0] + dy, b[1] + dx, b[2] + dy, b[3] + dx];
                 return { lower: lower, upper: upper, bordered: upper };
             };
         }
         // ---- C: "wago" in a frame of its own form. With a first baseline offset of 0, InDesign sets the
         // baseline where the line fits between the slanted sides, so the letters stand above that
-        // place and the left side passes through the w. A rectangle's letters stay clear of its
-        // border, or are raised onto its top edge.
-        function lowerBorder(form, stroked, crossed) {
+        // place and the left side passes through the w. The letters in a rectangle or an oval stay
+        // clear of its border; a rectangle's can be raised onto its top edge. turn: degrees by which
+        // the frame is turned, counterclockwise around its center.
+        function lowerBorder(form, stroked, crossed, turn) {
             return function (x, y) {
-                var f = form(x + 12, y + 14), square = form === rectangle, lower = border(frameOf(f, square ? 28 : 0));
+                var f = form(x + 12, y + 14), square = form === rectangle, clear = square || form === oval;
+                var lower = border(frameOf(f, square ? 28 : (clear ? 50 : 0)));
                 if (!stroked) { lower.strokeColor = none; }
                 var upper = frame([y + 30, x + 40, y + 120, x + 190], 40);
                 fill(lower, upper, 'wago\rfjord');
                 var line = lower.parentStory.paragraphs[0];
                 if (square) { line.leftIndent = 40; if (crossed) { line.baselineShift = 28 - MIDDLE; } }
                 doc.recompose();
-                var w = letters(lower)[0], side = sideX(f, w.baseline - MIDDLE);
-                if (!square && !(side > w.x0 + 3 && side < w.x1 - 3)) { throw new Error('the side misses the w: ' + side + ', ' + w.x0 + ' to ' + w.x1); }
+                var own = letters(lower), w = own[0], side = sideX(f, w.baseline - MIDDLE);
+                if (!clear && !(side > w.x0 + 3 && side < w.x1 - 3)) { throw new Error('the side misses the w: ' + side + ', ' + w.x0 + ' to ' + w.x1); }
+                if (form === oval && side > w.x0 - 5) { throw new Error('the oval is not clear of the w: ' + side + ', ' + w.x0); }
+                if (turn) { own = turned(lower, own, turn); w = own[0]; }
                 // The upper frame's line: 22 pt below the letters, beginning 4 pt to their left.
                 var top = w.baseline + 22 - 40;
                 upper.geometricBounds = [top, w.x0 - 4, top + 60, w.x0 + 96];
-                return { lower: lower, upper: upper, bordered: lower };
+                return { lower: lower, upper: upper, bordered: lower, letters: turn ? own : null };
             };
+        }
+        // Turns a frame around its center; returns where its letters, given for the upright frame, are then.
+        function turned(f, own, degrees) {
+            var b = f.geometricBounds, cx = (b[1] + b[3]) / 2, cy = (b[0] + b[2]) / 2, a = degrees * Math.PI / 180, r = [];
+            f.transform(CoordinateSpaces.PASTEBOARD_COORDINATES, AnchorPoint.CENTER_ANCHOR,
+                app.transformationMatrices.add({ counterclockwiseRotationAngle: degrees }));
+            for (var i = 0; i < own.length; i++) {
+                var dx = (own[i].x0 + own[i].x1) / 2 - cx, dy = own[i].baseline - MIDDLE - cy, half = (own[i].x1 - own[i].x0) / 2;
+                var mx = cx + dx * Math.cos(a) + dy * Math.sin(a), my = cy - dx * Math.sin(a) + dy * Math.cos(a);
+                r.push({ c: own[i].c, x0: mx - half, x1: mx + half, baseline: my + MIDDLE });
+            }
+            return r;
         }
 
         var WHOLE = 'whole', ORDER = 'as InDesign';
@@ -202,10 +230,13 @@
         cell('B1', 'the upper frame is a diamond, its border through the w', WHOLE, upperBorder(diamond));
         cell('C0', 'the lower frame is a rectangle, its border clear of the letters', WHOLE, lowerBorder(rectangle, true, false));
         cell('C1', 'the lower frame is a rectangle, its border through the letters', ORDER, lowerBorder(rectangle, true, true));
-        cell('C2', 'the lower frame is a diamond, its border through the w', ORDER, lowerBorder(diamond, true, false));
-        cell('C3', 'the lower frame is a trapezoid, its border through the w', ORDER, lowerBorder(trapezoid, true, false));
-        cell('C4', 'the lower frame is an open path of four straight segments, its border through the w', ORDER, lowerBorder(openPath, true, false));
+        cell('C2', 'the lower frame is a diamond, its border through the w', WHOLE, lowerBorder(diamond, true, false));
+        cell('C3', 'the lower frame is a trapezoid, its border through the w', WHOLE, lowerBorder(trapezoid, true, false));
+        cell('C4', 'the lower frame is an open path of four straight segments, its border through the w', WHOLE, lowerBorder(openPath, true, false));
         cell('C5', 'the lower frame is the diamond without a border', WHOLE, lowerBorder(diamond, false, false));
+        cell('B2', 'the upper frame is an oval, its border through the w', WHOLE, upperBorder(oval));
+        cell('C6', 'the lower frame is an oval, its border clear of the letters', ORDER, lowerBorder(oval, true, false));
+        cell('C7', 'the lower frame is a rectangle turned by 3 degrees, its border clear of the letters', ORDER, lowerBorder(rectangle, true, false, 3));
 
         // Saved for a look by eye; the entry it takes in Open Recent goes at the end, when it is closed.
         var file = new File(out + '/slanted-frames.indd'), recent = app.generalPreferences.openRecentLength;

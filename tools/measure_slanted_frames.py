@@ -10,7 +10,7 @@ For each letter of the lower frame:
   lost_off, lost_on  its pixels that are not in its own color with the plugin off and on, among those that no
                      upper letter and no border covers, two pixels clear of any edge
   strips             (C) whether it lies on the four strips that a rectangle of the lower frame's size would
-                     count as its border: a slanted border through a letter clear of them was missed up to 1.2.1
+                     count as its border: a slanted border through a letter clear of them is not noticed
 For each cell:
   changed            pixels that differ by more than 64 levels between on and off, where the difference is at
                      least three pixels wide; thinner ones are edges, which InDesign draws as text and the

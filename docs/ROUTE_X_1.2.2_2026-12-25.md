@@ -1,6 +1,26 @@
 # Route X 1.2.2 on InDesign 2026 and 2027, 2026-12-25
 
-The InDesign plugin of version 1.2.2, built from `a5954a3`, tried in both programs before its release: the certification session of [1.2.1](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121) repeated, a test of the one change in drawing since 1.2.1, the host test of the [review of 2026-11-01](REVIEW_2026-11-01.md), and every InDesign tool that takes the year of the program.
+**This build was not released: the InDesign plugin stays at 1.2.1.** The change it was built for (`4f774c2`) was taken back the same day, because it makes the only layouts it affects worse. These are text frames with a border that are themselves a diamond, a trapezoid, or an open path of four straight segments. This build's exports cover the letters of such a frame with the stroke of the next overlapping frame, as InDesign alone does. The published 1.2.1 keeps those letters whole, on screen and in all seven exports, in both programs (cells C2 to C4). *tests/native-repaint/FrameBorderTests.cpp* now guards the rule of 1.2.1 and says what a better correction would be. Below the next table, this page describes the build as it was tested that day.
+
+![Cell C2 exported by InDesign alone, with 1.2.1, and with this build](images/slanted-frame-border.png)
+
+The test has since been given three more cells (B2, C6, and C7). With 1.2.1 it gives the same figures in both programs ([*slanted_frames_21.6.1_6d56b9b1.json*](../tests/audit/results/slanted_frames_21.6.1_6d56b9b1.json), [*slanted_frames_22.0.1_91bbf28f.json*](../tests/audit/results/slanted_frames_22.0.1_91bbf28f.json)):
+
+| Cells, with 1.2.1 | The earlier frame's letters on screen | In the exports |
+| --- | --- | --- |
+| A0, C0, C5 | whole | whole |
+| A1, A2 | as with the plugin off | as with the plugin off |
+| A3, A4 | not pictured | as with the plugin off |
+| A5, A6 | not pictured | whole |
+| B1, C2 to C4: the frame with the border has four straight, slanted sides | whole | whole |
+| **B0**: the later frame is a rectangle, its border through the *w* | **the *w* as with the plugin off**, the *a* whole | both whole |
+| **B2**: the later frame is an oval, its border through the *w* | **the *a* as with the plugin off**; no stroke reaches the *w* | whole |
+| **C1**: the earlier frame is a rectangle, its border through the letters | **whole** | as with the plugin off |
+| **C6, C7**: the earlier frame is an oval, or a rectangle turned by 3 degrees, its border clear of the letters | **whole** | as with the plugin off |
+
+## The build as tested
+
+The InDesign plugin of version 1.2.2, built from `a5954a3`, tried in both programs before its planned release: the certification session of [1.2.1](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121) repeated, a test of the one change in drawing since 1.2.1, the host test of the [review of 2026-11-01](REVIEW_2026-11-01.md), and every InDesign tool that takes the year of the program.
 
 ## Verdict
 
@@ -49,7 +69,7 @@ Where a later frame's stroke reaches over a letter of an earlier frame of the sa
 
 *Whole* means that no pixel of the letters is lost, where the later stroke covers up to 5,900 pixels of a letter with the plugin off. *As with the plugin off* means that nothing in the cell differs by more than the edge of a stroke.
 
-- **The change is C2 to C4.** No letter there lies on the strips that a rectangle would count (`strips` in the records). 1.2.1 would therefore have held the stroke back from all four letters, as in C0, and shown the border across a letter that the later stroke covers in InDesign. This is read from its source: 1.2.1 itself was no longer installed, and no export of such a frame made with it exists.
+- **The change is C2 to C4.** No letter there lies on the strips that a rectangle would count (`strips` in the records). 1.2.1 would therefore have held the stroke back from all four letters, as in C0, and shown the border across a letter that the later stroke covers in InDesign. This was read from its source, because 1.2.1 was no longer installed; the table at the top has since confirmed it.
 - **A separate shape between two frames is not affected.** Its whole box counted before as well, whatever its form. A1 shows it: the rectangle's border touches no letter, and still all four keep InDesign's order. The code that sees to it is the same as in 1.2.1.
 - **Rectangles behave as in 1.2.1.** The certification's cells with rectangles between the frames or bordered frames (XB3, XB5, XE6, and XE8) are pixel-identical to the exports of 1.2.1, PNG and PDF.
 - **The cost:** a letter within a slanted frame's box keeps InDesign's order even where the border does not cross it, as it already did in an ellipse.
@@ -95,7 +115,7 @@ After one test in InDesign 2026, the program did not end when it was told to qui
 
 ## Limits
 
-- **Screen and exports differ** for overlapping frames with a border ([above](#the-screen)). [What to know](WHAT_TO_KNOW.md) says so.
+- **Screen and exports differ** for overlapping frames with a border ([above](#the-screen)).
 - Not pictured on screen: A3 to A6, and any cell with GPU performance on.
 - No 21.6.1 native or route W control was run, as for C43.
 - A frame pasted into a bordered shape was not tried. The shape's border follows the same rule as the frame's own.
