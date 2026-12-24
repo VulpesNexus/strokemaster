@@ -347,6 +347,40 @@ int main() {
         Check(Tips(ring).empty() && Holes(ring) == 0, "a stroke since made semi-transparent loses both");
         Switches().closeHoles = false;
     }
+    // StrokeMaster's own fills are not the user's: one fill and one stroke still count as that.
+    {
+        Item* ring = SquareRing(StrokeField(8, 4));
+        Correct({ring});
+        paintStyle.SetStrokeAlignment(Handle(ring), kAIStrokeAlignmentOutside);
+        const NativeFixStats again = Correct({ring}, true);
+        Check(again.reordered == 1 && ring->style->fields[0]->isFill, "a corrected letter set Outside later gets its fill on top");
+
+        // An open contour, which Illustrator does not align: a stroke of twice the weight beneath the fill.
+        Item* open = SquareRing(StrokeField(8, 4));
+        open->children[1]->closed = false;
+        Correct({open});
+        Check(!Tips(open).empty(), "the open letter is corrected first");
+        const NativeAlignStats aligned = Align(open, "outside");
+        Check(aligned.doubled == 1 && aligned.refused == 0, "Align Selection Outside accepts it after a correction");
+        Correct({open});
+        Check(open->style->fields[0]->isFill && Near(FirstStroke(open)->stroke.width, 16), "twice the weight, beneath the fill");
+        const NativeAlignStats restored = Align(open, "restore");
+        Check(restored.refused == 0 && !open->style->fields[0]->isFill && Near(FirstStroke(open)->stroke.width, 8),
+              "Restore Alignment puts the stroke back above the fill at its weight");
+        Check(Tips(open).empty(), "and leaves no tip fill made for the doubled weight");
+
+        for (bool holes : {false, true}) {
+            Switches().closeHoles = holes;
+            Field* stroke = StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside);
+            stroke->stroke.dash.length = 2;
+            stroke->stroke.dash.array[0] = 12;
+            stroke->stroke.dash.array[1] = 6;
+            Item* dashed = SquareRing(stroke);
+            Correct({dashed});
+            Check(Align(dashed, "dashes").doubled == 1, "the dashed Outside switch works with Close holes on or off");
+        }
+        Switches().closeHoles = false;
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {

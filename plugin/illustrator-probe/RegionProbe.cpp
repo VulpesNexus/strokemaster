@@ -929,6 +929,10 @@ bool HoleField(const AIArtStyleParserSuite& parser, AIParserPaintField f) {
     return false;
 }
 
+// A tip fill of the fix's own (see kTipFillKey), its kind, or 0.
+ai::int32 TipFieldKind(const AIArtStyleParserSuite& parser, const AIDictionarySuite& dict, AIParserPaintField f, AIReal* ofst = nullptr,
+                       AIReal* mlim = nullptr);   // below
+
 // A style's paint fields, top first, one letter each: F a fill, S a stroke that paints, s one that
 // does not, and C where Characters (or a group's Contents) sits.
 std::string FieldOrder(const AIArtStyleParserSuite& parser, AIStyleParser p) {
@@ -2017,8 +2021,22 @@ void Tally(NativeFixStats& st, const native_miter::Choice& c) {
     st.keptBeveled += c.keptBeveled; st.cutMitered += c.cutMitered; st.corners += c.kept + c.cut;
 }
 
+// A parsed style's fields, top first, without the fills StrokeMaster adds beneath them (the glyph
+// tips' and Close holes'): what is counted to tell a plain fill and stroke.
+std::vector<AIParserPaintField> UsersFields(SPBasicSuite* basic, const FixSuites& s, AIStyleParser p) {
+    Suite<AIDictionarySuite> dict(basic, kAIDictionarySuite, kAIDictionaryVersion);
+    std::vector<AIParserPaintField> out;
+    for (ai::int32 i = 0, n = s.parser.CountPaintFields(p); i < n; ++i) {
+        AIParserPaintField f = nullptr;
+        if (s.parser.GetNthPaintField(p, i, &f)) f = nullptr;
+        if (f && (HoleField(s.parser, f) || (!dict.error && TipFieldKind(s.parser, *dict.operator&(), f) != 0))) continue;
+        out.push_back(f);
+    }
+    return out;
+}
+
 // The fill field moved above the stroke field of a simple path style (both present).
-ASErr FillAboveStroke(const FixSuites& s, AIArtHandle art, bool& changed) {
+ASErr FillAboveStroke(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, bool& changed) {
     changed = false;
     AIArtStyleHandle style = nullptr;
     auto e = s.styles.GetArtStyle(art, &style);
@@ -2029,12 +2047,12 @@ ASErr FillAboveStroke(const FixSuites& s, AIArtHandle art, bool& changed) {
     struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
     e = s.parser.ParseStyle(p, style);
     if (e) return e;
-    // Only one fill and one stroke, and no effect on the fill (the stroke's own Stroke Offset
-    // effect, which an Outside stroke is, is expected). Object-level effects, a drop shadow or
-    // Round Corners, do not depend on the fields' order and are kept.
-    if (s.parser.CountPaintFields(p) != 2) return kNoErr;
-    AIParserPaintField first = nullptr, second = nullptr;
-    if (s.parser.GetNthPaintField(p, 0, &first) || s.parser.GetNthPaintField(p, 1, &second)) return kNoErr;
+    // Only one fill and one stroke besides StrokeMaster's own fills, and no effect on the fill (the
+    // stroke's own Stroke Offset effect, which an Outside stroke is, is expected). Object-level
+    // effects, a drop shadow or Round Corners, do not depend on the fields' order and are kept.
+    const auto own = UsersFields(basic, s, p);
+    if (own.size() != 2 || !own[0] || !own[1]) return kNoErr;
+    const AIParserPaintField first = own[0], second = own[1];
     // Index 0 paints on top. Already fill on top: nothing to do.
     if (s.parser.IsFill(first) || !s.parser.IsFill(second) || s.parser.CountEffectsOfPaintField(second) != 0) return kNoErr;
     e = s.parser.RemovePaintField(p, second, false);
@@ -2319,31 +2337,32 @@ bool WriteAlignRecord(SPBasicSuite* basic, const AIArtSuite& art, AIArtHandle it
     return ReadAlignRecord(basic, art, item).as == r.as;
 }
 
-// Whether a path's style paints its fill above its stroke: two fields, a painting fill first.
-bool FillOnTop(const FixSuites& s, AIArtHandle art) {
+// Whether a path's style paints its fill above its stroke: two fields, a painting fill first,
+// StrokeMaster's own fills not counted.
+bool FillOnTop(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art) {
     AIArtStyleHandle style = nullptr;
     if (s.styles.GetArtStyle(art, &style) || !style) return false;
     AIStyleParser p = nullptr;
     if (s.parser.NewParser(&p) || !p) return false;
     struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
-    if (s.parser.ParseStyle(p, style) || s.parser.CountPaintFields(p) != 2) return false;
-    AIParserPaintField first = nullptr, second = nullptr;
-    return !s.parser.GetNthPaintField(p, 0, &first) && first && PaintingFill(s.parser, first) &&
-           !s.parser.GetNthPaintField(p, 1, &second) && second && s.parser.IsStroke(second);
+    if (s.parser.ParseStyle(p, style)) return false;
+    const auto own = UsersFields(basic, s, p);
+    return own.size() == 2 && own[0] && own[1] && PaintingFill(s.parser, own[0]) && s.parser.IsStroke(own[1]);
 }
 
 // What a fill (two fields, a painting fill and a stroke) allows: whether the style is that simple.
-bool SimpleFillAndStroke(const FixSuites& s, AIArtHandle art) {
+bool SimpleFillAndStroke(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art) {
     AIArtStyleHandle style = nullptr;
     if (s.styles.GetArtStyle(art, &style) || !style) return false;
     AIStyleParser p = nullptr;
     if (s.parser.NewParser(&p) || !p) return false;
     struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
-    if (s.parser.ParseStyle(p, style) || s.parser.CountPaintFields(p) != 2 || s.parser.ContainsTransparency(p)) return false;
+    if (s.parser.ParseStyle(p, style) || s.parser.ContainsTransparency(p)) return false;
+    const auto own = UsersFields(basic, s, p);
+    if (own.size() != 2) return false;
     int fills = 0, strokes = 0;
-    for (ai::int32 i = 0; i < 2; ++i) {
-        AIParserPaintField f = nullptr;
-        if (s.parser.GetNthPaintField(p, i, &f) || !f) return false;
+    for (AIParserPaintField f : own) {
+        if (!f) return false;
         // A fill with an effect of its own is not moved (FillAboveStroke): refused here, first.
         if (PaintingFill(s.parser, f) && s.parser.CountEffectsOfPaintField(f) == 0) ++fills;
         else if (s.parser.IsStroke(f)) ++strokes;
@@ -2352,7 +2371,7 @@ bool SimpleFillAndStroke(const FixSuites& s, AIArtHandle art) {
 }
 
 // The stroke field moved back above the fill (FillAboveStroke undone).
-ASErr StrokeAboveFill(const FixSuites& s, AIArtHandle art) {
+ASErr StrokeAboveFill(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art) {
     AIArtStyleHandle style = nullptr;
     auto e = s.styles.GetArtStyle(art, &style);
     if (e || !style) return e;
@@ -2361,9 +2380,10 @@ ASErr StrokeAboveFill(const FixSuites& s, AIArtHandle art) {
     if (e || !p) return e ? e : kOutOfMemoryErr;
     struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
     e = s.parser.ParseStyle(p, style);
-    if (e || s.parser.CountPaintFields(p) != 2) return e;
-    AIParserPaintField first = nullptr, second = nullptr;
-    if (s.parser.GetNthPaintField(p, 0, &first) || s.parser.GetNthPaintField(p, 1, &second)) return kNoErr;
+    if (e) return e;
+    const auto own = UsersFields(basic, s, p);
+    if (own.size() != 2 || !own[0] || !own[1]) return kNoErr;
+    const AIParserPaintField first = own[0], second = own[1];
     if (!s.parser.IsFill(first) || !s.parser.IsStroke(second)) return kNoErr;
     e = s.parser.RemovePaintField(p, second, false);
     if (e) return e;
@@ -2498,7 +2518,7 @@ ASErr FixPath(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, ai::uint
         // do not single out: its limit is left as it is.
         else if (profiled && ar.side == 2) skipLimit = true;
         // Under an even-odd fill an interior miter can point into a hole and show.
-        else if (FillOnTop(s, art) && !style.evenodd) underFill = true;
+        else if (FillOnTop(basic, s, art) && !style.evenodd) underFill = true;
     }
     // Inside on overlapping contours (any join): united first, by Illustrator's Pathfinder. So
     // are dashed Center and Outside strokes there (2026-10-30), as InDesign's plugin lays a
@@ -2571,11 +2591,11 @@ ASErr FixPath(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, ai::uint
     }
     if (Switches().overlaps && align == kAIStrokeAlignmentOutside && contours.size() >= 2) {
         bool changed = false;
-        e = FillAboveStroke(s, art, changed);
+        e = FillAboveStroke(basic, s, art, changed);
         if (e) return e;
         if (changed) { ++st.reordered; rec.reordered = true; }
     } else if (gReconcile && rec.reordered && !Switches().overlaps) {
-        if ((e = StrokeAboveFill(s, art)) != kNoErr) return e;
+        if ((e = StrokeAboveFill(basic, s, art)) != kNoErr) return e;
         rec.reordered = false;
     }
     return fields();
@@ -3421,9 +3441,7 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
 const char* gTipGate = "ready";   // where TipFields last stopped (status, for tests)
 
-// A tip fill of the fix's own, its kind (kTipFillKey), or 0.
-ai::int32 TipFieldKind(const AIArtStyleParserSuite& parser, const AIDictionarySuite& dict, AIParserPaintField f, AIReal* ofst = nullptr,
-                       AIReal* mlim = nullptr) {
+ai::int32 TipFieldKind(const AIArtStyleParserSuite& parser, const AIDictionarySuite& dict, AIParserPaintField f, AIReal* ofst, AIReal* mlim) {
     if (!parser.IsFill(f)) return 0;
     for (ai::int32 k = 0, n = parser.CountEffectsOfPaintField(f); k < n; ++k) {
         AIParserLiveEffect fx = nullptr;
@@ -5535,19 +5553,19 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     // 3, the fill was above it already.
     auto doubleUnderFill = [&](bool alignDashes) -> ASErr {
         // Checked before any change: one painting fill with no effect of its own, one stroke.
-        if (!SimpleFillAndStroke(s, art)) return refuse("needs-one-fill-one-stroke");
+        if (!SimpleFillAndStroke(basic, s, art)) return refuse("needs-one-fill-one-stroke");
         AIPathStyle style{};
         AIBoolean adv = false;
         if (s.paint.GetPathStyle(art, &style, &adv) || !style.strokePaint || !(style.stroke.width > 0)) return refuse("no-stroke");
         const double w = style.stroke.width;
         const ai::uint32 wasAlign = ReadAlignment(basic, s, art);
-        const bool fillWasOnTop = FillOnTop(s, art);
+        const bool fillWasOnTop = FillOnTop(basic, s, art);
         // Rolled back if a later step fails, so the item is never left half rewritten.
         auto rollback = [&](ASErr e) {
             AIPathStyle back{};
             AIBoolean a2 = false;
             if (!s.paint.GetPathStyle(art, &back, &a2)) { back.stroke.width = static_cast<AIReal>(w); AIPathStyle partial = back; s.paint.SetPathStyle(art, &partial); }
-            if (!fillWasOnTop && FillOnTop(s, art)) StrokeAboveFill(s, art);
+            if (!fillWasOnTop && FillOnTop(basic, s, art)) StrokeAboveFill(basic, s, art);
             paintStyle->SetStrokeAlignment(art, wasAlign);
             Trace("align.rollback", e, "");
             return e;
@@ -5559,9 +5577,9 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
         auto e = s.paint.SetPathStyle(art, &partial);
         if (e) return rollback(e);
         bool changed = false;
-        e = FillAboveStroke(s, art, changed);
+        e = FillAboveStroke(basic, s, art, changed);
         if (e) return rollback(e);
-        if (!FillOnTop(s, art)) return rollback(kBadParameterErr);
+        if (!FillOnTop(basic, s, art)) return rollback(kBadParameterErr);
         if (!WriteAlignRecord(basic, s.art, art, AlignRecord{"doubled", fillWasOnTop ? 3 : 1, w})) return rollback(kBadParameterErr);
         ++st.doubled;
         if (alignDashes && style.stroke.dash.length > 0) {
@@ -5581,7 +5599,7 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
         } else if (ar.as == "doubled") {
             // The stroke back above the fill only when it was there before.
             ASErr e = kNoErr;
-            if (ar.side != 3 && (e = StrokeAboveFill(s, art)) != kNoErr) return e;
+            if (ar.side != 3 && (e = StrokeAboveFill(basic, s, art)) != kNoErr) return e;
             AIPathStyle style{};
             AIBoolean adv = false;
             // Half the weight it has now, so a weight the user changed since is kept.
@@ -5592,6 +5610,9 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
                 if (e) return e;
             }
             paintStyle->SetStrokeAlignment(art, kAIStrokeAlignmentOutside);   // refused on an open contour: Center
+            // The tip fills reach as far as the doubled stroke did: off, until the next correction.
+            bool tipped = false;
+            TipFields(basic, s, art, false, false, 1, 0, tipped, true);
         } else if (ar.as == "type-outside") {
             // The bottom stroke field back onto the characters at half its weight.
             AIArtStyleHandle style = nullptr;
@@ -5967,7 +5988,7 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     }
     if (type == kCompoundPathArt) {
         if (inside) {
-            if (!SimpleFillAndStroke(s, art)) return refuse("needs-one-fill-one-stroke");
+            if (!SimpleFillAndStroke(basic, s, art)) return refuse("needs-one-fill-one-stroke");
             AIArtStyleHandle st0 = nullptr;
             AIStyleParser p = nullptr;
             AIFillStyle fill{};
@@ -5975,10 +5996,9 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
             bool haveFill = false, haveStroke = false;
             if (!s.styles.GetArtStyle(art, &st0) && st0 && !s.parser.NewParser(&p) && p) {
                 if (!s.parser.ParseStyle(p, st0))
-                    for (ai::int32 k = 0; k < s.parser.CountPaintFields(p); ++k) {
-                        AIParserPaintField f = nullptr;
+                    for (AIParserPaintField f : UsersFields(basic, s, p)) {   // the tip fills have the stroke's color
                         AIArtStylePaintData data;
-                        if (s.parser.GetNthPaintField(p, k, &f) || !f) continue;
+                        if (!f) continue;
                         if (s.parser.IsFill(f) && !s.parser.GetFill(f, &fill, &data)) haveFill = true;
                         else if (s.parser.IsStroke(f) && !s.parser.GetStroke(f, &stroke, &data)) haveStroke = true;
                     }
