@@ -55,7 +55,8 @@ try {
     $r
 } finally {
     if ($launched) {
-        $job = Start-Job { $a = New-Object -ComObject "InDesign.Application.$using:Year"; $n = $a.Documents.Count; if ($n -eq 0) { $a.Quit(1852776480) }; "docs at quit=$n" }
+        # Asked first whether it still runs: the COM call would start a new, visible InDesign otherwise.
+        $job = Start-Job { if (-not (Get-Process -Id $using:launched -ErrorAction SilentlyContinue)) { return 'InDesign had already ended' }; $a = New-Object -ComObject "InDesign.Application.$using:Year"; $n = $a.Documents.Count; if ($n -eq 0) { $a.Quit(1852776480) }; "docs at quit=$n" }
         if (Wait-Job $job -Timeout 120) { Receive-Job $job } else { 'quit call not answered'; Stop-Job $job }
         $deadline = (Get-Date).AddSeconds(150)
         while ((Get-Date) -lt $deadline -and (Get-Process -Id $launched -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 3 }

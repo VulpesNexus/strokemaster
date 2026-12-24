@@ -20,6 +20,12 @@ foreach ($name in 'run-jsx.ps1', 'run-id-examples.ps1', 'run-id-review.ps1', 'ru
     Assert (@($calls | Where-Object { $_.Extent.Text -notmatch '-Year \$Year' }).Count -eq 0) "$name hands its year on to run-jsx.ps1"
 }
 
+# A COM call starts the program when none runs, so quitting must not begin with one.
+foreach ($name in 'run-id-examples.ps1', 'run-id-review.ps1', 'run-id-tips.ps1') {
+    $jobs = @([IO.File]::ReadAllLines((Join-Path $tools $name)) | Where-Object { $_ -match 'Start-Job .*New-Object -ComObject' })
+    Assert ($jobs.Count -eq 1 -and $jobs[0] -match 'Start-Job \{ if \(-not \(Get-Process -Id \$using:launched ') "$name asks whether its InDesign still runs before it quits it"
+}
+
 if (Get-Process Illustrator -ErrorAction SilentlyContinue) {
     Write-Output 'host runners: versions passed; the failed launch was skipped, since Illustrator is running'
     exit 0
