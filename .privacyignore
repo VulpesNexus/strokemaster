@@ -1,3 +1,74 @@
 # Deliberately public strings (see the workspace privacy gate).
 # Adobe's developer-support mailbox for InDesign prefix requests, from the InDesign SDK; not a person.
 wwds@adobe.com
+# Reviewed: version strings and random document IDs that InDesign writes into the test PDFs, and two standard example
+# paths. No name, account, or folder. A changed file is reported again.
+file:tests/geometry/test_miter_geometry.py :: C:/Program Files')) / 'nodejs/node.exe'
+file:tests/indesign-stroke/A-adjacent-line-overlap/actual-before-plugin/A-minimal.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:6aea072b-4988-45a3-bfeb-897d9c04f60f | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/A-adjacent-line-overlap/actual-before-plugin/A-minimal.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/A-adjacent-line-overlap/actual-before-plugin/A-minimal.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/A-adjacent-line-overlap/actual/A-minimal.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:5a9c0dfe-ed09-46de-8955-c55f24f17d0a | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/A-adjacent-line-overlap/actual/A-minimal.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/A-adjacent-line-overlap/actual/A-minimal.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/A-adjacent-line-overlap/expected/A-minimal-expected.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:6aea072b-4988-45a3-bfeb-897d9c04f60f | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/A-adjacent-line-overlap/expected/A-minimal-expected.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/A-adjacent-line-overlap/expected/A-minimal-expected.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/B-miter-spikes/actual-before-plugin/B-miter.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:97ea9b19-e2b9-4eb0-b7b5-311a436e46a2 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/B-miter-spikes/actual-before-plugin/B-miter.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/B-miter-spikes/actual-before-plugin/B-miter.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/B-miter-spikes/actual/B-miter.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:2015eae5-3130-4a79-82d4-a3070082168e | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/B-miter-spikes/actual/B-miter.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/B-miter-spikes/actual/B-miter.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/C-run-fragmentation/actual-before-plugin/C-attribute-sweep.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:c1fef709-1d13-4476-90d5-74b43ba3e4f2 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/C-run-fragmentation/actual-before-plugin/C-attribute-sweep.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/C-run-fragmentation/actual-before-plugin/C-attribute-sweep.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/C-run-fragmentation/actual/C-attribute-sweep.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:b94d90e0-bc47-435a-8c07-d9c22c7d095d | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/C-run-fragmentation/actual/C-attribute-sweep.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/C-run-fragmentation/actual/C-attribute-sweep.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/C-run-fragmentation/expected/C-attribute-sweep-expected.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:c1fef709-1d13-4476-90d5-74b43ba3e4f2 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/C-run-fragmentation/expected/C-attribute-sweep-expected.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/C-run-fragmentation/expected/C-attribute-sweep-expected.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/D-create-outlines/actual/D-contours.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:d3a650a2-3daf-4cbd-9b35-478c231818fc | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/D-create-outlines/actual/D-contours.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/D-create-outlines/actual/D-contours.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/D-create-outlines/actual/D-faithful.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:bb2dbaf0-91e2-40fa-a1cd-98783c658844 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/D-create-outlines/actual/D-faithful.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/D-create-outlines/actual/D-faithful.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/D-create-outlines/actual/D-hook.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:916fbbe2-1bf4-4317-b119-30db6a0feb59 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/D-create-outlines/actual/D-hook.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/D-create-outlines/actual/D-hook.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/D-create-outlines/actual/D-outlines.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:f1e19af7-f279-478a-9aaa-8c5256473dbf | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/D-create-outlines/actual/D-outlines.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/D-create-outlines/actual/D-outlines.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/N-transparency/actual-noplugin/N-transparency.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:0aedc615-1e4c-489b-9b86-b4e2a1fa1547 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/N-transparency/actual-noplugin/N-transparency.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/N-transparency/actual-noplugin/N-transparency.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/N-transparency/actual-plugin-replay/N-transparency.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:99a63756-91ed-45c4-9fe7-e28b971ac849 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/N-transparency/actual-plugin-replay/N-transparency.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/N-transparency/actual-plugin-replay/N-transparency.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/N-transparency/actual/N-transparency.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:dff570df-b479-4b78-96bc-235841725f9f | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/N-transparency/actual/N-transparency.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/N-transparency/actual/N-transparency.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/S-split/actual-noplugin/S-split.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:c3befa2f-4283-4a61-a50b-fe9dbe0e5521 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/S-split/actual-noplugin/S-split.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/S-split/actual-noplugin/S-split.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/S-split/actual/S-split.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:30b6fa8a-08be-4339-b6ee-0368f1e4d45c | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/S-split/actual/S-split.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/S-split/actual/S-split.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/T-livesync/actual/T-livesync.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:f9d90719-63ea-4126-b99e-398d2886efa8 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/T-livesync/actual/T-livesync.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/T-livesync/actual/T-livesync.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/corpus/actual/fixture-exports/hqprint.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:69666a43-6df6-44db-8566-2ea2f9f1396c | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/corpus/actual/fixture-exports/hqprint.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/corpus/actual/fixture-exports/hqprint.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/corpus/actual/fixture-exports/pdfx4.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:fb6e0a32-8a9b-496a-9acc-b4c000b17fd5 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/corpus/actual/fixture-exports/pdfx4.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/corpus/actual/fixture-exports/pdfx4.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/corpus/actual/fixture-exports/pdfx4.pdf :: fixture-working.indd
+file:tests/indesign-stroke/corpus/actual/fixture-plugin.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:bc5ca55e-616d-4e10-bcf7-4388ea58f149 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/corpus/actual/fixture-plugin.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/corpus/actual/fixture-plugin.pdf :: Adobe PDF Library 18.0
+file:tests/indesign-stroke/corpus/actual/idml-roundtrip/idml-hqprint.pdf :: <xmp:CreatorTool>Adobe InDesign 21.5 (Windows) | </xmp:CreatorTool>  | <xmpMM:InstanceID>uuid:56555018-0714-4384-8f6b-759392d50a44 | </xmpMM:InstanceID>  | <xmp
+file:tests/indesign-stroke/corpus/actual/idml-roundtrip/idml-hqprint.pdf :: Adobe InDesign 21.5 \(Windows\
+file:tests/indesign-stroke/corpus/actual/idml-roundtrip/idml-hqprint.pdf :: Adobe PDF Library 18.0
+file:tools/jsx/ai-dump-paths.jsx :: C:/tmp/p.json\
