@@ -4,7 +4,7 @@ The InDesign plugin of version 1.2.2, built from `a5954a3`, tried in both progra
 
 ## Verdict
 
-**Route X 1.2.2 (`25c076c3` on 21.6.1, `0882c0d0` on 22.0.1): CERTIFIED** on both hosts. No measured value of the certification differs from 1.2.1, and the change does in every output what it is meant to do, in both programs alike. How it looks on screen in the rare layouts it concerns has not been seen ([limits](#limits)).
+**Route X 1.2.2 (`25c076c3` on 21.6.1, `0882c0d0` on 22.0.1): CERTIFIED** on both hosts. No measured value of the certification differs from 1.2.1, and the change does in every output what it is meant to do, in both programs alike. On screen, overlapping frames with a border of their own differ from the exports, as rectangles already did in 1.2.1 ([the screen](#the-screen)).
 
 ## Certification
 
@@ -27,6 +27,8 @@ No line differs, so there is none to explain. The comparison also went beyond th
 - Every value in the two records ([*C44.json*](../tests/audit/results/routex/C44.json), [*C45.json*](../tests/audit/results/routex/C45.json)) equals that of the 1.2.1 session on the same host, except what differs in every export: hashes, byte counts, times, and the random tags of embedded fonts.
 - The 102 PDFs of each session render at 300 dpi as those of the 1.2.1 session. The only exceptions are reference pages of the transparency fixture that have no stroke at all (four in C44, two in C45), where up to 24 pixels differ by one level of 255.
 - The PNGs of the five saved suites are byte-identical to those of 1.2.1.
+
+The *About StrokeMaster* window, opened by its menu command in each program, reads 1.2.2.
 
 ## The change since 1.2.1
 
@@ -51,6 +53,22 @@ Where a later frame's stroke reaches over a letter of an earlier frame of the sa
 - **A separate shape between two frames is not affected.** Its whole box counted before as well, whatever its form. A1 shows it: the rectangle's border touches no letter, and still all four keep InDesign's order. The code that sees to it is the same as in 1.2.1.
 - **Rectangles behave as in 1.2.1.** The certification's cells with rectangles between the frames or bordered frames (XB3, XB5, XE6, and XE8) are pixel-identical to the exports of 1.2.1, PNG and PDF.
 - **The cost:** a letter within a slanted frame's box keeps InDesign's order even where the border does not cross it, as it already did in an ellipse.
+
+## The screen
+
+The same document was opened in a window of each program, with StrokeMaster off and at its defaults, and 11 of the 15 cells were pictured one by one with *PrintWindow* (High Quality Display, GPU performance off, 326% and 333%). Marks around each cell show that the picture holds the page and which cell it is; another stroke color changed the picture, and the first color brought back the same pixels. Each picture was measured letter by letter against the PDF of the same state at the same scale. Both programs give the same result.
+
+| Cells | On screen | In the exports |
+| --- | --- | --- |
+| A0, C0, C5 | whole | whole |
+| A1, A2 | as with the plugin off | as with the plugin off |
+| **B0**, the later frame a rectangle with its border through the *w* | **the *w* as with the plugin off**, the *a* whole | both whole |
+| **B1**, the later frame a diamond with a border | **the *a* as with the plugin off**; no stroke reaches the *w* | whole |
+| **C1 to C4**, the border on the earlier frame | **whole**, with pieces of the border across them | as with the plugin off |
+
+- **The cause:** for a window, the plugin reads the order of the layout's items instead of following the paint (`ScreenOrder` in *plugin/source/IseCrossFrame.cpp*). It notes a frame's border when it reaches the frame, before the frame's text, but InDesign paints the border after that text. The earlier frame's border is therefore never found above its letters, and the later frame's border is, although it is painted last.
+- **Old for rectangles, new for slanted and open frames:** the screen code is the same as in 1.2.1, and the change leaves rectangles (B0, C1) as they were. 1.2.1 took the frames of B1 and of C2 to C4 for rectangles whose border touches no letter, so by its source its screen and its exports agreed there, with whole letters.
+- **The smallest correction** is in `ScreenOrder::ExecuteCallback`: note each border only once the walk has left its frame, and leave out the borders of the frames that hold the text being drawn. Exports do not use this code. The correction is not in 1.2.2.
 
 ## The review's host test
 
@@ -77,6 +95,7 @@ After one test in InDesign 2026, the program did not end when it was told to qui
 
 ## Limits
 
-- **The screen was not looked at.** The slanted frames were opened in a window and redrawn at several zooms without an error, but no picture was taken. For a window, the plugin reads the order of the layout's items instead of following the paint, and there a frame's own border is noted before the frame's text (`ScreenOrder` in *plugin/source/IseCrossFrame.cpp*). By that reading, not by sight, the screen differs from the exports where a frame's own border crosses a letter: the earlier frame's border is not noticed, so the letters of C1 to C4 are whole on screen, as in 1.2.1; and the later frame's border counts, so B0's *w* and, new in 1.2.2, both letters of B1 keep InDesign's order on screen.
+- **Screen and exports differ** for overlapping frames with a border ([above](#the-screen)). [What to know](WHAT_TO_KNOW.md) says so.
+- Not pictured on screen: A3 to A6, and any cell with GPU performance on.
 - No 21.6.1 native or route W control was run, as for C43.
 - A frame pasted into a bordered shape was not tried. The shape's border follows the same rule as the frame's own.

@@ -27,7 +27,9 @@ Take the archive that names the program and year in use; with both years install
 
 Documents corrected with 1.2.0 are repaired the next time the art is edited with *Correct automatically* on, or with *Correct Selection*.
 
-**Fixed in the InDesign plugin:** a stroked diamond or other slanted four-sided shape between two overlapping frames of one text is no longer taken for a rectangle, which could leave out the later frame's stroke over a letter that the shape crosses.
+**Fixed in the InDesign plugin:** a text frame that is itself a diamond or another slanted or open four-sided shape, with a border, is no longer taken for a rectangle. Exports could leave out the stroke of a later overlapping frame over a letter that the border crosses.
+
+**Known limit of the InDesign plugin:** where frames of one text overlap and one of them has a border, the screen can differ from the export. A letter that the border touches can be whole on screen and covered by the later frame's stroke in the export, or the reverse, so judge such a layout in the export. Rectangular frames already did this in earlier versions; the slanted and open frames of the fix above now do it too.
 
 **Tested**
 
