@@ -40,7 +40,7 @@ inline const std::vector<Row>& Rows() {
         {"enabled", L"StrokeMaster switch",
          L"When on, Correct Selection writes the corrections the switches below allow, and edits are followed as the switches "
          L"at the bottom say. When off, the button is disabled and nothing is followed.", &S::enabled, nullptr},
-        // The sections by what each switch corrects, in both panels (the owner, 2026-10-31: Trim
+        // The sections by what each switch corrects, in both panels (chosen on 2026-10-31: Trim
         // glyph tips and No miter spikes were in different sections, and both apply to letters).
         {nullptr, L"Stacking", nullptr, nullptr, nullptr},
         {"text_behind", L"Strokes behind other letters' fills",
@@ -63,7 +63,7 @@ inline const std::vector<Row>& Rows() {
         {"text_miter", L"No miter spikes in live text",
          L"When on, each letter of live text gets the miter limit that removes the miters at its inner corners that would "
          L"poke out through its thin parts, and keeps the others. When off, Illustrator's miters.", &S::textMiter, &S::enabled},
-        // A switch of its own (the owner, 2026-10-31), as InDesign's.
+        // A switch of its own (chosen on 2026-10-31), as InDesign's.
         {"shape_miter", L"No miter spikes in shapes and outlines",
          L"When on, shapes and outlined text get the miter limit that removes the miters at their inner corners that would "
          L"poke out through their thin parts, and keeps the others. When off, Illustrator's miters.", &S::shapeMiter, &S::enabled},
@@ -94,14 +94,14 @@ inline const std::vector<Row>& Rows() {
          L"a letter's counters, and the gaps that touching letters' strokes close off. When off, they show what lies beneath.",
          &S::closeHoles, &S::enabled},
         {nullptr, L"Edits", nullptr, nullptr, nullptr},
-        // Automatic since region-prep-31, as InDesign corrects whatever it draws (the owner,
+        // Automatic since region-prep-31, as InDesign corrects whatever it draws (chosen on
         // 2026-10-30); the settings key keeps its name.
         {"follow_edits", L"Correct automatically",
          L"When on, new and edited text and shapes are corrected as the switches above allow, threaded text across its frames, "
          L"in the undo step of the edit, and a switch changed applies at once to what the active document has corrected, as "
          L"an undo step of its own. When off, only Correct Selection corrects.",
          &S::followEdits, &S::enabled},
-        // An opt-in (the owner, 2026-10-31): correcting on opening changes the document.
+        // An opt-in (chosen on 2026-10-31): correcting on opening changes the document.
         {"open_documents", L"Also documents as they open",
          L"When on, a document follows the switches as it opens, as InDesign shows every document corrected: what is not "
          L"yet corrected is corrected, and what is follows the switches' current state; Illustrator then counts the "
@@ -185,8 +185,8 @@ inline void RefreshTheme() {
     p.dim = hostlook::Mix(text, back, 45);
     p.accent = ThemeColor(kAIUIComponentColorFocusRing, RGB(20, 115, 230));
     p.edge = hostlook::Mix(text, back, 55);
-    // Illustrator's border color, unless it is too close to the background to be seen: on the
-    // owner's dark panel the rules did not show at all (retest P-panel, 2026-10-31).
+    // Illustrator's border color, unless it is too close to the background to be seen: on a
+    // dark panel the rules did not show at all (retest P-panel, 2026-10-31).
     const COLORREF border = ThemeColor(kAIUIComponentColorBorder, back);
     auto luma = [](COLORREF c) { return (GetRValue(c) * 299 + GetGValue(c) * 587 + GetBValue(c) * 114) / 1000; };
     p.rule = std::abs(luma(border) - luma(back)) >= 24 ? border : hostlook::Mix(text, back, 30);
@@ -227,8 +227,8 @@ inline void Layout(int width, int height);   // below, with the rows
 inline void Save() {
     const bool saved = ai_settings::Save(region_probe::Switches());
     Panel& p = The();
-    // The note says only that: what the corrections keep is in About and the notice (the
-    // owner's retest Z6, 2026-11-01: retire "Saved in the document."). Its row shows only then.
+    // The note says only that: what the corrections keep is in About and the notice
+    // (retest Z6, 2026-11-01: retire "Saved in the document."). Its row shows only then.
     if (p.note) SetWindowTextW(p.note, saved ? L"" : L"Switches not saved: this session only.");
     if (p.noteShown == saved) {
         p.noteShown = !saved;
@@ -293,7 +293,7 @@ inline void DrawCheck(const DRAWITEMSTRUCT* di) {
     const int dpi = GetDeviceCaps(dc, LOGPIXELSX);
     const int box = MulDiv(13, dpi, 96), r = MulDiv(3, dpi, 96);
     // The box sits kRingRoom in from the control's left edge (Layout widens the control by as
-    // much), so its focus ring is not cut off (the owner's retest P7, 2026-10-31).
+    // much), so its focus ring is not cut off (retest P7, 2026-10-31).
     const int inset = MulDiv(kRingRoom, dpi, 96);
     RECT b = {rc.left + inset, rc.top + (rc.bottom - rc.top - box) / 2, rc.left + inset + box, 0};
     b.bottom = b.top + box;
@@ -324,7 +324,7 @@ inline void DrawCheck(const DRAWITEMSTRUCT* di) {
     DrawTextW(dc, text, -1, &t, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     if (of) SelectObject(dc, of);
     // The focus mark, once the keyboard has moved the focus. Windows hides it until then
-    // (ODS_NOFOCUSRECT), and in a panel that is no dialog nothing told it otherwise (the owner's
+    // (ODS_NOFOCUSRECT), and in a panel that is no dialog nothing told it otherwise (hand
     // retest R7, 2026-10-30): a ring in Illustrator's focus color around the box, and the dotted
     // rectangle around the label.
     if ((di->itemState & ODS_FOCUS) && (p.cues || !(di->itemState & ODS_NOFOCUSRECT))) {
@@ -444,7 +444,7 @@ inline LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         RefreshTheme();
         HDC dc = reinterpret_cast<HDC>(wp);
         // A separator: a text-less static painted in the rule color. Drawn on the panel's own
-        // background, the rules never showed on the owner's screen (retest P-panel, 2026-10-31).
+        // background, the rules never showed on one screen (retest P-panel, 2026-10-31).
         if (std::find(p.ruleWindows.begin(), p.ruleWindows.end(), reinterpret_cast<HWND>(lp)) != p.ruleWindows.end()) {
             SetBkColor(dc, p.rule);
             return reinterpret_cast<LRESULT>(p.ruleBrush);
@@ -642,8 +642,8 @@ inline void Build() {
                    L"switch is off, as one undo step: for art made before, and to correct threaded text across its frames "
                    L"(select every frame first).");
     tip(p.restore, L"Turns every switch back on, except Across other text objects, Strokes added through the Appearance panel, "
-                   L"Dashed outside strokes, Close holes inside the outline, and Also documents as they open, which go back off.");
-    // The owner's wording (2026-10-30): what Correct Selection applies to is its own name.
+                   L"Flat tips, Dashed outside strokes, Close holes inside the outline, and Also documents as they open, which go back off.");
+    // The wording chosen on 2026-10-30: what Correct Selection applies to is its own name.
     // The note, empty unless the switches could not be saved (Save); SS_NOTIFY, or a static gets
     // no mouse message and shows no tooltip.
     p.note = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_ENDELLIPSIS | SS_NOTIFY,
@@ -736,7 +736,7 @@ inline bool Startup(SPBasicSuite* basic, SPPluginRef self, bool* correctPending,
     p.flyouts->AppendItem(p.flyout, kFlyUnalign, ai::UnicodeString("Restore Alignment"));
     p.flyouts->AppendSeparator(p.flyout, kFlySeparator2);
     p.flyouts->AppendItem(p.flyout, kFlyAbout, ai::UnicodeString("About StrokeMaster..."));
-    // Resizable, as InDesign's (the owner, 2026-10-30): never shorter than its content, nor
+    // Resizable, as InDesign's (chosen on 2026-10-30): never shorter than its content, nor
     // narrower than its longest row's words need.
     const AISize size = {270, static_cast<AIReal>(ContentHeight())};
     if (p.panels->Create(self, ai::UnicodeString("StrokeMaster"), ai::UnicodeString("StrokeMaster"), 1, size, true, p.flyout,
@@ -757,7 +757,7 @@ inline bool Startup(SPBasicSuite* basic, SPPluginRef self, bool* correctPending,
     p.defaultProc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(WindowProc)));
     Build();
     // Never narrower than its words now that they are measured: a minimum of 230 let the buttons
-    // and the longest row be cut off (the owner's retest P-panel, 2026-10-31).
+    // and the longest row be cut off (retest P-panel, 2026-10-31).
     {
         const AISize narrowest = {static_cast<AIReal>(p.least), size.height};
         const AISize usual = {static_cast<AIReal>((std::max)(p.least, 270)), size.height};
