@@ -14,7 +14,7 @@ on any failed line. Tolerances: damage may rise by at most max(1 pt2, 5 %) (2 pt
 the halo, which edge anti-aliasing moves), extracted text must match exactly, gates must match.
 Text is counted twice: as MuPDF extracts it ("text"), which merges a glyph drawn twice in one
 place as Acrobat does, and as every glyph drawn as text ("glyphs"), fill and stroke passes apart,
-which is what PDF-XChange extracts (the owner's hand test 11, 2026-10-30, saw letters doubled
+which is what PDF-XChange extracts (hand test 11, 2026-10-30, saw letters doubled
 there that the merged count could not show).
 """
 import argparse
@@ -109,7 +109,7 @@ def run(args):
             continue
         if args.budget and time.time() - start > args.budget:
             print("budget spent; run again to continue")
-            return 0
+            return 1 if failed else 0
         folder = out / job["id"]
         folder.mkdir(parents=True, exist_ok=True)
         cmd = [sys.executable, str(HIDDEN), "--cwd", str(ROOT), "--timeout", "580", "--",
@@ -119,7 +119,7 @@ def run(args):
             cmd += ["-ExpectedBuild", args.build]
         # Never the user's panel switches: each job gets a settings file of its own (defaults until
         # a job writes one), which Illustrator inherits (IllustratorSettings.h). A run on 2026-10-30
-        # read the owner's file with the master switch off and failed six lines.
+        # read the panel's own file with the master switch off and failed six lines.
         env = dict(os.environ, STROKEMASTER_SETTINGS=str(folder / f"{job['id']}-settings.txt"))
         t = time.time()
         # A job that times out or fails is reported and the run goes on; measure finds its receipt
@@ -302,7 +302,7 @@ def measure_auto(folder, job):
 
 
 def measure_p32(folder, job):
-    """The owner's prep-31 retests as host tests (region-prep-32): an Appearance stroke on text,
+    """The hand retests of prep-31 as host tests (region-prep-32): an Appearance stroke on text,
     threaded text grouped automatically, a dashed Outside square set Inside, a limit set by hand."""
     import re
     p = {n: json.loads((folder / f"{job['id']}-phase{n}.json").read_text(encoding="utf-8-sig")) for n in (1, 3, 4)}
