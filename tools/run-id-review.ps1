@@ -19,7 +19,8 @@ $out = (Resolve-Path -LiteralPath $OutDir).ProviderPath
 $settings = Join-Path $out 'settings.txt'
 Set-Content -LiteralPath $settings -Value '' -Encoding ascii
 $env:STROKEMASTER_SETTINGS = $settings
-& $guard Save -App InDesign -QuietLaunch
+# InDesign 2026 is version 21 and keeps its preferences under 21.0; 2027 is 22.
+& $guard Save -App InDesign -QuietLaunch -Version ('{0}.0' -f (Get-Item -LiteralPath $Exe).VersionInfo.FileMajorPart)
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
 public static class QuietLaunchReview {
