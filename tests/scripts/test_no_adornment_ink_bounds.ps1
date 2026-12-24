@@ -24,5 +24,5 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $repo 'plugin\source') -
         }
     }
 }
-Write-Output ('{0} definition(s) checked, {1} failed' -f $found, $failed)
+Write-Output ('{0} {1} checked, {2} failed' -f $found, $(if ($found -eq 1) { 'definition' } else { 'definitions' }), $failed)
 if ($failed -or -not $found) { exit 1 }

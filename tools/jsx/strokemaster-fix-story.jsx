@@ -19,6 +19,7 @@
     function refuse(code, message) {
         return finish('{"ok":false,"appearance":{"gate":"' + code + '","styled":0}}', 'StrokeMaster: ' + message);
     }
+    function count(n, one, many) { return n + ' ' + (Number(n) === 1 ? one : many); }
     function id(item) {
         var value = item.uuid;
         if (typeof value !== 'string' || !value.length) throw Error('stable item identity unavailable');
@@ -157,10 +158,10 @@
                 '). Recolors are followed while StrokeMaster runs.');
         var summary = '{"ok":true,"appearance":{"gate":"story.runs","styled":' + done.length + ',"frames":' + selected.length +
                       ',"alone":' + alone.length + ',"skipped":' + skipped + ',"visible":' + visible + ',"moved":' + hidden.length + '},"runs":[' + done.join(',') + ']}';
-        return finish(summary, 'StrokeMaster: ' + done.length + ' run(s) of adjacent frames corrected' +
-            (visible ? '; the ' + visible + ' visible item(s) between them keep their place' : '') +
-            (hidden.length ? '; ' + hidden.length + ' invisible item(s) moved below the story' : '') +
-            (alone.length ? '; ' + (alone.length - skipped) + ' frame(s) alone between artwork corrected within themselves' : '') +
+        return finish(summary, 'StrokeMaster: ' + count(done.length, 'run', 'runs') + ' of adjacent frames corrected' +
+            (visible ? '; ' + (visible === 1 ? 'the visible item between them keeps its place' : 'the ' + visible + ' visible items between them keep their place') : '') +
+            (hidden.length ? '; ' + count(hidden.length, 'invisible item', 'invisible items') + ' moved below the story' : '') +
+            (alone.length ? '; ' + count(alone.length - skipped, 'frame alone between artwork corrected within itself', 'frames alone between artwork corrected within themselves') : '') +
             (skipped ? '; ' + skipped + ' refused' : '') + '.');
     } catch (e) {
         var ok = restore();

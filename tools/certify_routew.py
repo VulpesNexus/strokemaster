@@ -789,7 +789,7 @@ def summarize(output):
                      'max_ink_bbox_delta_px': max((f['ink_bbox_max_delta_px'] or 0) for f in fr)})
     judged = [
         {'id': 'SCREEN.owner', 'measured': False, 'verdict': 'MANUAL_PASS',
-         'evidence': 'owner looked at VC00 at 400% on screen and interrupted redraws; tests/audit/results/indesign-routew-screen.json'},
+         'evidence': 'VC00 was looked at by eye at 400% on screen and redraws were interrupted; tests/audit/results/indesign-routew-screen.json'},
         {'id': 'EDGE.fidelity', 'measured': True, 'verdict': 'CERTIFIED_WITH_VARIANCE',
          'evidence': 'ring.json: stroke points equal the embedded font outline points; differences stay within two device pixels of an edge at every resolution'},
         {'id': 'CROSS_FRAME', 'measured': True, 'verdict': 'UNSUPPORTED', 'evidence': 'E00, E02, E11 damaged with and without route W in every output'},
@@ -800,7 +800,7 @@ def summarize(output):
     record = {'schema': 1, 'certified': '2026-09-25', 'host': 'InDesign 21.5.1.73', 'illustrator': '30.7.0',
               'plugin': {'route_w_sha256': 'f31dd2c9c7a4f7bd94ea9c9c1c48b19ba33fec76f2c3332730d1d82d7c4f4215',
                          'control_refusal_sha256': '15b802ebfb38f567eb3aa586e995c0a1afff47efd078f3e2a0443596b54df4c4'},
-              'sessions': {'A1': 'route W, the owner-launched InDesign process', 'B': 'refusal build (no correction), fresh process',
+              'sessions': {'A1': 'route W, an InDesign started by hand', 'B': 'refusal build (no correction), fresh process',
                            'A2': 'route W reinstalled, fresh process'},
               'corpus_sha256': A1['corpus_sha256'], 'excluded_frames': EXCLUDED,
               'verdict_rules': {
@@ -918,7 +918,7 @@ def main(argv=None):
         changed = prefs_diff(args.before, args.after)
         for c in changed:
             print('CHANGED', *c)
-        print('preferences unchanged' if not changed else '%d preference(s) changed' % len(changed))
+        print('preferences unchanged' if not changed else '%d %s changed' % (len(changed), 'preference' if len(changed) == 1 else 'preferences'))
         return 1 if changed else 0
     if args.cmd == 'compare':
         compare_sessions(args.routew, args.native, args.extra, args.output, args.gs, args.work)

@@ -35,16 +35,19 @@
         var m = new RegExp('"' + name + '":("?)([^,"}]*)').exec(b[0]);
         return m ? m[2] : '?';
     }
+    function count(n, one, many) { return n + ' ' + (Number(n) === 1 ? one : many); }
     var lines = ['StrokeMaster:',
-        field(route, 'appearance', 'styled') + ' text frame(s) given an object-level stroke-behind, ' +
+        count(field(route, 'appearance', 'styled'), 'text frame', 'text frames') + ' given an object-level stroke-behind, ' +
             field(route, 'appearance', 'fillFirst') + ' a per-character one;',
-        field(fix, 'nativeFix', 'charLimits') + ' character and ' + field(fix, 'nativeFix', 'pathLimits') + ' path miter limit(s) set;',
-        field(fix, 'nativeFix', 'reordered') + ' Outside fill(s) moved above the stroke, ' +
-            field(fix, 'nativeFix', 'pathfinder') + ' Inside path(s) united by Pathfinder Add;',
-        field(fix, 'nativeFix', 'dashes') + ' dashed stroke(s) aligned to corners.'];
+        count(field(fix, 'nativeFix', 'charLimits'), 'character miter limit', 'character miter limits') + ' and ' +
+            count(field(fix, 'nativeFix', 'pathLimits'), 'path miter limit', 'path miter limits') + ' set;',
+        count(field(fix, 'nativeFix', 'reordered'), 'Outside fill', 'Outside fills') + ' moved above the stroke, ' +
+            count(field(fix, 'nativeFix', 'pathfinder'), 'Inside path', 'Inside paths') + ' united by Pathfinder Add;',
+        count(field(fix, 'nativeFix', 'dashes'), 'dashed stroke', 'dashed strokes') + ' aligned to corners.'];
     var refused = Number(field(fix, 'nativeFix', 'dashRefused'));
     if (refused > 0) {
-        lines.push(refused + ' dashed Inside or Outside stroke(s) left as they are: Illustrator aligns dashes on Center strokes only.');
+        lines.push(count(refused, 'dashed Inside or Outside stroke left as it is', 'dashed Inside or Outside strokes left as they are') +
+            ': Illustrator aligns dashes on Center strokes only.');
     }
     return tell(lines.join('\n'));
 })();

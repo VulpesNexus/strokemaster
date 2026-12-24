@@ -27,8 +27,10 @@
         var m = new RegExp('"' + name + '":("?)([^,"}]*)').exec(b[0]);
         return m ? m[2] : '?';
     }
+    function count(n, one, many) { return n + ' ' + (Number(n) === 1 ? one : many); }
     var refused = Number(field(align, 'align', 'refused'));
-    return tell('StrokeMaster: ' + field(align, 'align', 'doubled') + ' dashed Outside stroke(s) rewritten as Center beneath the fill, ' +
-                'dashes aligned to corners; ' + field(fix, 'nativeFix', 'pathLimits') + ' miter limit(s) set.' +
-                (refused > 0 ? '\n' + refused + ' left as they were (' + field(align, 'align', 'reasons') + ').' : ''));
+    return tell('StrokeMaster: ' + count(field(align, 'align', 'doubled'), 'dashed Outside stroke', 'dashed Outside strokes') +
+                ' rewritten as Center beneath the fill, ' +
+                'dashes aligned to corners; ' + count(field(fix, 'nativeFix', 'pathLimits'), 'miter limit', 'miter limits') + ' set.' +
+                (refused > 0 ? '\n' + count(refused, 'left as it was (', 'left as they were (') + field(align, 'align', 'reasons') + ').' : ''));
 })();

@@ -49,14 +49,16 @@
         var m = new RegExp('"' + name + '":("?)([^,"}]*)').exec(b[0]);
         return m ? m[2] : '?';
     }
+    function count(n, one, many) { return n + ' ' + (Number(n) === 1 ? one : many); }
     var refused = Number(field(align, 'align', 'refused'));
     var msg = mode === 'restore'
-        ? 'StrokeMaster: ' + field(align, 'align', 'restored') + ' item(s) put back as they were.'
+        ? 'StrokeMaster: ' + count(field(align, 'align', 'restored'), 'item put back as it was.', 'items put back as they were.')
         : 'StrokeMaster: ' + field(align, 'align', 'native') + ' with Illustrator\'s own alignment, ' +
-          field(align, 'align', 'profiled') + ' open path(s) one-sided, ' + field(align, 'align', 'doubled') +
-          ' compound path(s) doubled beneath the fill, ' + field(align, 'align', 'typeOutside') + ' type object(s) stroked beneath the characters, ' +
+          count(field(align, 'align', 'profiled'), 'open path', 'open paths') + ' one-sided, ' +
+          count(field(align, 'align', 'doubled'), 'compound path', 'compound paths') + ' doubled beneath the fill, ' +
+          count(field(align, 'align', 'typeOutside'), 'type object', 'type objects') + ' stroked beneath the characters, ' +
           field(align, 'align', 'offset') + ' drawn Inside with two fills.';
-    if (refused > 0) { msg += '\n' + refused + ' left as they were (' + field(align, 'align', 'reasons') + ').'; }
+    if (refused > 0) { msg += '\n' + count(refused, 'left as it was (', 'left as they were (') + field(align, 'align', 'reasons') + ').'; }
     if (/inside-open-closing/.test(field(align, 'align', 'reasons'))) {
         msg += '\nAn open contour in a compound path would get Inside along its closing too. Object > Path > Join closes it, and Illustrator then aligns the compound path itself.';
     }

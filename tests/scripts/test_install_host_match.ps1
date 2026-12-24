@@ -45,5 +45,5 @@ try {
 } finally {
     if ([IO.Directory]::Exists($folder)) { [IO.Directory]::Delete($folder, $true) }
 }
-Write-Output ("{0} case(s) run, {1} failed" -f $ran, $failed)
+Write-Output ("{0} {1} run, {2} failed" -f $ran, $(if ($ran -eq 1) { 'case' } else { 'cases' }), $failed)
 if ($failed -or -not $ran) { exit 1 }

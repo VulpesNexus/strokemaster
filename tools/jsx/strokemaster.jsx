@@ -132,7 +132,7 @@
                     if (results[i].done) { done++; }
                     else { lib.L('skipped ' + results[i].name + ': ' + results[i].reason); }
                 }
-                lib.L('Split ' + done + ' of ' + results.length + ' frame(s).');
+                lib.L('Split ' + done + ' of ' + results.length + (results.length === 1 ? ' frame.' : ' frames.'));
 
             } else if (command === 'outline') {
                 var sel = split.selectedFrames(), made = 0, skipped = 0;
@@ -145,7 +145,7 @@
                     }
                     if (faithful.convertFrame(doc, sel[k], function (s) { lib.L(s); })) { made++; }
                 }
-                lib.L('Converted ' + made + ' frame(s), skipped ' + skipped + '.');
+                lib.L('Converted ' + made + (made === 1 ? ' frame' : ' frames') + ', skipped ' + skipped + '.');
 
             } else if (command === 'resync') {
                 var r = sync.resyncAll(doc);

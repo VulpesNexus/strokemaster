@@ -232,7 +232,7 @@ $.global.ISE_SPLIT = (function () {
                 throw new Error('pair labels did not persist');
             }
 
-            log(lib, 'split ' + originalName + ': ' + recs.length + ' range(s), ordered=' + ordered);
+            log(lib, 'split ' + originalName + ': ' + recs.length + (recs.length === 1 ? ' range' : ' ranges') + ', ordered=' + ordered);
             return {
                 name: originalName, done: true, ranges: recs.length, ordered: ordered,
                 top: top.id, bottom: bottom.id, bounds: bounds
