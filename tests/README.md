@@ -14,11 +14,12 @@ After verifying those dependencies, these commands exercise geometry, evidence p
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests/audit -v
 node --test --test-isolation=none tests/scripts/*.test.cjs plugin/illustrator-probe/host-lifecycle.test.cjs
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests/ui -v
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests/scripts -v
 powershell -NoProfile -File tests\scripts\test_install_host_match.ps1
 powershell -NoProfile -File tests\scripts\test_no_adornment_ink_bounds.ps1
 ```
 
-*test_install_host_match.ps1* looks for InDesign 2026 and 2027 in their default folders and skips the one that is missing; with neither installed it checks nothing, prints `0 cases run`, and exits with code 1. *tests/scripts/test_package_indesign.mjs* runs nothing by itself: it exports `runPackagingTests`, which needs the October candidate's files.
+*test_install_host_match.ps1* looks for InDesign 2026 and 2027 in their default folders and skips the one that is missing; with neither installed it checks nothing, prints `0 cases run`, and exits with code 1.
 
 The geometry tests use an independently derived half-plane oracle and analytic region counterexamples. They explicitly fail unsupported local cusps or invalid numbers. Passing them does not establish a topology-safe font stroker. Embedded-font provenance tests require FontTools and pikepdf; missing dependencies must be reported as unexecuted coverage, not a font pass.
 

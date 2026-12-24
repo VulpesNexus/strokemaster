@@ -1,0 +1,22 @@
+StrokeMaster $version for Adobe Illustrator $year ($major.x), Windows x64
+Tested on Illustrator $tested. Other versions and macOS are not certified.
+
+Quit Illustrator before installing. Keep only ONE copy of StrokeMasterRegionProbe.aip.
+Choose one route:
+1. Copy the .aip into C:\Program Files\Adobe\Adobe Illustrator $year\Plug-ins
+   (administrator permission required).
+2. Copy the .aip into %LOCALAPPDATA%\Adobe Illustrator Plug-ins\$major
+   and select that SHARED folder under Edit > Preferences > Plug-ins & Scratch Disks
+   > Additional Plug-ins Folder. All additional plugins share this one preference;
+   do not replace it with a folder dedicated to StrokeMaster.
+Restart Illustrator. Duplicate copies can cause duplicate features or prevent the
+entire additional folder from loading. Back up an older binary before replacing it.
+
+StrokeMaster edits document appearances. Keep originals when evaluating corrections.
+Mixed per-character stroke groups can be refused; shared mixed-stroke cavities are
+not supported in Illustrator. Saved effects keep their last appearance without the
+plugin but no longer follow edits. Read the linked limitations before use.
+
+${note}To uninstall, quit Illustrator and remove only this .aip; preserve other plugins.
+This is an unsigned native plugin, not a Creative Cloud Marketplace package.
+The Microsoft Visual C++ x64 runtime is required.

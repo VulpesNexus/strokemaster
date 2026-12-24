@@ -30,7 +30,7 @@ for dependency in includes + libraries:
         raise RuntimeError(f"Missing installed dependency: {dependency}")
 frozen = root / "build/native-prep4-frozen.aip"
 digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-before = digest(frozen)
+before = digest(frozen) if frozen.is_file() else None   # local evidence, absent from a clone
 core_header = root.parents[1] / "tools/topology_region_core.h"
 header_before = digest(core_header)
 core_cpp = root.parents[1] / "tools/topology_region.cpp"
@@ -38,7 +38,7 @@ cpp_before = digest(core_cpp)
 if real_core and (header_before != "97f01eb213e30463bd6161ee2341e3725d284182fadff13c2f2092dc0d17ffa7" or
                   cpp_before != (candidate_sha or "f4460f15bb624b6fe0e4383380ca30871172339e8e9d234f5fbdfde9583038ce")):
     raise RuntimeError("Real core differs from reviewed freeze input; no build performed")
-if before != "45fab742d70bfb12497b3735a1e3c9d4b14dd8dc9195551f0221f1c4297b1c78":
+if before is not None and before != "45fab742d70bfb12497b3735a1e3c9d4b14dd8dc9195551f0221f1c4297b1c78":
     raise RuntimeError("Unexpected frozen artifact; no build performed")
 output.mkdir(parents=True, exist_ok=True)
 env = {k.upper(): v for k, v in os.environ.items()}
@@ -65,7 +65,7 @@ for label, command in [("compile", command), ("tests", [str(exe)])]:
     (output / f"{label}.log").write_bytes(result.stdout + result.stderr)
     print((result.stdout + result.stderr).decode("utf-8", errors="replace"))
     result.check_returncode()
-if digest(frozen) != before:
+if before is not None and digest(frozen) != before:
     raise RuntimeError("Frozen artifact unexpectedly changed")
 if digest(core_header) != header_before:
     raise RuntimeError("Core header changed during build; API result is not a stable snapshot")
@@ -74,7 +74,7 @@ if digest(core_cpp) != cpp_before:
 record = {"status": "CANDIDATE_REAL_CORE_ANALYTIC_PASS" if real_core else "MOCK_SCAFFOLD_ONLY", "realKernelAdmitted": False, "adobeSdkUsed": False,
           "realCoreLinked": real_core, "coreCppSha256": cpp_before,
           "runtimeLibrary": "MD", "coreHeaderSha256": header_before,
-          "nativeIntegration": False, "frozenAipUnchanged": True, "frozenAipSha256": before,
+          "nativeIntegration": False, "frozenAipUnchanged": None if before is None else True, "frozenAipSha256": before,
           "sourceSha256": {name: digest(root / name) for name in ("TopologyAdapter.h", "TopologyAdapterTests.cpp")},
           "testExecutableSha256": digest(exe)}
 (output / "result.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")

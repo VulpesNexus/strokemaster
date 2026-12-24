@@ -35,7 +35,7 @@ The prefix `0x5A200` is unassigned. Do not treat it as a release identity. An Ad
 
 Illustrator plugins load without elevation from the shared per-generation folder *%LOCALAPPDATA%\Adobe Illustrator Plug-ins\30*, shared with other plugins; the region probe has loaded from there in every run since 2026-09-15. InDesign has no such folder: its *Plug-Ins* folder is writable by administrators only, so installing or replacing the InDesign binary needs one elevated copy. [Route evidence](ILLUSTRATOR_NATIVE_LOAD_REPORT.md).
 
-Native builds require external Adobe SDKs and Visual Studio/MSVC dependencies. The InDesign project is under *plugin/*; the Illustrator diagnostic and its build notes are under *plugin/illustrator-probe/*. Read the [native load report](ILLUSTRATOR_NATIVE_LOAD_REPORT.md) before testing it. SDK files and generated binaries are not redistributed here.
+Native builds require external Adobe SDKs and Visual Studio/MSVC dependencies. The InDesign project is under *plugin/*; the Illustrator diagnostic and its build notes are under *plugin/illustrator-probe/*. Read the [native load report](ILLUSTRATOR_NATIVE_LOAD_REPORT.md) before testing it. SDK files and generated binaries are not redistributed here. *tools/package_release.py* makes the release archives from tested builds and refuses a binary that holds a path of the machine it was built on.
 
 ## Verify and investigate
 

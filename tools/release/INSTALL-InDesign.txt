@@ -1,0 +1,23 @@
+StrokeMaster $version for Adobe InDesign $year ($major.x), Windows x64
+Tested on InDesign $tested. Other versions and macOS are not certified.
+This archive loads in InDesign $year only; InDesign $other has an archive of its own.
+
+Quit InDesign. Back up any existing InDesignStrokeEngine and StrokeMasterUI folders.
+Copy BOTH folders from this archive's Plug-Ins folder into:
+C:\Program Files\Adobe\Adobe InDesign $year\Plug-Ins
+Administrator permission is required. Preserve each parenthesized Resources folder
+beside its .pln file inside its plugin folder. Do not copy .pln files alone.
+Keep only one copy of each plugin. Restart InDesign and open Window > StrokeMaster.
+
+The engine and panel belong together. The panel's switches apply to all documents.
+Corrections affect viewing and exports; the INDD/IDML document itself is unchanged.
+Share PDFs exported with the plugin when the recipient does not have it installed.
+After clicking a panel control, Tab/Shift+Tab navigate, Space activates, and Escape
+returns keyboard focus. Read the linked limitations before use.
+
+${note}To uninstall, quit InDesign and remove only the two plugin folders. To roll back,
+restore both backed-up folders. User settings are kept separately and are not removed.
+This build retains development prefix 0x5A200, which can conflict with another plugin
+using that identifier; Adobe prefix allocation has not been obtained.
+This is an unsigned native plugin, not a Creative Cloud Marketplace package.
+The Microsoft Visual C++ x64 runtime is required.

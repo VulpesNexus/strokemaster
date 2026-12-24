@@ -2,6 +2,10 @@
 
 Never installs, loads the plugin, or writes to the external SDK. Builds the real
 topology core from the reviewed freeze input and links it into the region plugin.
+
+    python build_region_native.py <Illustrator SDK> [<Boost 1.74 headers>]
+
+Without the second path, Boost is taken from an InDesign 2026 SDK beside the Illustrator SDK.
 """
 import hashlib
 import json
@@ -18,21 +22,32 @@ digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 frozen = {root / 'build/native-prep4-frozen.aip': '45fab742d70bfb12497b3735a1e3c9d4b14dd8dc9195551f0221f1c4297b1c78',
           root / 'build/native-prep5-frozen.aip': '201dd19cb25174c7fb9628fd1bf2769aa41e7d4dd4f2c6b77e5e9d7aea0fc9c7',
           root / 'build/region-prep2-frozen.aip': 'bd6bd27b905285898f72be0df408bc1f935b3e99e8b0d0855e79bb6938a334cb'}
+frozen = {p: h for p, h in frozen.items() if p.is_file()}   # local evidence, absent from a clone
 assert all(digest(p) == h for p, h in frozen.items()), 'Frozen prep artifact mismatch'
 core_header = root.parents[1] / 'tools/topology_region_core.h'
 core_cpp = root.parents[1] / 'tools/topology_region.cpp'
 header_sha = digest(core_header)
 cpp_sha = digest(core_cpp)
-assert header_sha == '97f01eb213e30463bd6161ee2341e3725d284182fadff13c2f2092dc0d17ffa7', 'Core header differs from reviewed freeze input'
-boost = sdk.parents[0] / 'Adobe InDesign 2026 SDK/external/dva/third_party/boost_libraries'
+# The reviewed hash is that of the committed bytes; Git may check the file out with Windows line endings.
+assert hashlib.sha256(core_header.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == \
+    '97f01eb213e30463bd6161ee2341e3725d284182fadff13c2f2092dc0d17ffa7', 'Core header differs from reviewed freeze input'
+boost = (Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else
+         sdk.parents[0] / 'Adobe InDesign 2026 SDK/external/dva/third_party/boost_libraries')
 if not (boost / 'boost/version.hpp').is_file():
     raise RuntimeError('External Boost headers unavailable')
-if not Path(os.environ['ProgramFiles'], 'Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/MSBuild.exe').is_file():
-    raise RuntimeError('Expected MSBuild installation unavailable')
+toolset = '14.42.34433'
+# The Visual Studio, of any edition, that has this toolset (as build.ps1 finds it).
+found = subprocess.run([os.path.join(os.environ['ProgramFiles(x86)'], 'Microsoft Visual Studio/Installer/vswhere.exe'), '-all', '-products', '*',
+                        '-requires', 'Microsoft.Component.MSBuild', '-property', 'installationPath'],
+                       capture_output=True, text=True, check=True, creationflags=subprocess.CREATE_NO_WINDOW).stdout.splitlines()
+msbuild = next((Path(p) / 'MSBuild/Current/Bin/MSBuild.exe' for p in found
+                if (Path(p) / 'VC/Tools/MSVC' / toolset / 'bin/Hostx64/x64/cl.exe').is_file()), None)
+if msbuild is None:
+    raise RuntimeError(f'MSVC {toolset} is unavailable')
 out.mkdir(parents=True, exist_ok=True)
 props = ('<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup>'
          f'<ProbeSdkRoot>{xml_escape(str(sdk))}</ProbeSdkRoot>'
-         '<VCToolsVersion>14.42.34433</VCToolsVersion>'
+         f'<VCToolsVersion>{toolset}</VCToolsVersion>'
          '<WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>'
          f'<RegionBoostRoot>{xml_escape(str(boost))}</RegionBoostRoot>'
          '</PropertyGroup></Project>')
@@ -48,7 +63,6 @@ def run(name, args, timeout=120):
     result.check_returncode()
 run('pipl', [sys.executable, '-B', str(sdk / 'tools/pipl/create_pipl.py'), '-input',
              json.dumps([{'name': 'StrokeMasterRegionProbe', 'entry_point': 'PluginMain'}])])
-msbuild = Path(os.environ['ProgramFiles']) / 'Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/MSBuild.exe'
 args = [str(msbuild), str(root / 'RegionProbe.vcxproj'), '/p:Configuration=Release', '/p:Platform=x64', '/m:1', '/v:minimal', '/nologo']
 run('compile', args)
 run('test-compile', args + ['/p:RegionProbeTests=true'])
@@ -66,7 +80,7 @@ assert all(digest(p) == h for p, h in frozen.items()), 'Frozen prep artifact cha
 assert digest(core_header) == header_sha and digest(core_cpp) == cpp_sha, 'Core changed during build'
 record = {'status': 'PROPOSED_NATIVE_ROUTE', 'plugin': 'StrokeMasterRegionProbe', 'build': 'region-prep-51',
           'sha256': digest(binary), 'bytes': binary.stat().st_size, 'geometryEnabled': True, 'coreLinked': True,
-          'hostTested': False, 'piplEmbedded': True, 'prep4AndPrep5Unchanged': True,
+          'hostTested': False, 'piplEmbedded': True, 'frozenArtifactsUnchanged': sorted(p.name for p in frozen),
           'coreHeaderSha256': header_sha, 'coreCppSha256': cpp_sha,
           'supportedEnvelope': 'marked analytic fixture only; all other input refused before staging',
           'sourceSha256': {n: digest(root / n) for n in ['RegionProbe.cpp', 'RegionProbeTests.cpp', 'RegionProbe.vcxproj',
