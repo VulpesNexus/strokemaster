@@ -62,6 +62,13 @@ struct Box {
     }
 };
 
+// Whether a straight segment is horizontal or vertical. Four such segments, closed, make a rectangle;
+// four of any direction may be a diamond or a trapezoid.
+inline bool AxisAligned(double ax, double ay, double bx, double by)
+{
+    return std::fabs(ax - bx) < 1e-6 || std::fabs(ay - by) < 1e-6;
+}
+
 struct FrameBounds {
     std::uint32_t frame = 0, story = 0;
     Box box;

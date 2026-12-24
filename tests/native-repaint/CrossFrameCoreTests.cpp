@@ -57,6 +57,10 @@ int main()
         Check(B(0, 0, 10, 10).Meets(B(10, 10, 20, 20)), "touching boxes meet");
         Check(!B(0, 0, 10, 10).Meets(B(10.5, 0, 20, 10)), "separate boxes do not meet");
         Check(B(0, 0, 10, 10).Grown(2).Meets(B(11, 11, 12, 12)), "growing reaches a neighbor");
+        // A frame's edges: a rectangle's are all level or upright, a diamond's are not.
+        Check(AxisAligned(0, 0, 40, 0) && AxisAligned(40, 0, 40, 30) && AxisAligned(40, 30, 0, 30) && AxisAligned(0, 30, 0, 0),
+              "a rectangle's four edges are horizontal or vertical");
+        Check(!AxisAligned(20, 0, 40, 15), "a diamond's edge is neither");
 
         // Screen cache dependencies respect story scope and exclude isolated frames.
         {
