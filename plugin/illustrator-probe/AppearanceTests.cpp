@@ -491,6 +491,12 @@ int main() {
         Check(limitOf(kAIStrokeAlignmentCenter) > 8, "a 20 pt Center stroke keeps the thin triangle's whole points");
         Check(Near(limitOf(kAIStrokeAlignmentOutside), 4), "a 20 pt Outside stroke, twice as far out, cuts them");
     }
+    // An Outside stroke reaches out by its whole width, and so do its tips.
+    {
+        Item* ring = SquareRing(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside));
+        Correct({ring});
+        Check(TipsReach(ring, 2, 8), "an outlined letter's Outside stroke gets tip fills at its whole weight");
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {

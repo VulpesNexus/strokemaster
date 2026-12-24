@@ -3539,7 +3539,8 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         gTipGate = widestOpaque ? "inside" : "blend";
         want = false;
     }
-    const AIReal reach = have ? static_cast<AIReal>(widest.width / 2 * scale) : 0;
+    // As far as the stroke reaches outside the shape: its whole width when aligned Outside.
+    const AIReal reach = have ? static_cast<AIReal>((widestAlign == kAIStrokeAlignmentOutside ? widest.width : widest.width / 2) * scale) : 0;
     // The user's limit: the text's, or a shape's own stroke's.
     const AIReal limit = static_cast<AIReal>(userLimit > 1 ? userLimit : (have && widest.miterLimit > 1 ? widest.miterLimit : 4));
     std::vector<std::pair<ai::int32, std::pair<AIReal, AIReal>>> wanted;
