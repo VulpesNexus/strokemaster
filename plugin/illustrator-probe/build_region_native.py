@@ -68,9 +68,10 @@ args = [str(msbuild), str(root / 'RegionProbe.vcxproj'), '/p:Configuration=Relea
 run('compile', args)
 run('test-compile', args + ['/p:RegionProbeTests=true'])
 run('tests', [str(out / 'RegionProbeTests.exe')])
-# The output backend and the stroke-behind and text-behind transforms carry their own mock suites.
+# The output backend, the stroke-behind and text-behind transforms, and what is written into an
+# object's appearance carry their own mock suites.
 for project, folder in (('RegionSdkOutputTests', 'region-sdk-output-tests'), ('StrokeBehindTests', 'stroke-behind-tests'),
-                        ('TextBehindTests', 'text-behind-tests')):
+                        ('TextBehindTests', 'text-behind-tests'), ('AppearanceTests', 'appearance-tests')):
     run(project + '-compile', [str(msbuild), str(root / (project + '.vcxproj')), '/p:Configuration=Release',
                                '/p:Platform=x64', '/m:1', '/v:minimal', '/nologo'])
     run(project, [str(root / 'build' / folder / (project + '.exe'))])
@@ -88,7 +89,7 @@ record = {'status': 'PROPOSED_NATIVE_ROUTE', 'plugin': 'StrokeMasterRegionProbe'
           'supportedEnvelope': 'marked analytic fixture only; all other input refused before staging',
           'sourceSha256': {n: digest(root / n) for n in ['RegionProbe.cpp', 'RegionProbeTests.cpp', 'RegionProbe.vcxproj',
                                                         'IllustratorContour.h', 'IllustratorSdkContour.h',
-                                                        'TextBehind.h', 'StrokeBehind.h', 'TextBehindTests.cpp', 'NativeMiter.h',
+                                                        'TextBehind.h', 'StrokeBehind.h', 'TextBehindTests.cpp', 'AppearanceTests.cpp', 'NativeMiter.h',
                                                         'NativeRegion.h']}}
 (out / 'artifact.json').write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
 print(json.dumps(record))

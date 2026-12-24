@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
+
+// What the plugin writes into an object's appearance: the glyph-tip fills, Close holes' fill, the
+// order of the fields, and the alignment commands. RegionProbe.cpp's own functions run against a
+// small imitation of Illustrator (paths, groups, styles, and dictionaries in memory). No
+// Illustrator, and nothing is drawn: how the result looks needs the host.
+#include "RegionProbe.cpp"
+#include <cstdlib>
+#include <iostream>
+#include <map>
+using namespace region_probe;
+
+namespace {
+int checks = 0;
+void Check(bool ok, const char* what) { ++checks; if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); } }
+
+// The imitation's objects. Handles are their addresses; nothing is freed, the program is short.
+struct Value { int kind = 0; double real = 0; int integer = 0; bool boolean = false; std::string text; };
+struct Dict { std::map<std::string, Value> v; };
+struct Effect { std::string name; Dict* params; };
+struct Field {
+    bool isFill = false;
+    AIFillStyle fill{};
+    AIStrokeStyle stroke{};
+    std::vector<Effect*> effects;
+    std::string paintEffect;            // "Adobe Stroke Offset" on an Outside or Inside stroke
+    Dict* paintParams = nullptr;
+    AIBoolean visible = true;
+    bool opaque = true;                 // the field's own opacity 100% and blending mode Normal
+};
+struct Style { std::vector<Field*> fields; int contents = -1; };
+struct Item {
+    short type = kUnknownArt;
+    bool layer = false;
+    Item* parent = nullptr;
+    std::vector<Item*> children;
+    Style* style = nullptr;
+    std::vector<AIPathSegment> segments;
+    bool closed = true;
+    Dict* dict = nullptr;
+};
+
+SPBasicSuite basic{};
+AILiveEffectSuite live{};
+AIArtSuite art{};
+AIPathSuite path{};
+AIPathStyleSuite paint{};
+AIArtStyleSuite styles{};
+AIArtStyleParserSuite parser{};
+AIDictionarySuite dict{};
+AITextFrameSuite text{};
+AIPaintStyleSuite paintStyle{};
+AIMatchingArtSuite matching{};
+AIMdMemorySuite memory{};
+ATE::TextRangeSuite ranges{};
+ATE::CharFeaturesSuite features{};
+ATE::TextFrameSuite frames{};
+
+template<class T, class U> T As(U u) { return reinterpret_cast<T>(u); }
+Item* I(AIArtHandle a) { return As<Item*>(a); }
+Field* F(AIParserPaintField f) { return As<Field*>(f); }
+Style* S(AIStyleParser p) { return As<Style*>(p); }
+AIArtHandle Handle(Item* i) { return As<AIArtHandle>(i); }
+
+std::map<std::string, std::string*>& Names() { static std::map<std::string, std::string*> names; return names; }
+std::string* Name(const char* n) { auto& p = Names()[n]; if (!p) p = new std::string(n); return p; }
+const std::string& KeyText(AIDictKey k) { return *As<const std::string*>(k); }
+Value& Entry(AIDictionaryRef d, AIDictKey k) { return As<Dict*>(d)->v[KeyText(k)]; }
+const Value* Find(ConstAIDictionaryRef d, AIDictKey k, int kind) {
+    auto* x = As<Dict*>(const_cast<void*>(static_cast<const void*>(d)));
+    if (!x) return nullptr;
+    const auto it = x->v.find(KeyText(k));
+    return it == x->v.end() || it->second.kind != kind ? nullptr : &it->second;
+}
+// A style and its parser are copies of one another, as Illustrator's are.
+Style* Copy(const Style* s) { auto* o = new Style(*s); for (Field*& f : o->fields) f = new Field(*f); return o; }
+
+Dict* OffsetParams(bool inside) { auto* d = new Dict; Value v; v.kind = 3; v.boolean = inside; d->v["StrokeOffsetInside"] = v; return d; }
+Field* FirstStroke(Item* i) { for (Field* f : i->style->fields) if (!f->isFill) return f; return nullptr; }
+
+void SetUp() {
+    basic.AcquireSuite = [](const char* n, ai::int32, const void** o) -> SPErr {
+        const std::pair<const char*, const void*> suites[] = {
+            {kAILiveEffectSuite, &live}, {kAIDictionarySuite, &dict}, {kAIArtStyleParserSuite, &parser}, {kAIPaintStyleSuite, &paintStyle},
+            {kAIMatchingArtSuite, &matching}, {kAIMdMemorySuite, &memory}, {kAIArtSuite, &art}, {kAIPathSuite, &path}, {kAIPathStyleSuite, &paint}};
+        *o = nullptr;
+        for (const auto& s : suites) if (!std::strcmp(n, s.first)) { *o = s.second; return 0; }
+        return -1;
+    };
+    basic.ReleaseSuite = [](const char*, ai::int32) -> SPErr { return 0; };
+    dict.Key = [](const char* k) -> AIDictKey { return As<AIDictKey>(Name(k)); };
+    dict.Release = [](AIDictionaryRef) -> ai::int32 { return 0; };
+    dict.SetRealEntry = [](AIDictionaryRef d, AIDictKey k, AIReal v) -> AIErr { Value x; x.kind = 1; x.real = v; Entry(d, k) = x; return 0; };
+    dict.SetIntegerEntry = [](AIDictionaryRef d, AIDictKey k, ai::int32 v) -> AIErr { Value x; x.kind = 2; x.integer = v; Entry(d, k) = x; return 0; };
+    dict.SetBooleanEntry = [](AIDictionaryRef d, AIDictKey k, AIBoolean v) -> AIErr { Value x; x.kind = 3; x.boolean = v != 0; Entry(d, k) = x; return 0; };
+    dict.SetStringEntry = [](AIDictionaryRef d, AIDictKey k, const char* v) -> AIErr { Value x; x.kind = 4; x.text = v; Entry(d, k) = x; return 0; };
+    dict.DeleteEntry = [](AIDictionaryRef d, AIDictKey k) -> AIErr { As<Dict*>(d)->v.erase(KeyText(k)); return 0; };
+    dict.GetRealEntry = [](ConstAIDictionaryRef d, AIDictKey k, AIReal* v) -> AIErr { const auto* x = Find(d, k, 1); if (!x) return 1; *v = static_cast<AIReal>(x->real); return 0; };
+    dict.GetIntegerEntry = [](ConstAIDictionaryRef d, AIDictKey k, ai::int32* v) -> AIErr { const auto* x = Find(d, k, 2); if (!x) return 1; *v = x->integer; return 0; };
+    dict.GetBooleanEntry = [](ConstAIDictionaryRef d, AIDictKey k, AIBoolean* v) -> AIErr { const auto* x = Find(d, k, 3); if (!x) return 1; *v = x->boolean; return 0; };
+    dict.GetStringEntry = [](ConstAIDictionaryRef d, AIDictKey k, const char** v) -> AIErr { const auto* x = Find(d, k, 4); if (!x) return 1; *v = x->text.c_str(); return 0; };
+    live.GetLiveEffectHandleByName = [](const char* n, AILiveEffectHandle* h) -> AIErr { *h = As<AILiveEffectHandle>(Name(n)); return 0; };
+    live.GetLiveEffectName = [](AILiveEffectHandle h, const char** n) -> AIErr { *n = As<std::string*>(h)->c_str(); return 0; };
+    live.CreateLiveEffectParameters = [](AILiveEffectParameters* o) -> AIErr { *o = As<AILiveEffectParameters>(new Dict); return 0; };
+    art.GetArtType = [](AIArtHandle a, short* t) -> AIErr { *t = I(a)->type; return 0; };
+    art.GetArtParent = [](AIArtHandle a, AIArtHandle* p) -> AIErr { *p = Handle(I(a)->parent); return 0; };
+    art.GetArtFirstChild = [](AIArtHandle a, AIArtHandle* c) -> AIErr { *c = I(a)->children.empty() ? nullptr : Handle(I(a)->children[0]); return 0; };
+    art.GetArtSibling = [](AIArtHandle a, AIArtHandle* c) -> AIErr {
+        Item* x = I(a);
+        *c = nullptr;
+        if (x->parent) for (size_t i = 0; i + 1 < x->parent->children.size(); ++i) if (x->parent->children[i] == x) *c = Handle(x->parent->children[i + 1]);
+        return 0;
+    };
+    art.HasDictionary = [](AIArtHandle a) -> AIBoolean { return I(a)->dict != nullptr; };
+    art.GetDictionary = [](AIArtHandle a, AIDictionaryRef* d) -> AIErr { if (!I(a)->dict) I(a)->dict = new Dict; *d = As<AIDictionaryRef>(I(a)->dict); return 0; };
+    art.IsArtLayerGroup = [](AIArtHandle a, ASBoolean* b) -> AIErr { *b = I(a)->layer; return 0; };
+    path.GetPathSegmentCount = [](AIArtHandle a, ai::int16* n) -> AIErr { *n = static_cast<ai::int16>(I(a)->segments.size()); return 0; };
+    path.GetPathClosed = [](AIArtHandle a, AIBoolean* c) -> AIErr { *c = I(a)->closed; return 0; };
+    path.GetPathSegments = [](AIArtHandle a, ai::int16 from, ai::int16 n, AIPathSegment* o) -> AIErr { for (int i = 0; i < n; ++i) o[i] = I(a)->segments[from + i]; return 0; };
+    styles.GetArtStyle = [](AIArtHandle a, AIArtStyleHandle* s) -> AIErr { *s = As<AIArtStyleHandle>(I(a)->style); return 0; };
+    styles.SetArtStyle = [](AIArtHandle a, AIArtStyleHandle s) -> AIErr { I(a)->style = As<Style*>(s); return 0; };
+    paint.GetPathStyle = [](AIArtHandle a, AIPathStyle* o, AIBoolean*) -> AIErr {
+        *o = AIPathStyle{};
+        for (Field* f : I(a)->style->fields) {
+            if (f->isFill && !o->fillPaint && f->effects.empty()) { o->fillPaint = true; o->fill = f->fill; }
+            if (!f->isFill && !o->strokePaint) { o->strokePaint = true; o->stroke = f->stroke; }
+        }
+        return 0;
+    };
+    paint.SetPathStyle = [](AIArtHandle a, const AIPathStyle* o) -> AIErr { if (Field* f = FirstStroke(I(a))) f->stroke = o->stroke; return 0; };
+    // Refused on a path with an open contour, as Illustrator refuses it.
+    paintStyle.SetStrokeAlignment = [](AIArtHandle a, ai::uint32 align) -> AIErr {
+        for (Item* k : I(a)->children) if (!k->closed && align != kAIStrokeAlignmentCenter) return 1;
+        if (Field* f = FirstStroke(I(a))) {
+            f->paintEffect = align == kAIStrokeAlignmentCenter ? "" : "Adobe Stroke Offset";
+            f->paintParams = align == kAIStrokeAlignmentCenter ? nullptr : OffsetParams(align == kAIStrokeAlignmentInside);
+        }
+        return 0;
+    };
+    parser.NewParser = [](AIStyleParser* p) -> AIErr { *p = As<AIStyleParser>(new Style); return 0; };
+    parser.DisposeParser = [](AIStyleParser) -> AIErr { return 0; };
+    parser.ParseStyle = [](AIStyleParser p, AIArtStyleHandle s) -> AIErr { *S(p) = *Copy(As<Style*>(s)); return 0; };
+    parser.CreateNewStyle = [](AIStyleParser p, AIArtStyleHandle* s) -> AIErr { *s = As<AIArtStyleHandle>(Copy(S(p))); return 0; };
+    parser.ContainsTransparency = [](AIStyleParser) -> AIBoolean { return false; };
+    parser.ContainsEffects = [](AIStyleParser) -> AIBoolean { return false; };
+    parser.CountPreEffects = [](AIStyleParser) -> ai::int32 { return 0; };
+    parser.CountPaintFields = [](AIStyleParser p) -> ai::int32 { return static_cast<ai::int32>(S(p)->fields.size()); };
+    parser.GetNthPaintField = [](AIStyleParser p, ai::int32 n, AIParserPaintField* f) -> AIErr {
+        if (n < 0 || n >= static_cast<ai::int32>(S(p)->fields.size())) return 1;
+        *f = As<AIParserPaintField>(S(p)->fields[n]);
+        return 0;
+    };
+    parser.GetGroupContentsPosition = [](AIStyleParser p) -> ai::int32 { return S(p)->contents; };
+    parser.MoveGroupContentsPosition = [](AIStyleParser p, ai::int32 n) -> AIErr { S(p)->contents = n; return 0; };
+    parser.InsertNthPaintField = [](AIStyleParser p, ai::int32 n, AIParserPaintField f) -> AIErr {
+        auto& v = S(p)->fields;
+        v.insert(n < 0 ? v.end() : v.begin() + n, F(f));
+        return 0;
+    };
+    parser.RemovePaintField = [](AIStyleParser p, AIParserPaintField f, AIBoolean) -> AIErr {
+        auto& v = S(p)->fields;
+        v.erase(std::find(v.begin(), v.end(), F(f)));
+        return 0;
+    };
+    parser.CountEffectsOfPaintField = [](AIParserPaintField f) -> ai::int32 { return static_cast<ai::int32>(F(f)->effects.size()); };
+    parser.GetNthEffectOfPaintField = [](AIParserPaintField f, ai::int32 n, AIParserLiveEffect* e) -> AIErr { *e = As<AIParserLiveEffect>(F(f)->effects[n]); return 0; };
+    parser.InsertNthEffectOfPaintField = [](AIStyleParser, AIParserPaintField f, ai::int32 n, AIParserLiveEffect e) -> AIErr {
+        auto& v = F(f)->effects;
+        v.insert(n < 0 ? v.end() : v.begin() + n, As<Effect*>(e));
+        return 0;
+    };
+    parser.NewParserLiveEffect = [](AILiveEffectHandle h, AILiveEffectParameters p, AIParserLiveEffect* o) -> AIErr {
+        *o = As<AIParserLiveEffect>(new Effect{*As<std::string*>(h), As<Dict*>(p)});
+        return 0;
+    };
+    parser.GetLiveEffectParams = [](AIParserLiveEffect e, AILiveEffectParameters* p) -> AIErr { *p = As<AILiveEffectParameters>(As<Effect*>(e)->params); return 0; };
+    parser.GetLiveEffectNameAndVersion = [](AIParserLiveEffect e, const char** n, ai::int32*, ai::int32*) -> AIErr { *n = As<Effect*>(e)->name.c_str(); return 0; };
+    parser.IsFill = [](AIParserPaintField f) -> AIBoolean { return F(f)->isFill; };
+    parser.IsStroke = [](AIParserPaintField f) -> AIBoolean { return !F(f)->isFill; };
+    parser.GetPaintFieldVisible = [](AIParserPaintField f, AIBoolean* v) -> AIErr { *v = F(f)->visible; return 0; };
+    parser.IsNormalOpaquePaintBlend = [](AIParserPaintField f) -> AIBoolean { return F(f)->opaque; };
+    parser.GetFill = [](AIParserPaintField f, AIFillStyle* o, AIArtStylePaintData*) -> AIErr { *o = F(f)->fill; return 0; };
+    parser.GetStroke = [](AIParserPaintField f, AIStrokeStyle* o, AIArtStylePaintData*) -> AIErr { *o = F(f)->stroke; return 0; };
+    parser.SetStroke = [](AIParserPaintField f, AIStrokeStyle* o, AIArtStylePaintData*) -> AIErr { F(f)->stroke = *o; return 0; };
+    parser.GetFocusStroke = [](AIStyleParser p, AIParserPaintField* f) -> AIErr {
+        for (Field* x : S(p)->fields) if (!x->isFill) { *f = As<AIParserPaintField>(x); return 0; }
+        return 1;
+    };
+    parser.GetPaintLiveEffectInfo = [](AIParserPaintField f, AILiveEffectHandle* h, AILiveEffectParameters* p) -> AIErr {
+        *h = F(f)->paintEffect.empty() ? nullptr : As<AILiveEffectHandle>(Name(F(f)->paintEffect.c_str()));
+        *p = As<AILiveEffectParameters>(F(f)->paintParams);
+        return 0;
+    };
+    parser.NewPaintFieldFill = [](const AIFillStyle* f, AIBoolean, const AIArtStylePaintData*, AIParserPaintField* o) -> AIErr {
+        auto* x = new Field;
+        x->isFill = true;
+        x->fill = *f;
+        *o = As<AIParserPaintField>(x);
+        return 0;
+    };
+    text.GetATETextRange = [](AIArtHandle, TextRangeRef* r) -> AIErr { *r = nullptr; return 1; };
+    gCloseHoles = As<AILiveEffectHandle>(Name(closeHolesIdentity));
+    gFlatTips = As<AILiveEffectHandle>(Name(flatTipsIdentity));
+}
+
+// Art to correct. A stroke is half gray, a fill white, so a fill of the stroke's color shows.
+Field* StrokeField(double width, double limit, AILineJoin join = kAIMiterJoin, ai::uint32 align = kAIStrokeAlignmentCenter) {
+    auto* f = new Field;
+    f->stroke.color.kind = kGrayColor;
+    f->stroke.color.c.g.gray = static_cast<AIReal>(.5);
+    f->stroke.width = static_cast<AIReal>(width);
+    f->stroke.join = join;
+    f->stroke.miterLimit = static_cast<AIReal>(limit);
+    if (align != kAIStrokeAlignmentCenter) { f->paintEffect = "Adobe Stroke Offset"; f->paintParams = OffsetParams(align == kAIStrokeAlignmentInside); }
+    return f;
+}
+Style* StrokeOverFill(Field* stroke) {
+    auto* fill = new Field;
+    fill->isFill = true;
+    fill->fill.color.kind = kGrayColor;
+    fill->fill.color.c.g.gray = 1;
+    auto* s = new Style;
+    s->fields = {stroke, fill};
+    return s;
+}
+Item* Path(const std::vector<ise_miter::Pt>& points, Style* style) {
+    auto* i = new Item;
+    i->type = kPathArt;
+    i->style = style;
+    for (const auto& q : points) {
+        AIPathSegment g{};
+        g.p.h = static_cast<AIReal>(q.x);
+        g.p.v = static_cast<AIReal>(q.y);
+        g.in = g.out = g.p;
+        i->segments.push_back(g);
+    }
+    return i;
+}
+Item* Put(Item* parent, Item* child) { child->parent = parent; parent->children.push_back(child); return child; }
+Item* Group(bool layer) { auto* g = new Item; g->type = kGroupArt; g->layer = layer; g->style = new Style; g->style->contents = 0; return g; }
+Item* Compound(Style* style) { auto* c = new Item; c->type = kCompoundPathArt; c->style = style; return c; }
+// A square ring, as an outlined "O" is: a compound path on a layer of its own.
+Item* SquareRing(Field* stroke) {
+    auto* c = Compound(StrokeOverFill(stroke));
+    Put(c, Path({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, c->style));
+    Put(c, Path({{30, 30}, {30, 70}, {70, 70}, {70, 30}}, c->style));
+    return Put(Group(true), c);
+}
+Item* Text(std::vector<Field*> fields, int contents) {
+    auto* t = new Item;
+    t->type = kTextFrameArt;
+    t->style = new Style;
+    t->style->fields = std::move(fields);
+    t->style->contents = contents;
+    return t;
+}
+
+const FixSuites suites{art, path, paint, paintStyle, styles, parser, text, ranges, features, frames};
+// Correct Selection's fix on these items; `again`: the automatic correction after an edit.
+NativeFixStats Correct(const std::vector<Item*>& items, bool again = false) {
+    std::vector<AIArtHandle> handles;
+    for (Item* i : items) handles.push_back(Handle(i));
+    NativeFixStats st{};
+    FixItems(&basic, suites, handles, st, again);
+    return st;
+}
+NativeAlignStats Align(Item* i, const char* mode) { NativeAlignStats st; NativeAlignItem(&basic, suites, Handle(i), mode, st); return st; }
+
+const Value* Param(const Field* f, const char* key) {
+    for (const Effect* e : f->effects) { const auto it = e->params->v.find(key); if (it != e->params->v.end()) return &it->second; }
+    return nullptr;
+}
+std::vector<Field*> Tips(const Item* i) {
+    std::vector<Field*> out;
+    for (Field* f : i->style->fields) if (Param(f, kTipFillKey)) out.push_back(f);
+    return out;
+}
+int Holes(const Item* i) {
+    int n = 0;
+    for (const Field* f : i->style->fields) for (const Effect* e : f->effects) n += e->name == closeHolesIdentity;
+    return n;
+}
+bool TipsReach(const Item* i, size_t count, double reach) {
+    const auto tips = Tips(i);
+    for (const Field* f : tips) { const Value* v = Param(f, "ofst"); if (!v || std::fabs(v->real - reach) > 1e-4) return false; }
+    return tips.size() == count;
+}
+bool Near(double a, double b, double by = 1e-3) { return std::fabs(a - b) <= by; }
+}
+
+int main() {
+    _putenv_s("STROKEMASTER_SETTINGS", "no-such-file");   // the defaults, never this machine's switches
+    SetUp();
+    // What is right and must stay so.
+    {
+        Item* ring = SquareRing(StrokeField(8, 4));
+        Correct({ring});
+        Check(TipsReach(ring, 2, 4), "an outlined letter's Center stroke gets a mitered and a round tip fill at half its weight");
+        Check(Correct({ring}, true).tips == 0, "tip fills that are right are not written again");
+        Item* outside = SquareRing(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside));
+        Correct({outside});
+        Check(outside->style->fields[0]->isFill, "an Outside stroke on two contours goes beneath the fill");
+        Item* lone = Put(Group(true), Path({{0, 0}, {100, 0}, {50, 86}}, StrokeOverFill(StrokeField(8, 4))));
+        Correct({lone});
+        Check(Tips(lone).empty(), "a plain triangle gets no tip fill");
+        Item* letters = Put(Group(true), Group(false));
+        Item* a = Put(letters, Path({{0, 0}, {100, 0}, {50, 86}}, StrokeOverFill(StrokeField(8, 4))));
+        Item* b = Put(letters, Path({{120, 0}, {220, 0}, {170, 86}}, StrokeOverFill(StrokeField(8, 4))));
+        Correct({a, b});
+        Check(Tips(a).size() == 2 && Tips(b).size() == 2, "stroked paths in a group are outlined letters");
+    }
+    std::cout << "appearance: " << checks << " checks passed\n";
+}
+namespace ise { namespace topology {
+// The linker needs the topology core's symbol; nothing here reaches it.
+Result process(Request const&) noexcept { Result r{}; r.status = Status::Refused; return r; }
+}}
