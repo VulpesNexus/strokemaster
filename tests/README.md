@@ -26,7 +26,7 @@ The geometry tests use an independently derived half-plane oracle and analytic r
 
 The script tests cover output conflicts, preference snapshots, repeated entry-point invocation, pair identity, scoped synchronization, staged outlining, and diagnostic result reporting. Their host objects are mocks. Host applicability, rendering, undo, and persistence need separate evidence.
 
-On 2026-12-24 the Node selection above passed **320 tests**, with no failures and no skips; the September 13 run passed 308. These counts exclude a future region harness. The [standalone topology review](geometry/TOPOLOGY_REVIEW.md) records the final frozen kernel, 43 API checks, and 80 independently validated rectangle unions; earlier 29-test prototype counts describe only a historical subset.
+On 2026-12-24 the Node selection above passed **321 tests**, with no failures and no skips; the September 13 run passed 308. These counts exclude a future region harness. The [standalone topology review](geometry/TOPOLOGY_REVIEW.md) records the final frozen kernel, 43 API checks, and 80 independently validated rectangle unions; earlier 29-test prototype counts describe only a historical subset.
 
 ## Executed host evidence
 

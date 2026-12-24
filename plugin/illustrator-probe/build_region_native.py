@@ -6,6 +6,8 @@ topology core from the reviewed freeze input and links it into the region plugin
     python build_region_native.py <Illustrator SDK> [<Boost 1.74 headers>]
 
 Without the second path, Boost is taken from an InDesign 2026 SDK beside the Illustrator SDK.
+The Illustrator 2026 SDK builds into build/region-native, the 2027 SDK into build/region-native-AI31,
+and host-major.txt beside the plugin records which Illustrator the build is for.
 """
 import hashlib
 import json
@@ -17,8 +19,16 @@ import sys
 from xml.sax.saxutils import escape as xml_escape
 
 root = Path(__file__).resolve().parent
-out = root / 'build/region-native'
 sdk = Path(sys.argv[1]).resolve()
+# The Illustrator a build is for is its SDK's version: 30 is Illustrator 2026, 31 is 2027.
+interface = re.search(r'^#define\s+kPluginInterfaceVersion\s+kPluginInterfaceVersion(\d\d)\d{3}\b',
+                      (sdk / 'illustratorapi/illustrator/AITypes.h').read_text(encoding='latin-1'), re.M)
+if interface is None:
+    raise RuntimeError('Cannot read the Illustrator version from the SDK (kPluginInterfaceVersion in AITypes.h)')
+host_major = int(interface[1])
+# Illustrator 2026 keeps the folder names every other tool knows; a later Illustrator gets its own.
+edition = '' if host_major == 30 else f'-AI{host_major}'
+out = root / f'build/region-native{edition}'
 digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 frozen = {root / 'build/native-prep4-frozen.aip': '45fab742d70bfb12497b3735a1e3c9d4b14dd8dc9195551f0221f1c4297b1c78',
           root / 'build/native-prep5-frozen.aip': '201dd19cb25174c7fb9628fd1bf2769aa41e7d4dd4f2c6b77e5e9d7aea0fc9c7',
@@ -48,6 +58,7 @@ if msbuild is None:
 out.mkdir(parents=True, exist_ok=True)
 props = ('<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup>'
          f'<ProbeSdkRoot>{xml_escape(str(sdk))}</ProbeSdkRoot>'
+         f'<RegionEdition>{edition}</RegionEdition>'
          f'<VCToolsVersion>{toolset}</VCToolsVersion>'
          '<WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>'
          f'<RegionBoostRoot>{xml_escape(str(boost))}</RegionBoostRoot>'
@@ -74,7 +85,7 @@ for project, folder in (('RegionSdkOutputTests', 'region-sdk-output-tests'), ('S
                         ('TextBehindTests', 'text-behind-tests'), ('AppearanceTests', 'appearance-tests')):
     run(project + '-compile', [str(msbuild), str(root / (project + '.vcxproj')), '/p:Configuration=Release',
                                '/p:Platform=x64', '/m:1', '/v:minimal', '/nologo'])
-    run(project, [str(root / 'build' / folder / (project + '.exe'))])
+    run(project, [str(root / 'build' / (folder + edition) / (project + '.exe'))])
 binary = out / 'StrokeMasterRegionProbe.aip'
 assert (out / 'plugin.pipl').read_bytes() in binary.read_bytes(), 'PiPL resource missing'
 assert b'StrokeMasterRegionProbe' in (out / 'plugin.pipl').read_bytes(), 'Wrong PiPL identity'
@@ -82,7 +93,7 @@ assert b'StrokeMasterRegionProbe' in (out / 'plugin.pipl').read_bytes(), 'Wrong 
 assert not re.search(rb'[A-Za-z]:[\\/][^\x00]{4,400}?\.(?:hpp|cpp|h)\x00', binary.read_bytes()), 'The plugin names the folder it was built in'
 assert all(digest(p) == h for p, h in frozen.items()), 'Frozen prep artifact changed during build'
 assert digest(core_header) == header_sha and digest(core_cpp) == cpp_sha, 'Core changed during build'
-record = {'status': 'PROPOSED_NATIVE_ROUTE', 'plugin': 'StrokeMasterRegionProbe', 'build': 'region-prep-52',
+record = {'status': 'PROPOSED_NATIVE_ROUTE', 'plugin': 'StrokeMasterRegionProbe', 'build': 'region-prep-52', 'illustratorMajor': host_major,
           'sha256': digest(binary), 'bytes': binary.stat().st_size, 'geometryEnabled': True, 'coreLinked': True,
           'hostTested': False, 'piplEmbedded': True, 'frozenArtifactsUnchanged': sorted(p.name for p in frozen),
           'coreHeaderSha256': header_sha, 'coreCppSha256': cpp_sha,
@@ -91,5 +102,6 @@ record = {'status': 'PROPOSED_NATIVE_ROUTE', 'plugin': 'StrokeMasterRegionProbe'
                                                         'IllustratorContour.h', 'IllustratorSdkContour.h',
                                                         'TextBehind.h', 'StrokeBehind.h', 'TextBehindTests.cpp', 'AppearanceTests.cpp', 'NativeMiter.h',
                                                         'NativeRegion.h']}}
+(out / 'host-major.txt').write_text(f'{host_major}\n', encoding='ascii')
 (out / 'artifact.json').write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
 print(json.dumps(record))
