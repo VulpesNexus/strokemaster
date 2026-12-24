@@ -186,120 +186,120 @@ For each new retained result, record the fixture/subcase ID, exact host version/
 
 [SDK-AI]: <STROKE_DEFECT_AND_LIMITATION_CENSUS.md#sdk-ai>
 
-[FX-CORPUS]: <fixtures/FIXTURE_INDEX.md#fx-corpus>
+[FX-CORPUS]: <../fixtures/FIXTURE_INDEX.md#fx-corpus>
 
-[FX-A]: <fixtures/FIXTURE_INDEX.md#fx-a>
+[FX-A]: <../fixtures/FIXTURE_INDEX.md#fx-a>
 
-[FX-B]: <fixtures/FIXTURE_INDEX.md#fx-b>
+[FX-B]: <../fixtures/FIXTURE_INDEX.md#fx-b>
 
-[FX-C]: <fixtures/FIXTURE_INDEX.md#fx-c>
+[FX-C]: <../fixtures/FIXTURE_INDEX.md#fx-c>
 
-[FX-D]: <fixtures/FIXTURE_INDEX.md#fx-d>
+[FX-D]: <../fixtures/FIXTURE_INDEX.md#fx-d>
 
-[FX-D-CONTOURS]: <fixtures/FIXTURE_INDEX.md#fx-d-contours>
+[FX-D-CONTOURS]: <../fixtures/FIXTURE_INDEX.md#fx-d-contours>
 
-[FX-D-FAITHFUL]: <fixtures/FIXTURE_INDEX.md#fx-d-faithful>
+[FX-D-FAITHFUL]: <../fixtures/FIXTURE_INDEX.md#fx-d-faithful>
 
-[FX-D-HOOK]: <fixtures/FIXTURE_INDEX.md#fx-d-hook>
+[FX-D-HOOK]: <../fixtures/FIXTURE_INDEX.md#fx-d-hook>
 
-[FX-N]: <fixtures/FIXTURE_INDEX.md#fx-n>
+[FX-N]: <../fixtures/FIXTURE_INDEX.md#fx-n>
 
-[FX-S]: <fixtures/FIXTURE_INDEX.md#fx-s>
+[FX-S]: <../fixtures/FIXTURE_INDEX.md#fx-s>
 
-[FX-T]: <fixtures/FIXTURE_INDEX.md#fx-t>
+[FX-T]: <../fixtures/FIXTURE_INDEX.md#fx-t>
 
-[FX-VICTIM]: <fixtures/FIXTURE_INDEX.md#fx-victim>
+[FX-VICTIM]: <../fixtures/FIXTURE_INDEX.md#fx-victim>
 
-[FX-FILLMASK]: <fixtures/FIXTURE_INDEX.md#fx-fillmask>
+[FX-FILLMASK]: <../fixtures/FIXTURE_INDEX.md#fx-fillmask>
 
-[FX-PRESERVE]: <fixtures/FIXTURE_INDEX.md#fx-preserve>
+[FX-PRESERVE]: <../fixtures/FIXTURE_INDEX.md#fx-preserve>
 
-[FX-SYNC]: <fixtures/FIXTURE_INDEX.md#fx-sync>
+[FX-SYNC]: <../fixtures/FIXTURE_INDEX.md#fx-sync>
 
-[FX-OUTLINE]: <fixtures/FIXTURE_INDEX.md#fx-outline>
+[FX-OUTLINE]: <../fixtures/FIXTURE_INDEX.md#fx-outline>
 
-[FX-ZERO]: <fixtures/FIXTURE_INDEX.md#fx-zero>
+[FX-ZERO]: <../fixtures/FIXTURE_INDEX.md#fx-zero>
 
-[FX-OVERPRINT]: <fixtures/FIXTURE_INDEX.md#fx-overprint>
+[FX-OVERPRINT]: <../fixtures/FIXTURE_INDEX.md#fx-overprint>
 
-[FX-AI-OUTLINE]: <fixtures/FIXTURE_INDEX.md#fx-ai-outline>
+[FX-AI-OUTLINE]: <../fixtures/FIXTURE_INDEX.md#fx-ai-outline>
 
-[FX-AI-REGIONS]: <fixtures/FIXTURE_INDEX.md#fx-ai-regions>
+[FX-AI-REGIONS]: <../fixtures/FIXTURE_INDEX.md#fx-ai-regions>
 
-[FX-AI-BUILD]: <fixtures/FIXTURE_INDEX.md#fx-ai-build>
+[FX-AI-BUILD]: <../fixtures/FIXTURE_INDEX.md#fx-ai-build>
 
-[FX-AI-EXTREME]: <fixtures/FIXTURE_INDEX.md#fx-ai-extreme>
+[FX-AI-EXTREME]: <../fixtures/FIXTURE_INDEX.md#fx-ai-extreme>
 
-[FX-GLOBAL]: <fixtures/FIXTURE_INDEX.md#fx-global>
+[FX-GLOBAL]: <../fixtures/FIXTURE_INDEX.md#fx-global>
 
-[FX-VICTIM20]: <fixtures/FIXTURE_INDEX.md#fx-victim20>
+[FX-VICTIM20]: <../fixtures/FIXTURE_INDEX.md#fx-victim20>
 
-[FX-AI-LOAD]: <fixtures/FIXTURE_INDEX.md#fx-ai-load>
+[FX-AI-LOAD]: <../fixtures/FIXTURE_INDEX.md#fx-ai-load>
 
-[PLAN-ID-LAYOUT]: <fixtures/FIXTURE_INDEX.md#plan-id-layout>
+[PLAN-ID-LAYOUT]: <../fixtures/FIXTURE_INDEX.md#plan-id-layout>
 
-[PLAN-ID-SHAPING]: <fixtures/FIXTURE_INDEX.md#plan-id-shaping>
+[PLAN-ID-SHAPING]: <../fixtures/FIXTURE_INDEX.md#plan-id-shaping>
 
-[PLAN-ID-TRANSFORM]: <fixtures/FIXTURE_INDEX.md#plan-id-transform>
+[PLAN-ID-TRANSFORM]: <../fixtures/FIXTURE_INDEX.md#plan-id-transform>
 
-[PLAN-ID-OUTPUT]: <fixtures/FIXTURE_INDEX.md#plan-id-output>
+[PLAN-ID-OUTPUT]: <../fixtures/FIXTURE_INDEX.md#plan-id-output>
 
-[PLAN-AI-BASIC]: <fixtures/FIXTURE_INDEX.md#plan-ai-basic>
+[PLAN-AI-BASIC]: <../fixtures/FIXTURE_INDEX.md#plan-ai-basic>
 
-[PLAN-AI-ALIGN]: <fixtures/FIXTURE_INDEX.md#plan-ai-align>
+[PLAN-AI-ALIGN]: <../fixtures/FIXTURE_INDEX.md#plan-ai-align>
 
-[PLAN-AI-APPEARANCE]: <fixtures/FIXTURE_INDEX.md#plan-ai-appearance>
+[PLAN-AI-APPEARANCE]: <../fixtures/FIXTURE_INDEX.md#plan-ai-appearance>
 
-[PLAN-AI-EFFECTS]: <fixtures/FIXTURE_INDEX.md#plan-ai-effects>
+[PLAN-AI-EFFECTS]: <../fixtures/FIXTURE_INDEX.md#plan-ai-effects>
 
-[PLAN-AI-WIDTH]: <fixtures/FIXTURE_INDEX.md#plan-ai-width>
+[PLAN-AI-WIDTH]: <../fixtures/FIXTURE_INDEX.md#plan-ai-width>
 
-[PLAN-AI-DASH]: <fixtures/FIXTURE_INDEX.md#plan-ai-dash>
+[PLAN-AI-DASH]: <../fixtures/FIXTURE_INDEX.md#plan-ai-dash>
 
-[PLAN-AI-BRUSH-CALLIGRAPHIC]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-calligraphic>
+[PLAN-AI-BRUSH-CALLIGRAPHIC]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-calligraphic>
 
-[PLAN-AI-BRUSH-SCATTER]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-scatter>
+[PLAN-AI-BRUSH-SCATTER]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-scatter>
 
-[PLAN-AI-BRUSH-ART]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-art>
+[PLAN-AI-BRUSH-ART]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-art>
 
-[PLAN-AI-BRUSH-PATTERN]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-pattern>
+[PLAN-AI-BRUSH-PATTERN]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-pattern>
 
-[PLAN-AI-BRUSH-BRISTLE]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-bristle>
+[PLAN-AI-BRUSH-BRISTLE]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-bristle>
 
-[PLAN-AI-TEXT]: <fixtures/FIXTURE_INDEX.md#plan-ai-text>
+[PLAN-AI-TEXT]: <../fixtures/FIXTURE_INDEX.md#plan-ai-text>
 
-[PLAN-AI-TOPOLOGY]: <fixtures/FIXTURE_INDEX.md#plan-ai-topology>
+[PLAN-AI-TOPOLOGY]: <../fixtures/FIXTURE_INDEX.md#plan-ai-topology>
 
-[PLAN-AI-GROUPS]: <fixtures/FIXTURE_INDEX.md#plan-ai-groups>
+[PLAN-AI-GROUPS]: <../fixtures/FIXTURE_INDEX.md#plan-ai-groups>
 
-[PLAN-AI-TRANSFORM]: <fixtures/FIXTURE_INDEX.md#plan-ai-transform>
+[PLAN-AI-TRANSFORM]: <../fixtures/FIXTURE_INDEX.md#plan-ai-transform>
 
-[PLAN-AI-PERSIST]: <fixtures/FIXTURE_INDEX.md#plan-ai-persist>
+[PLAN-AI-PERSIST]: <../fixtures/FIXTURE_INDEX.md#plan-ai-persist>
 
-[PLAN-CORE-ADVERSARIAL]: <fixtures/FIXTURE_INDEX.md#plan-core-adversarial>
+[PLAN-CORE-ADVERSARIAL]: <../fixtures/FIXTURE_INDEX.md#plan-core-adversarial>
 
-[PLAN-SAFETY]: <fixtures/FIXTURE_INDEX.md#plan-safety>
+[PLAN-SAFETY]: <../fixtures/FIXTURE_INDEX.md#plan-safety>
 
-[PLAN-PERFORMANCE]: <fixtures/FIXTURE_INDEX.md#plan-performance>
+[PLAN-PERFORMANCE]: <../fixtures/FIXTURE_INDEX.md#plan-performance>
 
-[PLAN-ID-ABI]: <fixtures/FIXTURE_INDEX.md#plan-id-abi>
+[PLAN-ID-ABI]: <../fixtures/FIXTURE_INDEX.md#plan-id-abi>
 
-[PLAN-AI-UPSTREAM]: <fixtures/FIXTURE_INDEX.md#plan-ai-upstream>
+[PLAN-AI-UPSTREAM]: <../fixtures/FIXTURE_INDEX.md#plan-ai-upstream>
 
-[PLAN-AI-EMPTY]: <fixtures/FIXTURE_INDEX.md#plan-ai-empty>
+[PLAN-AI-EMPTY]: <../fixtures/FIXTURE_INDEX.md#plan-ai-empty>
 
-[PLAN-NOHARM]: <fixtures/FIXTURE_INDEX.md#plan-noharm>
+[PLAN-NOHARM]: <../fixtures/FIXTURE_INDEX.md#plan-noharm>
 
-[FX-PERSISTENCE20]: <fixtures/FIXTURE_INDEX.md#fx-persistence20>
+[FX-PERSISTENCE20]: <../fixtures/FIXTURE_INDEX.md#fx-persistence20>
 
-[FX-PAIR-RENDER]: <fixtures/FIXTURE_INDEX.md#fx-pair-render>
+[FX-PAIR-RENDER]: <../fixtures/FIXTURE_INDEX.md#fx-pair-render>
 
-[FX-ID-REFUSAL]: <fixtures/FIXTURE_INDEX.md#fx-id-refusal>
+[FX-ID-REFUSAL]: <../fixtures/FIXTURE_INDEX.md#fx-id-refusal>
 
-[FX-AI-REJECT]: <fixtures/FIXTURE_INDEX.md#fx-ai-reject>
+[FX-AI-REJECT]: <../fixtures/FIXTURE_INDEX.md#fx-ai-reject>
 
-[FX-AI-PREP4]: <fixtures/FIXTURE_INDEX.md#fx-ai-prep4>
+[FX-AI-PREP4]: <../fixtures/FIXTURE_INDEX.md#fx-ai-prep4>
 
-[FX-TOPOLOGY]: <fixtures/FIXTURE_INDEX.md#fx-topology>
+[FX-TOPOLOGY]: <../fixtures/FIXTURE_INDEX.md#fx-topology>
 
-[FX-AI-PREP5]: <fixtures/FIXTURE_INDEX.md#fx-ai-prep5>
+[FX-AI-PREP5]: <../fixtures/FIXTURE_INDEX.md#fx-ai-prep5>

@@ -2,7 +2,7 @@
 
 # InDesign candidate preparation, 2026-10-07
 
-**DONE_WITH_CONCERNS.** [The local candidate](../build/release-candidate/StrokeMaster-InDesign-21.6.0.57-C32.zip) contains the C32 correction source, certified engine and panel resource sets, unchanged existing installer, licenses, a packaging utility, and [installation instructions](INDESIGN_RELEASE_CANDIDATE.md). SHA-256: `5ec12aba51f021187aff29a5abfc0e14b331f36e190613eb27201c58c7497a5a`.
+**DONE_WITH_CONCERNS.** The local candidate (*build/release-candidate/StrokeMaster-InDesign-21.6.0.57-C32.zip*) contains the C32 correction source, certified engine and panel resource sets, unchanged existing installer, licenses, a packaging utility, and [installation instructions](INDESIGN_RELEASE_CANDIDATE.md). SHA-256: `5ec12aba51f021187aff29a5abfc0e14b331f36e190613eb27201c58c7497a5a`.
 
 All 71 ZIP entries were reopened and verified. All manifest hashes match. The regression checks passed for ZIP corruption, truncation, unsafe paths, unapproved binary inputs, missing licenses and resources, and signed or invalid PE inputs. The bounded scan for this machine's personal profile and workspace paths found no remaining matches. This is not a universal privacy guarantee. Detailed checks are in *build/release-candidate/preparation-checks.json*.
 
@@ -14,4 +14,4 @@ Native project source was read from commit `c6673588e7ea1e536c8bcd9aec2f72fb8de5
 
 Packaging used in-process Node APIs. Automatic review rejected Git subprocess inspection because its silent-launch boundary was unverified; refs, index entries, and commit objects were read in process instead. The shell-based style and privacy gates were not run. One verification runtime exited unexpectedly before writing this report; the archive was reopened, its hash and manifest were checked again, and the regression suite passed in a fresh runtime.
 
-The reusable packaging API is *tools/package_indesign.mjs*. The regressions are *tests/scripts/test_package_indesign.mjs*. The ZIP's installer retains its repository-compatible *build* and *tools* layout. Installing the candidate requires the owner's deliberate elevated installation step with InDesign closed; no installation is implied by preparing it.
+The reusable packaging API is *tools/package_indesign.mjs*. The regressions are *tests/scripts/test_package_indesign.mjs*. The ZIP's installer retains its repository-compatible *build* and *tools* layout. Installing the candidate requires a deliberate elevated installation by hand with InDesign closed; no installation is implied by preparing it.

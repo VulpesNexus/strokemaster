@@ -1,6 +1,6 @@
 # Fixture index
 
-Registry snapshot: September 13, 2026, baseline `c4596837a5e0ea10a68f7b94e2dd368032341334`. This index points to existing files; it does not relocate or regenerate them. All original Adobe fixtures remain preserved. The load report records the user's saved benchmark and preservation-copy hash 7ced363138cca7a1a75f2cfc1cf66acca09f89c4ca6cbe3d5c5d5f77ce2485ee in the native load report; the preserved source remains separate from generated fixtures.
+Registry snapshot: September 13, 2026, baseline `c4596837a5e0ea10a68f7b94e2dd368032341334`. This index points to existing files; it does not relocate or regenerate them. All original Adobe fixtures remain preserved. The load report records the saved benchmark and preservation-copy hash 7ced363138cca7a1a75f2cfc1cf66acca09f89c4ca6cbe3d5c5d5f77ce2485ee in the native load report; the preserved source remains separate from generated fixtures.
 
 [The census](<../docs/STROKE_DEFECT_AND_LIMITATION_CENSUS.md>) owns issue classification; [the support matrix](<../docs/HOST_SUPPORT_MATRIX.md>) owns bounded support claims. [The JSON registry](<../fixtures/stroke-evidence-registry.json>) contains all fixture IDs, planned cases, raw per-artifact SHA-256 values, optional canonical LF hashes for text, and manifest subcase names/application flags.
 
@@ -171,13 +171,13 @@ Manifest: [*tests/indesign-stroke/T-livesync/actual/T-livesync.manifest.json*](<
 ### FX-VICTIM artifacts
 
 - [*tests/audit/results/unstroked-victim.json*](<../tests/audit/results/unstroked-victim.json>)
-- [*build/takeover/unstroked-victim/native.png*](<../build/takeover/unstroked-victim/native.png>) — local ignored artifact.
-- [*build/takeover/unstroked-victim/split.png*](<../build/takeover/unstroked-victim/split.png>) — local ignored artifact.
-- [*build/takeover/unstroked-victim/mask.png*](<../build/takeover/unstroked-victim/mask.png>) — local ignored artifact.
+- *build/takeover/unstroked-victim/native.png* — local ignored artifact.
+- *build/takeover/unstroked-victim/split.png* — local ignored artifact.
+- *build/takeover/unstroked-victim/mask.png* — local ignored artifact.
 
 Existing generator/probe: [*tools/jsx/probe-unstroked-victim.jsx*](<../tools/jsx/probe-unstroked-victim.jsx>). This source snapshot is not automatically the historical tested revision.
 
-Manifest: [*build/takeover/unstroked-victim/manifest.json*](<../build/takeover/unstroked-victim/manifest.json>). 3 subcases; manifest host field absent; use linked host result.
+Manifest: *build/takeover/unstroked-victim/manifest.json* (local, not in the repository). 3 subcases; manifest host field absent; use linked host result.
 
 `FX-VICTIM/V0`: V0; `FX-VICTIM/V1`: V1; `FX-VICTIM/V2`: V2.
 
@@ -240,7 +240,7 @@ Existing generator/probe: [*tools/jsx/ai-probe-regions.jsx*](<../tools/jsx/ai-pr
 - [*tests/geometry/extreme_font_provenance.json*](<../tests/geometry/extreme_font_provenance.json>)
 - [*tests/geometry/extreme_join_statistics.json*](<../tests/geometry/extreme_join_statistics.json>)
 - [*tests/audit/results/extreme-renderer-difference.json*](<../tests/audit/results/extreme-renderer-difference.json>)
-- [*build/takeover/extreme.pdf*](<../build/takeover/extreme.pdf>) — local ignored artifact.
+- *build/takeover/extreme.pdf* — local ignored artifact.
 
 ### FX-GLOBAL artifacts
 
@@ -252,22 +252,22 @@ Existing generator/probe: [*tools/jsx/ai-probe-regions.jsx*](<../tools/jsx/ai-pr
 
 - [*tests/audit/results/host-victim-census.json*](<../tests/audit/results/host-victim-census.json>) — portable candidate evidence.
 
-- [*build/host-census/victims-baseline/host.json*](<../build/host-census/victims-baseline/host.json>) — local ignored artifact.
-- [*build/host-census/victims-noplugin/host.json*](<../build/host-census/victims-noplugin/host.json>) — local ignored artifact.
-- [*build/host-census/victims-baseline/fixture.indd*](<../build/host-census/victims-baseline/fixture.indd>) — local ignored artifact.
-- [*build/host-census/victims-noplugin/fixture.indd*](<../build/host-census/victims-noplugin/fixture.indd>) — local ignored artifact.
-- [*build/host-census/victims-baseline/native.png*](<../build/host-census/victims-baseline/native.png>) — local ignored artifact.
-- [*build/host-census/victims-noplugin/native.png*](<../build/host-census/victims-noplugin/native.png>) — local ignored artifact.
-- [*build/host-census/victims-baseline/reference.png*](<../build/host-census/victims-baseline/reference.png>) — local ignored artifact.
-- [*build/host-census/victims-baseline/mask.png*](<../build/host-census/victims-baseline/mask.png>) — local ignored artifact.
-- [*build/host-census/victims-baseline/comparison.json*](<../build/host-census/victims-baseline/comparison.json>) — local ignored artifact.
-- [*build/host-census/victims-noplugin/manifest.json*](<../build/host-census/victims-noplugin/manifest.json>) — local ignored artifact.
-- [*build/host-census/plugin-contribution.json*](<../build/host-census/plugin-contribution.json>) — local ignored artifact.
-- [*build/host-census/restart-Disable.json*](<../build/host-census/restart-Disable.json>) — local ignored artifact.
+- *build/host-census/victims-baseline/host.json* — local ignored artifact.
+- *build/host-census/victims-noplugin/host.json* — local ignored artifact.
+- *build/host-census/victims-baseline/fixture.indd* — local ignored artifact.
+- *build/host-census/victims-noplugin/fixture.indd* — local ignored artifact.
+- *build/host-census/victims-baseline/native.png* — local ignored artifact.
+- *build/host-census/victims-noplugin/native.png* — local ignored artifact.
+- *build/host-census/victims-baseline/reference.png* — local ignored artifact.
+- *build/host-census/victims-baseline/mask.png* — local ignored artifact.
+- *build/host-census/victims-baseline/comparison.json* — local ignored artifact.
+- *build/host-census/victims-noplugin/manifest.json* — local ignored artifact.
+- *build/host-census/plugin-contribution.json* — local ignored artifact.
+- *build/host-census/restart-Disable.json* — local ignored artifact.
 
 Existing generator/probe: [*tools/jsx/probe-victim-census.jsx*](<../tools/jsx/probe-victim-census.jsx>). This source snapshot is not automatically the historical tested revision.
 
-Manifest: [*build/host-census/victims-baseline/manifest.json*](<../build/host-census/victims-baseline/manifest.json>). 20 subcases; manifest host field absent; use linked host result.
+Manifest: *build/host-census/victims-baseline/manifest.json* (local, not in the repository). 20 subcases; manifest host field absent; use linked host result.
 
 `FX-VICTIM20/VC00`: unstroked first line, stroked second; `FX-VICTIM20/VC01`: stroked first line, unstroked second; `FX-VICTIM20/VC02`: both stroked; `FX-VICTIM20/VC03`: both unstroked; `FX-VICTIM20/VC04`: alternating three lines; `FX-VICTIM20/VC05`: different stroke weights; `FX-VICTIM20/VC06`: different stroke and fill colors; `FX-VICTIM20/VC07`: None with positive stored weight; `FX-VICTIM20/VC08`: zero weight with Paper stroke color; `FX-VICTIM20/VC09`: 0 percent text opacity; `FX-VICTIM20/VC10`: character mixed stroke states; `FX-VICTIM20/VC11`: thin benign round strokes; `FX-VICTIM20/VC12`: thin benign miter strokes; `FX-VICTIM20/VC13`: thick nonoverlapping lines; `FX-VICTIM20/VC14`: underline decoration; `FX-VICTIM20/VC15`: strikethrough decoration; `FX-VICTIM20/VC16`: stroke tint zero; `FX-VICTIM20/VC17`: None plus zero weight; `FX-VICTIM20/VC18`: rotated frame; `FX-VICTIM20/VC19`: baseline shift boundary.
 
@@ -276,47 +276,47 @@ Manifest: [*build/host-census/victims-baseline/manifest.json*](<../build/host-ce
 - [*tests/audit/results/illustrator-first-native-load.json*](<../tests/audit/results/illustrator-first-native-load.json>) — portable candidate evidence; read counters alongside retained stage/crash interpretation.
 
 - [*ILLUSTRATOR_NATIVE_LOAD_REPORT.md*](<../docs/ILLUSTRATOR_NATIVE_LOAD_REPORT.md>)
-- [*build/host-census/native-install.json*](<../build/host-census/native-install.json>) — local ignored artifact.
-- [*build/host-census/ai-native-1/host.json*](<../build/host-census/ai-native-1/host.json>) — local ignored artifact.
-- [*build/host-census/ai-native-1/first-load-stages.jsonl*](<../build/host-census/ai-native-1/first-load-stages.jsonl>) — local ignored artifact.
-- [*build/host-census/ai-native-1/first-load-control.pdf*](<../build/host-census/ai-native-1/first-load-control.pdf>) — local ignored artifact.
+- *build/host-census/native-install.json* — local ignored artifact.
+- *build/host-census/ai-native-1/host.json* — local ignored artifact.
+- *build/host-census/ai-native-1/first-load-stages.jsonl* — local ignored artifact.
+- *build/host-census/ai-native-1/first-load-control.pdf* — local ignored artifact.
 
 Existing generator/probe: [*tools/jsx/ai-probe-native-stroke.jsx*](<../tools/jsx/ai-probe-native-stroke.jsx>). This source snapshot is not automatically the historical tested revision.
 
 ### FX-PERSISTENCE20 artifacts
 
 - [*tests/audit/results/host-census-persistence.json*](<../tests/audit/results/host-census-persistence.json>) — portable candidate evidence.
-- [*build/host-census/persistence-noplugin/host.json*](<../build/host-census/persistence-noplugin/host.json>) — local supporting artifact.
-- [*build/host-census/persistence-noplugin/render-comparison.json*](<../build/host-census/persistence-noplugin/render-comparison.json>) — local supporting artifact.
-- [*build/host-census/persistence-noplugin/direct.png*](<../build/host-census/persistence-noplugin/direct.png>) — local supporting artifact.
-- [*build/host-census/persistence-noplugin/reopened.png*](<../build/host-census/persistence-noplugin/reopened.png>) — local supporting artifact.
-- [*build/host-census/persistence-noplugin/direct.pdf*](<../build/host-census/persistence-noplugin/direct.pdf>) — local supporting artifact.
-- [*build/host-census/persistence-noplugin/reopened.pdf*](<../build/host-census/persistence-noplugin/reopened.pdf>) — local supporting artifact.
-- [*build/host-census/persistence-noplugin/roundtrip.idml*](<../build/host-census/persistence-noplugin/roundtrip.idml>) — local supporting artifact.
-- [*build/host-census/persistence-noplugin/reopened.indd*](<../build/host-census/persistence-noplugin/reopened.indd>) — local supporting artifact.
+- *build/host-census/persistence-noplugin/host.json* — local supporting artifact.
+- *build/host-census/persistence-noplugin/render-comparison.json* — local supporting artifact.
+- *build/host-census/persistence-noplugin/direct.png* — local supporting artifact.
+- *build/host-census/persistence-noplugin/reopened.png* — local supporting artifact.
+- *build/host-census/persistence-noplugin/direct.pdf* — local supporting artifact.
+- *build/host-census/persistence-noplugin/reopened.pdf* — local supporting artifact.
+- *build/host-census/persistence-noplugin/roundtrip.idml* — local supporting artifact.
+- *build/host-census/persistence-noplugin/reopened.indd* — local supporting artifact.
 
 Existing probe: [*tools/jsx/probe-census-persistence.jsx*](<../tools/jsx/probe-census-persistence.jsx>). **Native persistence: PROVEN, finite scope.** Without the plugin, all 20 frames preserve eight sampled character fields through INDD to IDML to INDD save/reopen. PNG at 300 ppi has 0 changed pixels; PDF/X-4:2008 raster comparison has 0 differing channels, and extracted text is equal. The portable record identifies MuPDF via PyMuPDF 1.28.2 at 288 ppi with alpha disabled, PNG at 300 ppi, NumPy 2.5.3, and Pillow 12.3.0. The PDFs have different file hashes, so this is render/text equality, not byte identity. This does not test script-pair creation, metadata, synchronization, or script-pair round-trip. Fourteen PDF preference fields and one EPS field remain unverified by the restoration logger.
 
 ### FX-PAIR-RENDER artifacts
 
 - [*tests/audit/results/pair-persistence-render.json*](<../tests/audit/results/pair-persistence-render.json>)
-- [*build/host-census/pairs-render/before.png*](<../build/host-census/pairs-render/before.png>)
-- [*build/host-census/pairs-render/after.png*](<../build/host-census/pairs-render/after.png>)
-- [*build/host-census/pairs-render/host.json*](<../build/host-census/pairs-render/host.json>)
-- [*build/host-census/pairs-render/pairs.indd*](<../build/host-census/pairs-render/pairs.indd>)
-- [*build/host-census/pairs-render/pairs.idml*](<../build/host-census/pairs-render/pairs.idml>)
-- [*build/host-census/pairs-render/reopened.indd*](<../build/host-census/pairs-render/reopened.indd>)
+- *build/host-census/pairs-render/before.png* (local, not in the repository)
+- *build/host-census/pairs-render/after.png* (local, not in the repository)
+- *build/host-census/pairs-render/host.json* (local, not in the repository)
+- *build/host-census/pairs-render/pairs.indd* (local, not in the repository)
+- *build/host-census/pairs-render/pairs.idml* (local, not in the repository)
+- *build/host-census/pairs-render/reopened.indd* (local, not in the repository)
 
 Existing probe: [*tools/jsx/probe-pair-persistence-render.jsx*](<../tools/jsx/probe-pair-persistence-render.jsx>).
 
 ### FX-ID-REFUSAL artifacts
 
 - [*tests/audit/results/indesign-native-refusal.json*](<../tests/audit/results/indesign-native-refusal.json>)
-- [*build/host-census/victims-refusal/host.json*](<../build/host-census/victims-refusal/host.json>)
-- [*build/host-census/victims-refusal/fixture.indd*](<../build/host-census/victims-refusal/fixture.indd>)
-- [*build/host-census/victims-refusal/native.png*](<../build/host-census/victims-refusal/native.png>)
-- [*build/host-census/victims-refusal/reference.png*](<../build/host-census/victims-refusal/reference.png>)
-- [*build/host-census/victims-refusal/mask.png*](<../build/host-census/victims-refusal/mask.png>)
+- *build/host-census/victims-refusal/host.json* (local, not in the repository)
+- *build/host-census/victims-refusal/fixture.indd* (local, not in the repository)
+- *build/host-census/victims-refusal/native.png* (local, not in the repository)
+- *build/host-census/victims-refusal/reference.png* (local, not in the repository)
+- *build/host-census/victims-refusal/mask.png* (local, not in the repository)
 
 Existing probe: [*tools/jsx/probe-victim-census.jsx*](<../tools/jsx/probe-victim-census.jsx>).
 
@@ -329,7 +329,7 @@ Existing probe: [*tools/jsx/probe-victim-census.jsx*](<../tools/jsx/probe-victim
 ### FX-AI-REJECT artifacts
 
 - [*tests/audit/results/illustrator-native-rejection.json*](<../tests/audit/results/illustrator-native-rejection.json>)
-- [*build/host-census/ai-native-3/host.json*](<../build/host-census/ai-native-3/host.json>)
+- *build/host-census/ai-native-3/host.json* (local, not in the repository)
 
 ### FX-AI-PREP4 artifacts
 
@@ -337,8 +337,8 @@ Existing probe: [*tools/jsx/probe-victim-census.jsx*](<../tools/jsx/probe-victim
 
 - [*plugin/illustrator-probe/PREPARATION_AUDIT.md*](<../plugin/illustrator-probe/PREPARATION_AUDIT.md>)
 - [*plugin/illustrator-probe/README.md*](<../plugin/illustrator-probe/README.md>)
-- [*build/host-census/ai-prep4-frozen-install.json*](<../build/host-census/ai-prep4-frozen-install.json>)
-- [*plugin/illustrator-probe/build/native-prep4-frozen.aip*](<../plugin/illustrator-probe/build/native-prep4-frozen.aip>)
+- *build/host-census/ai-prep4-frozen-install.json* (local, not in the repository)
+- *plugin/illustrator-probe/build/native-prep4-frozen.aip* (local, not in the repository)
 
 **Historical prep-4 evidence: PROVEN for the first two fresh specimen runs.** The [portable lifecycle record](<../tests/audit/results/illustrator-native-lifecycle.json>) identifies Illustrator 30.7.0 build 114R and frozen binary `45fab742d70bfb12497b3735a1e3c9d4b14dd8dc9195551f0221f1c4297b1c78`. Native PIDs 64996 and 78916 each match five runner snapshots. Each run ends with three Go calls, three successful replacements, three accepted inputs, zero latest error, and stroke origin 3 (parameters). Both runs preserve the open two-anchor source through same-process AI save/reopen and reevaluate an endpoint edit afterward. Reopen redraw alone adds no callback. The first run records 230 passing assertions and the second records 231; repeated protocol checks are not independent cases. Independent MuPDF extraction of the first run finds one 8 pt control stroke and one effect fill rectangle, with bounds (100, 196)–(260, 204) in PDF coordinates. The second run writes new AI/PDF fixtures; it is not cross-process reopening of the first run’s files. Full rendering, arbitrary style synchronization, transformed strokes, closed paths, glyphs, topology correction, and missing-plugin fallback remain unverified. [FX-AI-PREP4]
 
@@ -429,10 +429,10 @@ For a new result, append the fixture/subcase ID, host version/build, source/bina
 - [*tests/geometry/topology_freeze.json*](<../tests/geometry/topology_freeze.json>)
 - [*tests/geometry/TOPOLOGY_REVIEW.md*](<../tests/geometry/TOPOLOGY_REVIEW.md>)
 - [*tests/geometry/test_topology_rect_fuzz.py*](<../tests/geometry/test_topology_rect_fuzz.py>)
-- [*tests/geometry/topology_build/topology_region.exe*](<../tests/geometry/topology_build/topology_region.exe>)
-- [*tests/geometry/topology_build/compile.log*](<../tests/geometry/topology_build/compile.log>)
-- [*tests/geometry/topology_build/core_api/topology_core_smoke.exe*](<../tests/geometry/topology_build/core_api/topology_core_smoke.exe>)
-- [*tests/geometry/topology_build/core_api/compile.log*](<../tests/geometry/topology_build/core_api/compile.log>)
+- *tests/geometry/topology_build/topology_region.exe* (local, not in the repository)
+- *tests/geometry/topology_build/compile.log* (local, not in the repository)
+- *tests/geometry/topology_build/core_api/topology_core_smoke.exe* (local, not in the repository)
+- *tests/geometry/topology_build/core_api/compile.log* (local, not in the repository)
 
 The rejected freeze remains historical evidence. The independent review and fuzz test were added after the final core freeze and are inventoried separately. Generated executables and compiler logs are local ignored artifacts; no SDK source is redistributed by this index.
 
@@ -441,11 +441,11 @@ The rejected freeze remains historical evidence. The independent review and fuzz
 - [*illustrator-native-lifecycle.json*](<../tests/audit/results/illustrator-native-lifecycle.json>)
 - [Native load report](<../docs/ILLUSTRATOR_NATIVE_LOAD_REPORT.md>)
 - [Prep-5 lifetime audit](<../plugin/illustrator-probe/PREP5_LIFETIME_AUDIT.md>)
-- [Frozen prep-5 binary, local only](<../plugin/illustrator-probe/build/native-prep5-frozen.aip>)
+- Frozen prep-5 binary, local only (*plugin/illustrator-probe/build/native-prep5-frozen.aip*)
 
 ## Per-user load route
 
-The external Adobe Illustrator 2026 SDK [programmer’s guide, PDF page 9](<../../.workspace/Adobe SDK/Adobe Illustrator 2026 SDK/docs/guides/programmers-guide.pdf#page=9>) documents a user-specific plugin folder and an optional Additional Plug-ins Folder preference. Its Windows example retains a legacy Windows 7 heading; documentation alone does not validate the current host route. Read-only local inspection found *%APPDATA%/Adobe/Adobe Illustrator 30 Settings/en_US/x64/Plug-ins/* present with zero entries. No plugin was installed there or loaded from it during this audit.
+The external Adobe Illustrator 2026 SDK programmer’s guide, PDF page 9 (*docs/guides/programmers-guide.pdf* in the SDK), documents a user-specific plugin folder and an optional Additional Plug-ins Folder preference. Its Windows example retains a legacy Windows 7 heading; documentation alone does not validate the current host route. Read-only local inspection found *%APPDATA%/Adobe/Adobe Illustrator 30 Settings/en_US/x64/Plug-ins/* present with zero entries. No plugin was installed there or loaded from it during this audit.
 
 **UNEXECUTED:** load, initialization, registration, and callback behavior from that folder. Native deployment must respect the no-UAC constraint; no elevated installation or preference change is implied. The bounded next check is a separately authorized owned-host load from the per-user location with binary identity and actual source path recorded. Prefix allocation, effect identity, package signing, and Marketplace acceptance remain separate distribution questions. The SDK stays external and is not redistributed.
 

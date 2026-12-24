@@ -4,7 +4,7 @@ This is a historical matrix, not the current installed-build inventory. The [Nov
 
 Snapshot: September 13, 2026; baseline `c4596837a5e0ea10a68f7b94e2dd368032341334`. This is a finite evidence matrix, not a production compatibility declaration. [The census](<STROKE_DEFECT_AND_LIMITATION_CENSUS.md>) defines classifications, priorities, primary-source notices, and planned experiments. [The fixture index](<../fixtures/FIXTURE_INDEX.md>) resolves the evidence IDs.
 
-**Historical native capability (2026-09-25):** Illustrator region-prep-7 (`47b6b544…`) publishes the reviewed topology core's correction of the marked analytic fixture, through its bridge and through the host's `applyEffect`, and survives undo, redo, and AI save/reopen; region-prep-9 (`a78d4398…`) adds a stroke-behind correction that removes all fill-core damage from a live two-line text fixture, across live edits and a fresh-process reopen. Q20 is closed: Go always ran, and the plugin refused its own input. InDesign now runs route W (`f31dd2c9…`, installed by the owner with the refusal build `15b802eb…` backed up): on the 20-case census it removes all fill-core damage in PNG, PDF, and EPS export, and the PDF keeps live text; across the 12 saved fixture documents it reaches the strokes-first oracle within every frame, in PDF and print output alike; on screen the owner saw the correction, and a save after interrupted redraws kept every stroke; overlap between separate frames stays native. Route W is now certified within a text frame against a same-day native control, across live and flattened PDF, EPS, PostScript, PNG, save, reopen, IDML, editing, and undo, with a bounded edge ring and frame-crossing order unsupported: [certification](ROUTE_W_CERTIFICATION_2026-09-25.md). Route X (`1e7c417e…`, installed 2026-09-26) extends it across the frames and columns of one story, in every output including background PDF export, and keeps InDesign's stacking between independent frames: [cross-frame research](CROSS_FRAME_RESEARCH_2026-09-26.md). Details and every status: [research revival](<STROKEMASTER_RESEARCH_REVIVAL_2026-09-25.md>). [FX-ID-REFUSAL], [FX-AI-PREP5]
+**Historical native capability (2026-09-25):** Illustrator region-prep-7 (`47b6b544…`) publishes the reviewed topology core's correction of the marked analytic fixture, through its bridge and through the host's `applyEffect`, and survives undo, redo, and AI save/reopen; region-prep-9 (`a78d4398…`) adds a stroke-behind correction that removes all fill-core damage from a live two-line text fixture, across live edits and a fresh-process reopen. Q20 is closed: Go always ran, and the plugin refused its own input. InDesign now runs route W (`f31dd2c9…`, installed by hand with the refusal build `15b802eb…` backed up): on the 20-case census it removes all fill-core damage in PNG, PDF, and EPS export, and the PDF keeps live text; across the 12 saved fixture documents it reaches the strokes-first oracle within every frame, in PDF and print output alike; on screen the correction was seen by eye, and a save after interrupted redraws kept every stroke; overlap between separate frames stays native. Route W is now certified within a text frame against a same-day native control, across live and flattened PDF, EPS, PostScript, PNG, save, reopen, IDML, editing, and undo, with a bounded edge ring and frame-crossing order unsupported: [certification](ROUTE_W_CERTIFICATION_2026-09-25.md). Route X (`1e7c417e…`, installed 2026-09-26) extends it across the frames and columns of one story, in every output including background PDF export, and keeps InDesign's stacking between independent frames: [cross-frame research](CROSS_FRAME_RESEARCH_2026-09-26.md). Details and every status: [research revival](<STROKEMASTER_RESEARCH_REVIVAL_2026-09-25.md>). [FX-ID-REFUSAL], [FX-AI-PREP5]
 
 **Standalone topology: bounded approval.** The [independent review](<../tests/geometry/TOPOLOGY_REVIEW.md>) closes the reproduced protected-retention and remote/multipart-envelope failures at snapshot `f92abc24…`. All 24 exact remote-envelope orders refuse before union; all 24 tight controls retain the hole. The 80 seeded rectangle unions pass with 6,415 independent membership checks and zero refusals. Geometry discovery passes 72 tests with six dependency skips; those six separately pass in the repository environment. The core caller passes 43 checks. This establishes finite standalone polygon/API behavior; native topology integration, raw winding, curves, and universal numerical bounds remain unverified. [FX-TOPOLOGY]
 
@@ -147,120 +147,120 @@ A new result must name the immutable input, host build, plugin/source identity, 
 
 [SDK-AI]: <STROKE_DEFECT_AND_LIMITATION_CENSUS.md#sdk-ai>
 
-[FX-CORPUS]: <fixtures/FIXTURE_INDEX.md#fx-corpus>
+[FX-CORPUS]: <../fixtures/FIXTURE_INDEX.md#fx-corpus>
 
-[FX-A]: <fixtures/FIXTURE_INDEX.md#fx-a>
+[FX-A]: <../fixtures/FIXTURE_INDEX.md#fx-a>
 
-[FX-B]: <fixtures/FIXTURE_INDEX.md#fx-b>
+[FX-B]: <../fixtures/FIXTURE_INDEX.md#fx-b>
 
-[FX-C]: <fixtures/FIXTURE_INDEX.md#fx-c>
+[FX-C]: <../fixtures/FIXTURE_INDEX.md#fx-c>
 
-[FX-D]: <fixtures/FIXTURE_INDEX.md#fx-d>
+[FX-D]: <../fixtures/FIXTURE_INDEX.md#fx-d>
 
-[FX-D-CONTOURS]: <fixtures/FIXTURE_INDEX.md#fx-d-contours>
+[FX-D-CONTOURS]: <../fixtures/FIXTURE_INDEX.md#fx-d-contours>
 
-[FX-D-FAITHFUL]: <fixtures/FIXTURE_INDEX.md#fx-d-faithful>
+[FX-D-FAITHFUL]: <../fixtures/FIXTURE_INDEX.md#fx-d-faithful>
 
-[FX-D-HOOK]: <fixtures/FIXTURE_INDEX.md#fx-d-hook>
+[FX-D-HOOK]: <../fixtures/FIXTURE_INDEX.md#fx-d-hook>
 
-[FX-N]: <fixtures/FIXTURE_INDEX.md#fx-n>
+[FX-N]: <../fixtures/FIXTURE_INDEX.md#fx-n>
 
-[FX-S]: <fixtures/FIXTURE_INDEX.md#fx-s>
+[FX-S]: <../fixtures/FIXTURE_INDEX.md#fx-s>
 
-[FX-T]: <fixtures/FIXTURE_INDEX.md#fx-t>
+[FX-T]: <../fixtures/FIXTURE_INDEX.md#fx-t>
 
-[FX-VICTIM]: <fixtures/FIXTURE_INDEX.md#fx-victim>
+[FX-VICTIM]: <../fixtures/FIXTURE_INDEX.md#fx-victim>
 
-[FX-FILLMASK]: <fixtures/FIXTURE_INDEX.md#fx-fillmask>
+[FX-FILLMASK]: <../fixtures/FIXTURE_INDEX.md#fx-fillmask>
 
-[FX-PRESERVE]: <fixtures/FIXTURE_INDEX.md#fx-preserve>
+[FX-PRESERVE]: <../fixtures/FIXTURE_INDEX.md#fx-preserve>
 
-[FX-SYNC]: <fixtures/FIXTURE_INDEX.md#fx-sync>
+[FX-SYNC]: <../fixtures/FIXTURE_INDEX.md#fx-sync>
 
-[FX-OUTLINE]: <fixtures/FIXTURE_INDEX.md#fx-outline>
+[FX-OUTLINE]: <../fixtures/FIXTURE_INDEX.md#fx-outline>
 
-[FX-ZERO]: <fixtures/FIXTURE_INDEX.md#fx-zero>
+[FX-ZERO]: <../fixtures/FIXTURE_INDEX.md#fx-zero>
 
-[FX-OVERPRINT]: <fixtures/FIXTURE_INDEX.md#fx-overprint>
+[FX-OVERPRINT]: <../fixtures/FIXTURE_INDEX.md#fx-overprint>
 
-[FX-AI-OUTLINE]: <fixtures/FIXTURE_INDEX.md#fx-ai-outline>
+[FX-AI-OUTLINE]: <../fixtures/FIXTURE_INDEX.md#fx-ai-outline>
 
-[FX-AI-REGIONS]: <fixtures/FIXTURE_INDEX.md#fx-ai-regions>
+[FX-AI-REGIONS]: <../fixtures/FIXTURE_INDEX.md#fx-ai-regions>
 
-[FX-AI-BUILD]: <fixtures/FIXTURE_INDEX.md#fx-ai-build>
+[FX-AI-BUILD]: <../fixtures/FIXTURE_INDEX.md#fx-ai-build>
 
-[FX-AI-EXTREME]: <fixtures/FIXTURE_INDEX.md#fx-ai-extreme>
+[FX-AI-EXTREME]: <../fixtures/FIXTURE_INDEX.md#fx-ai-extreme>
 
-[FX-GLOBAL]: <fixtures/FIXTURE_INDEX.md#fx-global>
+[FX-GLOBAL]: <../fixtures/FIXTURE_INDEX.md#fx-global>
 
-[FX-VICTIM20]: <fixtures/FIXTURE_INDEX.md#fx-victim20>
+[FX-VICTIM20]: <../fixtures/FIXTURE_INDEX.md#fx-victim20>
 
-[FX-AI-LOAD]: <fixtures/FIXTURE_INDEX.md#fx-ai-load>
+[FX-AI-LOAD]: <../fixtures/FIXTURE_INDEX.md#fx-ai-load>
 
-[PLAN-ID-LAYOUT]: <fixtures/FIXTURE_INDEX.md#plan-id-layout>
+[PLAN-ID-LAYOUT]: <../fixtures/FIXTURE_INDEX.md#plan-id-layout>
 
-[PLAN-ID-SHAPING]: <fixtures/FIXTURE_INDEX.md#plan-id-shaping>
+[PLAN-ID-SHAPING]: <../fixtures/FIXTURE_INDEX.md#plan-id-shaping>
 
-[PLAN-ID-TRANSFORM]: <fixtures/FIXTURE_INDEX.md#plan-id-transform>
+[PLAN-ID-TRANSFORM]: <../fixtures/FIXTURE_INDEX.md#plan-id-transform>
 
-[PLAN-ID-OUTPUT]: <fixtures/FIXTURE_INDEX.md#plan-id-output>
+[PLAN-ID-OUTPUT]: <../fixtures/FIXTURE_INDEX.md#plan-id-output>
 
-[PLAN-AI-BASIC]: <fixtures/FIXTURE_INDEX.md#plan-ai-basic>
+[PLAN-AI-BASIC]: <../fixtures/FIXTURE_INDEX.md#plan-ai-basic>
 
-[PLAN-AI-ALIGN]: <fixtures/FIXTURE_INDEX.md#plan-ai-align>
+[PLAN-AI-ALIGN]: <../fixtures/FIXTURE_INDEX.md#plan-ai-align>
 
-[PLAN-AI-APPEARANCE]: <fixtures/FIXTURE_INDEX.md#plan-ai-appearance>
+[PLAN-AI-APPEARANCE]: <../fixtures/FIXTURE_INDEX.md#plan-ai-appearance>
 
-[PLAN-AI-EFFECTS]: <fixtures/FIXTURE_INDEX.md#plan-ai-effects>
+[PLAN-AI-EFFECTS]: <../fixtures/FIXTURE_INDEX.md#plan-ai-effects>
 
-[PLAN-AI-WIDTH]: <fixtures/FIXTURE_INDEX.md#plan-ai-width>
+[PLAN-AI-WIDTH]: <../fixtures/FIXTURE_INDEX.md#plan-ai-width>
 
-[PLAN-AI-DASH]: <fixtures/FIXTURE_INDEX.md#plan-ai-dash>
+[PLAN-AI-DASH]: <../fixtures/FIXTURE_INDEX.md#plan-ai-dash>
 
-[PLAN-AI-BRUSH-CALLIGRAPHIC]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-calligraphic>
+[PLAN-AI-BRUSH-CALLIGRAPHIC]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-calligraphic>
 
-[PLAN-AI-BRUSH-SCATTER]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-scatter>
+[PLAN-AI-BRUSH-SCATTER]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-scatter>
 
-[PLAN-AI-BRUSH-ART]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-art>
+[PLAN-AI-BRUSH-ART]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-art>
 
-[PLAN-AI-BRUSH-PATTERN]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-pattern>
+[PLAN-AI-BRUSH-PATTERN]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-pattern>
 
-[PLAN-AI-BRUSH-BRISTLE]: <fixtures/FIXTURE_INDEX.md#plan-ai-brush-bristle>
+[PLAN-AI-BRUSH-BRISTLE]: <../fixtures/FIXTURE_INDEX.md#plan-ai-brush-bristle>
 
-[PLAN-AI-TEXT]: <fixtures/FIXTURE_INDEX.md#plan-ai-text>
+[PLAN-AI-TEXT]: <../fixtures/FIXTURE_INDEX.md#plan-ai-text>
 
-[PLAN-AI-TOPOLOGY]: <fixtures/FIXTURE_INDEX.md#plan-ai-topology>
+[PLAN-AI-TOPOLOGY]: <../fixtures/FIXTURE_INDEX.md#plan-ai-topology>
 
-[PLAN-AI-GROUPS]: <fixtures/FIXTURE_INDEX.md#plan-ai-groups>
+[PLAN-AI-GROUPS]: <../fixtures/FIXTURE_INDEX.md#plan-ai-groups>
 
-[PLAN-AI-TRANSFORM]: <fixtures/FIXTURE_INDEX.md#plan-ai-transform>
+[PLAN-AI-TRANSFORM]: <../fixtures/FIXTURE_INDEX.md#plan-ai-transform>
 
-[PLAN-AI-PERSIST]: <fixtures/FIXTURE_INDEX.md#plan-ai-persist>
+[PLAN-AI-PERSIST]: <../fixtures/FIXTURE_INDEX.md#plan-ai-persist>
 
-[PLAN-CORE-ADVERSARIAL]: <fixtures/FIXTURE_INDEX.md#plan-core-adversarial>
+[PLAN-CORE-ADVERSARIAL]: <../fixtures/FIXTURE_INDEX.md#plan-core-adversarial>
 
-[PLAN-SAFETY]: <fixtures/FIXTURE_INDEX.md#plan-safety>
+[PLAN-SAFETY]: <../fixtures/FIXTURE_INDEX.md#plan-safety>
 
-[PLAN-PERFORMANCE]: <fixtures/FIXTURE_INDEX.md#plan-performance>
+[PLAN-PERFORMANCE]: <../fixtures/FIXTURE_INDEX.md#plan-performance>
 
-[PLAN-ID-ABI]: <fixtures/FIXTURE_INDEX.md#plan-id-abi>
+[PLAN-ID-ABI]: <../fixtures/FIXTURE_INDEX.md#plan-id-abi>
 
-[PLAN-AI-UPSTREAM]: <fixtures/FIXTURE_INDEX.md#plan-ai-upstream>
+[PLAN-AI-UPSTREAM]: <../fixtures/FIXTURE_INDEX.md#plan-ai-upstream>
 
-[PLAN-AI-EMPTY]: <fixtures/FIXTURE_INDEX.md#plan-ai-empty>
+[PLAN-AI-EMPTY]: <../fixtures/FIXTURE_INDEX.md#plan-ai-empty>
 
-[PLAN-NOHARM]: <fixtures/FIXTURE_INDEX.md#plan-noharm>
+[PLAN-NOHARM]: <../fixtures/FIXTURE_INDEX.md#plan-noharm>
 
-[FX-PERSISTENCE20]: <fixtures/FIXTURE_INDEX.md#fx-persistence20>
+[FX-PERSISTENCE20]: <../fixtures/FIXTURE_INDEX.md#fx-persistence20>
 
-[FX-PAIR-RENDER]: <fixtures/FIXTURE_INDEX.md#fx-pair-render>
+[FX-PAIR-RENDER]: <../fixtures/FIXTURE_INDEX.md#fx-pair-render>
 
-[FX-ID-REFUSAL]: <fixtures/FIXTURE_INDEX.md#fx-id-refusal>
+[FX-ID-REFUSAL]: <../fixtures/FIXTURE_INDEX.md#fx-id-refusal>
 
-[FX-AI-REJECT]: <fixtures/FIXTURE_INDEX.md#fx-ai-reject>
+[FX-AI-REJECT]: <../fixtures/FIXTURE_INDEX.md#fx-ai-reject>
 
-[FX-AI-PREP4]: <fixtures/FIXTURE_INDEX.md#fx-ai-prep4>
+[FX-AI-PREP4]: <../fixtures/FIXTURE_INDEX.md#fx-ai-prep4>
 
-[FX-TOPOLOGY]: <fixtures/FIXTURE_INDEX.md#fx-topology>
+[FX-TOPOLOGY]: <../fixtures/FIXTURE_INDEX.md#fx-topology>
 
-[FX-AI-PREP5]: <fixtures/FIXTURE_INDEX.md#fx-ai-prep5>
+[FX-AI-PREP5]: <../fixtures/FIXTURE_INDEX.md#fx-ai-prep5>
