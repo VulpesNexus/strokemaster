@@ -442,7 +442,7 @@ def main():
     r.add_argument("--build", required=True)
     r.add_argument("--only")
     r.add_argument("--budget", type=float, default=0)
-    r.add_argument("--year", type=int, choices=(2026, 2027), default=2026, help="the Illustrator to run in")
+    r.add_argument("--year", type=int, choices=(2026, 2027), default=int(os.environ.get("ISE_ILLUSTRATOR_YEAR") or 2026), help="the Illustrator to run in (default: ISE_ILLUSTRATOR_YEAR, else 2026)")
     m = sub.add_parser("measure")
     m.add_argument("--out", required=True)
     c = sub.add_parser("compare")
