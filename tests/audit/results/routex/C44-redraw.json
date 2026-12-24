@@ -1,0 +1,2055 @@
+{
+ "schema": 1,
+ "session": "C44",
+ "label": "redraw stress, engine 25c076c3 (1.2.2) with panel 1bb74a7c, in a process of its own after C44, InDesign 21.6.1.79",
+ "user_presets": {
+  "U1": "user-defined preset (name kept out of the repository)",
+  "U2": "user-defined preset (name kept out of the repository)"
+ },
+ "ghostscript": "9.23",
+ "corpus_sha256": {
+  "cert-C.indd": "b1d134dd866ed82515f65c694774a698e58652f15133dcf9e6be2d8a7b1f7842",
+  "cert-C.manifest.json": "a4fbc86b7a0ae26adf655ac38b5c06c46249f0ac98d88b7546ff295ff42c37cf",
+  "cert-E.indd": "5498dcb612527e1a289af026efa5bdf3849204fba25ecfccf75898f6822e6e71",
+  "cert-E.manifest.json": "0d35ae8aca2b9972a3cbf0ab24d3957145fe3c810defaf3b1d07d6f4b8e08b3e",
+  "cert-T.indd": "28fe6428e70872a8963ad8803c4818dde67a81b061fa4e944c8255907b09fbbb",
+  "cert-T.manifest.json": "0e96ce13160fe213ae26135fdcc4f3fd70d4bdaaa997ae87699be80d3933ff54",
+  "cert-X.indd": "29237a413ebddba2d7cff7323ab22bb38444f5df9b62d436b5d85ec63c4b62ff",
+  "cert-X.manifest.json": "bfe9acb60ba4cb53639d613bb53fe2a5f704540345808c6b563a5982b18bcc8a",
+  "cert-X2.indd": "84a9eb6f3fe909613b6d4ee3d4f9341c374a6c9442e771dbc80ed610e4324456",
+  "cert-X2.manifest.json": "6fd323fb40e69a6d0e5665ced1c93e51582383be7efdb0d2cefef8c229198b34",
+  "victims.host.json": "4c647cc87df681c8f5bb1bd415116aad8264f41c3a3330352d47ea5bab534309",
+  "victims.indd": "f3270a31c9d39801a9ff57dbc30c1eb1909cac098b42a2ef47cf08027b06d7e2",
+  "victims.manifest.json": "6357c939a0671d69a2e8bde9fad5a260f2aa8c08f4ed32ab8175845a13117ca4",
+  "victims.mask.png": "31885db1f056aa5496a524af261517fbd59e343f10891e4e79b6ef84b1572c88",
+  "victims.reference.png": "15f3d988ff0fee1f95900ceeb416da00844a596421c85fbdbbc2d913c523e378"
+ },
+ "jobs": {
+  "V.out": {
+   "error": null,
+   "prep": [],
+   "ms": 7192,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1225,
+     "bytes": 80276,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 155,
+     "bytes": 405680,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 217,
+     "bytes": 404454,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png300.png",
+     "kind": "png",
+     "ms": 1056,
+     "bytes": 137438,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2586,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 357,
+     "bytes": 1050117,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1223,
+     "bytes": 932613,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x1000"
+    }
+   ]
+  },
+  "V.out.lowno": {
+   "error": null,
+   "prep": [
+    "flatten:LOW:no:yes -> spreads=1 balance=0"
+   ],
+   "ms": 1083,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "a4low.pdf",
+     "kind": "pdf",
+     "ms": 774,
+     "bytes": 64849,
+     "error": null,
+     "log": "override acrobatCompatibility=ACROBAT_4; route=preferences compat=ACROBAT_4 std=NONE color=UNCHANGED_COLOR_SPACE"
+    }
+   ]
+  },
+  "V.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=20"
+   ],
+   "ms": 6680,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1179,
+     "bytes": 70813,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 156,
+     "bytes": 398890,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 140,
+     "bytes": 396716,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png300.png",
+     "kind": "png",
+     "ms": 1062,
+     "bytes": 78487,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2595,
+     "bytes": 240046,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 153,
+     "bytes": 187746,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1016,
+     "bytes": 865884,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x1000"
+    }
+   ]
+  },
+  "V.fill.lowno": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=20",
+    "flatten:LOW:no:yes -> spreads=1 balance=0"
+   ],
+   "ms": 1500,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "a4low.pdf",
+     "kind": "pdf",
+     "ms": 813,
+     "bytes": 47704,
+     "error": null,
+     "log": "override acrobatCompatibility=ACROBAT_4; route=preferences compat=ACROBAT_4 std=NONE color=UNCHANGED_COLOR_SPACE"
+    }
+   ]
+  },
+  "V.ref": {
+   "error": null,
+   "prep": [
+    "splitReference -> frames=20 skippedThreadedOrEmpty=0"
+   ],
+   "ms": 7527,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1183,
+     "bytes": 96266,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 156,
+     "bytes": 405866,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 169,
+     "bytes": 403062,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png300.png",
+     "kind": "png",
+     "ms": 997,
+     "bytes": 125607,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2729,
+     "bytes": 335375,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 194,
+     "bytes": 220651,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1288,
+     "bytes": 898813,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x1000"
+    }
+   ]
+  },
+  "V.ref.lowno": {
+   "error": null,
+   "prep": [
+    "splitReference -> frames=20 skippedThreadedOrEmpty=0",
+    "flatten:LOW:no:yes -> spreads=1 balance=0"
+   ],
+   "ms": 1588,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "a4low.pdf",
+     "kind": "pdf",
+     "ms": 763,
+     "bytes": 66738,
+     "error": null,
+     "log": "override acrobatCompatibility=ACROBAT_4; route=preferences compat=ACROBAT_4 std=NONE color=UNCHANGED_COLOR_SPACE"
+    }
+   ]
+  },
+  "V.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=1 hidden=0"
+   ],
+   "ms": 1395,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask300.png",
+     "kind": "png",
+     "ms": 139,
+     "bytes": 25686,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 495,
+     "bytes": 80723,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "E.out": {
+   "error": null,
+   "prep": [],
+   "ms": 4046,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1158,
+     "bytes": 85983,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 149,
+     "bytes": 409098,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1277,
+     "bytes": 387065,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1172,
+     "bytes": 1171805,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x795"
+    }
+   ]
+  },
+  "E.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=15"
+   ],
+   "ms": 3962,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1201,
+     "bytes": 73467,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 150,
+     "bytes": 399215,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1044,
+     "bytes": 285344,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1176,
+     "bytes": 1114808,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x795"
+    }
+   ]
+  },
+  "E.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=2 hidden=0"
+   ],
+   "ms": 1138,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 474,
+     "bytes": 99742,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "X.out": {
+   "error": null,
+   "prep": [],
+   "ms": 7767,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1242,
+     "bytes": 107009,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 205,
+     "bytes": 418312,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 275,
+     "bytes": 417088,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3603,
+     "bytes": 438397,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 483,
+     "bytes": 2150830,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1453,
+     "bytes": 1017547,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x1190"
+    }
+   ]
+  },
+  "X.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=28"
+   ],
+   "ms": 6770,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1199,
+     "bytes": 87953,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 164,
+     "bytes": 399580,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 183,
+     "bytes": 397373,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3309,
+     "bytes": 304993,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 128,
+     "bytes": 255789,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1306,
+     "bytes": 870986,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x1190"
+    }
+   ]
+  },
+  "X.ref": {
+   "error": null,
+   "prep": [
+    "storyReference -> frames=16 skippedThreadedOrEmpty=22 threadedStories=10 skippedCrossLayerOrMixed=XB7a,XD2a"
+   ],
+   "ms": 8659,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1245,
+     "bytes": 118996,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 182,
+     "bytes": 404309,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 222,
+     "bytes": 414057,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3786,
+     "bytes": 430067,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 307,
+     "bytes": 586252,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1389,
+     "bytes": 949630,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x1190"
+    }
+   ]
+  },
+  "X.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=4 hidden=0"
+   ],
+   "ms": 2093,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 648,
+     "bytes": 103005,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "T.out": {
+   "error": null,
+   "prep": [],
+   "ms": 7025,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 307,
+     "bytes": 91939,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 324,
+     "bytes": 436100,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 687,
+     "bytes": 448946,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "a4.pdf",
+     "kind": "pdf",
+     "ms": 916,
+     "bytes": 62315,
+     "error": null,
+     "log": "override acrobatCompatibility=ACROBAT_4; route=preferences compat=ACROBAT_4 std=NONE color=UNCHANGED_COLOR_SPACE"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2015,
+     "bytes": 213044,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 651,
+     "bytes": 601942,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1742,
+     "bytes": 1084032,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x600"
+    }
+   ]
+  },
+  "T.out.lowno": {
+   "error": null,
+   "prep": [
+    "flatten:LOW:no:yes -> spreads=1 balance=0"
+   ],
+   "ms": 2385,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "a4low.pdf",
+     "kind": "pdf",
+     "ms": 823,
+     "bytes": 61851,
+     "error": null,
+     "log": "override acrobatCompatibility=ACROBAT_4; route=preferences compat=ACROBAT_4 std=NONE color=UNCHANGED_COLOR_SPACE"
+    }
+   ]
+  },
+  "T.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=12"
+   ],
+   "ms": 6463,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1248,
+     "bytes": 82959,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 293,
+     "bytes": 429326,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 191,
+     "bytes": 410173,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "a4.pdf",
+     "kind": "pdf",
+     "ms": 452,
+     "bytes": 21459,
+     "error": null,
+     "log": "override acrobatCompatibility=ACROBAT_4; route=preferences compat=ACROBAT_4 std=NONE color=UNCHANGED_COLOR_SPACE"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1900,
+     "bytes": 154615,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 114,
+     "bytes": 234353,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1441,
+     "bytes": 965774,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x600"
+    }
+   ]
+  },
+  "T.fill.lowno": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=12",
+    "flatten:LOW:no:yes -> spreads=1 balance=0"
+   ],
+   "ms": 1014,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "a4low.pdf",
+     "kind": "pdf",
+     "ms": 667,
+     "bytes": 50746,
+     "error": null,
+     "log": "override acrobatCompatibility=ACROBAT_4; route=preferences compat=ACROBAT_4 std=NONE color=UNCHANGED_COLOR_SPACE"
+    }
+   ]
+  },
+  "T.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=6 hidden=0"
+   ],
+   "ms": 1158,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 282,
+     "bytes": 40338,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "C.out": {
+   "error": null,
+   "prep": [],
+   "ms": 4712,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1148,
+     "bytes": 61934,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "press.pdf",
+     "kind": "pdf",
+     "ms": 1129,
+     "bytes": 59377,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 138,
+     "bytes": 399071,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 601,
+     "bytes": 151653,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1239,
+     "bytes": 900201,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x405"
+    }
+   ]
+  },
+  "C.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=8"
+   ],
+   "ms": 4583,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1142,
+     "bytes": 55750,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "press.pdf",
+     "kind": "pdf",
+     "ms": 1149,
+     "bytes": 53404,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 132,
+     "bytes": 396969,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 471,
+     "bytes": 95763,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1317,
+     "bytes": 869073,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x405"
+    }
+   ]
+  },
+  "C.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=1 hidden=0"
+   ],
+   "ms": 689,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 190,
+     "bytes": 27208,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.save": {
+   "error": null,
+   "prep": [],
+   "ms": 2015,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "saved.indd",
+     "kind": "indd",
+     "ms": 759,
+     "bytes": 1245184,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "victims.idml",
+     "kind": "idml",
+     "ms": 162,
+     "bytes": 57878,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "package",
+     "kind": "pkg",
+     "ms": 795,
+     "bytes": -1,
+     "error": null,
+     "log": "package returned true"
+    }
+   ]
+  },
+  "RT.reopen": {
+   "error": null,
+   "prep": [],
+   "ms": 4175,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1142,
+     "bytes": 80502,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2646,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.idml": {
+   "error": null,
+   "prep": [],
+   "ms": 5789,
+   "state": "saved=false modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1167,
+     "bytes": 81221,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2988,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "from-idml.indd",
+     "kind": "indd",
+     "ms": 966,
+     "bytes": 1286144,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.idml-reopen": {
+   "error": null,
+   "prep": [],
+   "ms": 4777,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1184,
+     "bytes": 81686,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3110,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.package": {
+   "error": null,
+   "prep": [],
+   "ms": 4598,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1199,
+     "bytes": 80500,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3001,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.place-hqp.out": {
+   "error": null,
+   "prep": [],
+   "ms": 4198,
+   "state": "saved=false modified=true",
+   "placed": "PDF bounds=-5.6843418860808e-14,0,1000,800",
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 603,
+     "bytes": 21016,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2575,
+     "bytes": 345049,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.place-hqp.fill": {
+   "error": null,
+   "prep": [],
+   "ms": 2939,
+   "state": "saved=false modified=true",
+   "placed": "PDF bounds=-5.6843418860808e-14,0,1000,800",
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 62,
+     "bytes": 11633,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2633,
+     "bytes": 240228,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.place-x4.out": {
+   "error": null,
+   "prep": [],
+   "ms": 3458,
+   "state": "saved=false modified=true",
+   "placed": "PDF bounds=-5.6843418860808e-14,0,1000,800",
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 90,
+     "bytes": 21454,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3067,
+     "bytes": 345043,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.place-x4.fill": {
+   "error": null,
+   "prep": [],
+   "ms": 3023,
+   "state": "saved=false modified=true",
+   "placed": "PDF bounds=-5.6843418860808e-14,0,1000,800",
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 63,
+     "bytes": 12072,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2774,
+     "bytes": 240727,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.place-x1a.out": {
+   "error": null,
+   "prep": [],
+   "ms": 1689,
+   "state": "saved=false modified=true",
+   "placed": "PDF bounds=-5.6843418860808e-14,0,1000,800",
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 63,
+     "bytes": 21301,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1415,
+     "bytes": 343301,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.place-x1a.fill": {
+   "error": null,
+   "prep": [],
+   "ms": 1565,
+   "state": "saved=false modified=true",
+   "placed": "PDF bounds=-5.6843418860808e-14,0,1000,800",
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 136,
+     "bytes": 10720,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1240,
+     "bytes": 241744,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.place-eps.out": {
+   "error": null,
+   "prep": [],
+   "ms": 2238,
+   "state": "saved=false modified=true",
+   "placed": "EPS bounds=-5.6843418860808e-14,0,1000,800",
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 353,
+     "bytes": 239070,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1427,
+     "bytes": 343128,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "RT.place-eps.fill": {
+   "error": null,
+   "prep": [],
+   "ms": 1801,
+   "state": "saved=false modified=true",
+   "placed": "EPS bounds=-5.6843418860808e-14,0,1000,800",
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 213,
+     "bytes": 9023,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1187,
+     "bytes": 241511,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SAVED.saved": {
+   "error": null,
+   "prep": [],
+   "ms": 4342,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1098,
+     "bytes": 80437,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2860,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SAVED.from-idml": {
+   "error": null,
+   "prep": [],
+   "ms": 4109,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1108,
+     "bytes": 81605,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2653,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SAVED.ED1-edited": {
+   "error": null,
+   "prep": [],
+   "ms": 4370,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1078,
+     "bytes": 79828,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 2880,
+     "bytes": 348141,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SAVED.ED2-edited": {
+   "error": null,
+   "prep": [],
+   "ms": 2885,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1083,
+     "bytes": 89782,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1363,
+     "bytes": 411021,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "X2.out": {
+   "error": null,
+   "prep": [],
+   "ms": 4257,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1113,
+     "bytes": 90725,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 121,
+     "bytes": 420725,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 117,
+     "bytes": 420851,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1019,
+     "bytes": 272993,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 140,
+     "bytes": 291594,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1133,
+     "bytes": 969967,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x600"
+    }
+   ]
+  },
+  "X2.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=9"
+   ],
+   "ms": 3711,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1067,
+     "bytes": 66874,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 77,
+     "bytes": 398871,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 73,
+     "bytes": 398997,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 739,
+     "bytes": 200301,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 75,
+     "bytes": 186145,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 1271,
+     "bytes": 864518,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x600"
+    }
+   ]
+  },
+  "X2.ref": {
+   "error": null,
+   "prep": [
+    "storyReference -> frames=1 skippedThreadedOrEmpty=14 threadedStories=7 skippedCrossLayerOrMixed=281 (not all text frames)"
+   ],
+   "ms": 3776,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1096,
+     "bytes": 82186,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x4.pdf",
+     "kind": "pdf",
+     "ms": 76,
+     "bytes": 399907,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "x1a.pdf",
+     "kind": "pdf",
+     "ms": 79,
+     "bytes": 400032,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 837,
+     "bytes": 260425,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "eps.eps",
+     "kind": "eps",
+     "ms": 73,
+     "bytes": 196460,
+     "error": null,
+     "log": ""
+    },
+    {
+     "file": "pshigh.ps",
+     "kind": "ps",
+     "ms": 912,
+     "bytes": 874833,
+     "error": null,
+     "log": "copies refused: The property's value is locked and cannot be changed.; textAsBlack refused: The property is not applicable in the current state.; ppd=Adobe PDF flattener=[High Resolution] level=LEVEL_3 color=COMPOSITE_CMYK paper=CUSTOM 800x600"
+    }
+   ]
+  },
+  "X2.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=5 hidden=0"
+   ],
+   "ms": 1105,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 306,
+     "bytes": 65521,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "ED1.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=20"
+   ],
+   "ms": 4635,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1171,
+     "bytes": 72699,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3001,
+     "bytes": 242672,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "ED1.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=1 hidden=0"
+   ],
+   "ms": 1368,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 518,
+     "bytes": 81593,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "ED2.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=16"
+   ],
+   "ms": 3788,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1490,
+     "bytes": 76494,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 1062,
+     "bytes": 290865,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "ED2.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=2 hidden=0"
+   ],
+   "ms": 2313,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 705,
+     "bytes": 104483,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "ED4.fill": {
+   "error": null,
+   "prep": [
+    "fillOnly -> stories=27"
+   ],
+   "ms": 8013,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 3361,
+     "bytes": 88339,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3488,
+     "bytes": 333705,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "ED4.mask": {
+   "error": null,
+   "prep": [
+    "mask -> emptied=4 hidden=0"
+   ],
+   "ms": 6575,
+   "state": "saved=true modified=true",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "mask600.png",
+     "kind": "png",
+     "ms": 3873,
+     "bytes": 119160,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SUITE.A-minimal": {
+   "error": null,
+   "prep": [],
+   "ms": 2503,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1182,
+     "bytes": 104952,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png300.png",
+     "kind": "png",
+     "ms": 933,
+     "bytes": 181617,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SUITE.B-miter": {
+   "error": null,
+   "prep": [],
+   "ms": 2417,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1298,
+     "bytes": 362904,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png300.png",
+     "kind": "png",
+     "ms": 751,
+     "bytes": 545583,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SUITE.C-attribute-sweep": {
+   "error": null,
+   "prep": [],
+   "ms": 2129,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1247,
+     "bytes": 202831,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png300.png",
+     "kind": "png",
+     "ms": 443,
+     "bytes": 133834,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SUITE.N-transparency": {
+   "error": null,
+   "prep": [],
+   "ms": 3911,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1384,
+     "bytes": 124968,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png300.png",
+     "kind": "png",
+     "ms": 1435,
+     "bytes": 295303,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "SUITE.S-split": {
+   "error": null,
+   "prep": [],
+   "ms": 3248,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 2320,
+     "bytes": 84155,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png300.png",
+     "kind": "png",
+     "ms": 237,
+     "bytes": 89904,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "REDRAW.redraw-save-15": {
+   "error": null,
+   "prep": [],
+   "ms": 4781,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1314,
+     "bytes": 80501,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3027,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "REDRAW.redraw-save-30": {
+   "error": null,
+   "prep": [],
+   "ms": 4646,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1160,
+     "bytes": 80518,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3097,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "REDRAW.redraw-save-45": {
+   "error": null,
+   "prep": [],
+   "ms": 4611,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1131,
+     "bytes": 80567,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3051,
+     "bytes": 345455,
+     "error": null,
+     "log": ""
+    }
+   ]
+  },
+  "REDRAW.redraw-save-60": {
+   "error": null,
+   "prep": [],
+   "ms": 4692,
+   "state": "saved=true modified=false",
+   "placed": null,
+   "outputs": [
+    {
+     "file": "hqp.pdf",
+     "kind": "pdf",
+     "ms": 1143,
+     "bytes": 80501,
+     "error": null,
+     "log": "route=preset"
+    },
+    {
+     "file": "png600.png",
+     "kind": "png",
+     "ms": 3246,
+     "bytes": 344849,
+     "error": null,
+     "log": ""
+    }
+   ]
+  }
+ },
+ "sources": {},
+ "redraw": {
+  "steps": 60,
+  "actions": {
+   "display": 5,
+   "zoom": 16,
+   "ERROR": 1,
+   "toggle": 10,
+   "page": 6,
+   "minimize": 5,
+   "fit": 10,
+   "screen": 7
+  },
+  "errors": [
+   "ERROR Object reference not set to an instance of an object."
+  ],
+  "saves": [
+   {
+    "step": 15,
+    "vc05_weight": 3,
+    "outputs": {
+     "hqp.pdf": {
+      "fill_core_damage": 0,
+      "vs_expected_state": {
+       "px_differing": 0,
+       "px_over_64": 0,
+       "max_diff": 0,
+       "trimmed_px": 0
+      }
+     },
+     "png600.png": {
+      "fill_core_damage": 0,
+      "vs_expected_state": {
+       "px_differing": 0,
+       "px_over_64": 0,
+       "max_diff": 0,
+       "trimmed_px": 0
+      }
+     }
+    }
+   },
+   {
+    "step": 30,
+    "vc05_weight": 3,
+    "outputs": {
+     "hqp.pdf": {
+      "fill_core_damage": 0,
+      "vs_expected_state": {
+       "px_differing": 0,
+       "px_over_64": 0,
+       "max_diff": 0,
+       "trimmed_px": 0
+      }
+     },
+     "png600.png": {
+      "fill_core_damage": 0,
+      "vs_expected_state": {
+       "px_differing": 0,
+       "px_over_64": 0,
+       "max_diff": 0,
+       "trimmed_px": 0
+      }
+     }
+    }
+   },
+   {
+    "step": 45,
+    "vc05_weight": 8,
+    "outputs": {
+     "hqp.pdf": {
+      "fill_core_damage": 0,
+      "vs_expected_state": {
+       "px_differing": 0,
+       "px_over_64": 0,
+       "max_diff": 0,
+       "trimmed_px": 0
+      }
+     },
+     "png600.png": {
+      "fill_core_damage": 0,
+      "vs_expected_state": {
+       "px_differing": 0,
+       "px_over_64": 0,
+       "max_diff": 0,
+       "trimmed_px": 0
+      }
+     }
+    }
+   },
+   {
+    "step": 60,
+    "vc05_weight": 3,
+    "outputs": {
+     "hqp.pdf": {
+      "fill_core_damage": 0,
+      "vs_expected_state": {
+       "px_differing": 0,
+       "px_over_64": 0,
+       "max_diff": 0,
+       "trimmed_px": 0
+      }
+     },
+     "png600.png": {
+      "fill_core_damage": 0,
+      "vs_expected_state": {
+       "px_differing": 0,
+       "px_over_64": 0,
+       "max_diff": 0,
+       "trimmed_px": 0
+      }
+     }
+    }
+   }
+  ],
+  "live": {
+   "live.pdf": {
+    "fill_core_damage": 0,
+    "vs_direct_export": {
+     "px_differing": 0,
+     "px_over_64": 0,
+     "max_diff": 0,
+     "trimmed_px": 0
+    }
+   },
+   "live-600ppi.png": {
+    "fill_core_damage": 0,
+    "vs_direct_export": {
+     "px_differing": 0,
+     "px_over_64": 0,
+     "max_diff": 0,
+     "trimmed_px": 0
+    }
+   }
+  },
+  "export_log": "pdf live ok ms=1132; png live ok ms=3061; pdfExportPreferences restore: fails=0 diff=0 unverified=19; pngExportPreferences restore: fails=0 diff=0 unverified=0; epsExportPreferences restore: fails=0 diff=0 unverified=0",
+  "closed": "closed"
+ }
+}

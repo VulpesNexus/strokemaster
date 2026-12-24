@@ -26,6 +26,7 @@ Working records, kept as evidence. Each describes the build and the day it was w
 - [Small enclosed holes, 2026-11-02](INDESIGN_SMALL_HOLES_2026-11-02.md)
 - [Gap and panel follow-up, 2026-11-02](2026-11-02_FOLLOWUP.md)
 - [Route X on InDesign 2027, 2026-12-12](ROUTE_X_INDESIGN_22_2026-12-12.md)
+- [Route X 1.2.2 on InDesign 2026 and 2027, 2026-12-25](ROUTE_X_1.2.2_2026-12-25.md)
 
 ### InDesign: how it draws strokes
 

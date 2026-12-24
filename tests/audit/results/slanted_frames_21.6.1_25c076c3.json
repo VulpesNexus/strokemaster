@@ -1,0 +1,3309 @@
+{
+ "schema": 1,
+ "label": "engine 25c076c3 (1.2.2) with panel 1bb74a7c, InDesign 21.6.1.79",
+ "host": "21.6.1.79",
+ "dpi": 600,
+ "outputs": {
+  "hqp.pdf": {
+   "sha256": {
+    "on": "13e6d2ab2a4e642d0b78bb4c1d13a38a448661b60ef0f3f71e15c7f551ce22db",
+    "off": "c5e805349d56ae015af5e8d9d05eb87dc702cb63329bc4acb74d28cfa0209da3"
+   }
+  },
+  "background.pdf": {
+   "sha256": {
+    "on": "28cbe4a023c636d123e54d0ec3127912f43ee130cf2412ff54b6a91eb7f9aead",
+    "off": "bbee792c2f506c773c98215141f4f6b490f03ba4499e01e309a3db12604dada8"
+   }
+  },
+  "x4.pdf": {
+   "sha256": {
+    "on": "7a30f6ce4f596934dde29da5e2538d73c93f09a88fd6e57ba4579e9f9efc2266",
+    "off": "4631c3a0f2fe06827640a6da6317dac5d44511b7621fc75f13e84e26dc206f2d"
+   }
+  },
+  "x1a.pdf": {
+   "sha256": {
+    "on": "c6f3e3dd6f85065fe050492af48e8b490fc50f9eb569fa78c5dd2a0fcc2cc4dc",
+    "off": "a5799ac10ae4aa8fe90c08fc40d559da32333d02430062efeb24da28fbe98abe"
+   }
+  },
+  "png600.png": {
+   "sha256": {
+    "on": "fc09eb4f48b957b76f3671af3ed2d84203c23897d634fc173d8db09f8b1a7d59",
+    "off": "2539663f704fad99860359e27fb7be4f21636cc3c233d818cae732fd8e10649d"
+   }
+  },
+  "eps.eps": {
+   "sha256": {
+    "on": "4f7ba384602fa9964fe4c703f78751ff66d64d20220ed93e6b997e40fcbd993d",
+    "off": "8b168b85d64d7184bcc9f54b100739d957735fba26b0ed884941af1b055932db"
+   }
+  },
+  "pshigh.ps": {
+   "sha256": {
+    "on": "e0db268215f450be9c3146ffbe2cfcd62df4c741e46d2f82ccf9ea543e8d2745",
+    "off": "dddccbb0f202d3670b55aaa70a4bc24e95c7edd665976294e64c408f900f23c6"
+   }
+  }
+ },
+ "cells": [
+  {
+   "key": "A0",
+   "what": "nothing between the frames",
+   "expect": "whole",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 19586,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8759,
+       "lost_off": 5017,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13707,
+       "lost_off": 5281,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 3122,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2512,
+       "lost_on": 0
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 19586,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8759,
+       "lost_off": 5017,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13707,
+       "lost_off": 5281,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 3122,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2512,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 19587,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8759,
+       "lost_off": 5017,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13707,
+       "lost_off": 5281,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 3122,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2512,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 19587,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8759,
+       "lost_off": 5017,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13707,
+       "lost_off": 5281,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 3122,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2512,
+       "lost_on": 0
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 19463,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8821,
+       "lost_off": 5085,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13709,
+       "lost_off": 5290,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10879,
+       "lost_off": 3166,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8452,
+       "lost_off": 2535,
+       "lost_on": 0
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 18633,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8759,
+       "lost_off": 5068,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13707,
+       "lost_off": 5298,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 3149,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2523,
+       "lost_on": 0
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 18633,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8759,
+       "lost_off": 5068,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13707,
+       "lost_off": 5298,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 3149,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2523,
+       "lost_on": 0
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "A1",
+   "what": "an empty rectangle between the frames, its border clear of the letters",
+   "expect": "as InDesign",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5011,
+       "lost_on": 5064
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 5275,
+       "lost_on": 5290
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 3122,
+       "lost_on": 3158
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2526,
+       "lost_on": 2522
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5011,
+       "lost_on": 5064
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 5275,
+       "lost_on": 5290
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 3122,
+       "lost_on": 3158
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2526,
+       "lost_on": 2522
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5011,
+       "lost_on": 5064
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 5275,
+       "lost_on": 5290
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 3122,
+       "lost_on": 3158
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2526,
+       "lost_on": 2522
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5011,
+       "lost_on": 5064
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 5275,
+       "lost_on": 5290
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 3122,
+       "lost_on": 3158
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2526,
+       "lost_on": 2522
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8822,
+       "lost_off": 5073,
+       "lost_on": 5058
+      },
+      {
+       "letter": "g",
+       "pixels": 13708,
+       "lost_off": 5296,
+       "lost_on": 5295
+      },
+      {
+       "letter": "w",
+       "pixels": 10870,
+       "lost_off": 3167,
+       "lost_on": 3177
+      },
+      {
+       "letter": "a",
+       "pixels": 8461,
+       "lost_off": 2535,
+       "lost_on": 2526
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5071,
+       "lost_on": 5051
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 5287,
+       "lost_on": 5283
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 3155,
+       "lost_on": 3145
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2532,
+       "lost_on": 2525
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5071,
+       "lost_on": 5051
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 5287,
+       "lost_on": 5283
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 3155,
+       "lost_on": 3145
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2532,
+       "lost_on": 2525
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "A2",
+   "what": "an empty diamond between the frames, one side through the w",
+   "expect": "as InDesign",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5016,
+       "lost_on": 5063
+      },
+      {
+       "letter": "g",
+       "pixels": 13688,
+       "lost_off": 4385,
+       "lost_on": 4402
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 2988,
+       "lost_on": 3002
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2508,
+       "lost_on": 2516
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5016,
+       "lost_on": 5063
+      },
+      {
+       "letter": "g",
+       "pixels": 13688,
+       "lost_off": 4385,
+       "lost_on": 4402
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 2988,
+       "lost_on": 3002
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2508,
+       "lost_on": 2516
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5016,
+       "lost_on": 5063
+      },
+      {
+       "letter": "g",
+       "pixels": 13688,
+       "lost_off": 4385,
+       "lost_on": 4402
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 2988,
+       "lost_on": 3002
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2508,
+       "lost_on": 2516
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5016,
+       "lost_on": 5063
+      },
+      {
+       "letter": "g",
+       "pixels": 13688,
+       "lost_off": 4385,
+       "lost_on": 4402
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 2988,
+       "lost_on": 3002
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2508,
+       "lost_on": 2516
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8822,
+       "lost_off": 5086,
+       "lost_on": 5067
+      },
+      {
+       "letter": "g",
+       "pixels": 13708,
+       "lost_off": 4401,
+       "lost_on": 4401
+      },
+      {
+       "letter": "w",
+       "pixels": 10879,
+       "lost_off": 2998,
+       "lost_on": 2996
+      },
+      {
+       "letter": "a",
+       "pixels": 8452,
+       "lost_off": 2517,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5070,
+       "lost_on": 5055
+      },
+      {
+       "letter": "g",
+       "pixels": 13688,
+       "lost_off": 4398,
+       "lost_on": 4396
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 3001,
+       "lost_on": 2996
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2523,
+       "lost_on": 2513
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5070,
+       "lost_on": 5055
+      },
+      {
+       "letter": "g",
+       "pixels": 13688,
+       "lost_off": 4398,
+       "lost_on": 4396
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 3001,
+       "lost_on": 2996
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2523,
+       "lost_on": 2513
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "A3",
+   "what": "an empty trapezoid between the frames, one side through the w",
+   "expect": "as InDesign",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5016,
+       "lost_on": 5060
+      },
+      {
+       "letter": "g",
+       "pixels": 13708,
+       "lost_off": 4728,
+       "lost_on": 4746
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 2921,
+       "lost_on": 2930
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2512,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5016,
+       "lost_on": 5060
+      },
+      {
+       "letter": "g",
+       "pixels": 13708,
+       "lost_off": 4728,
+       "lost_on": 4746
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 2921,
+       "lost_on": 2930
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2512,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5016,
+       "lost_on": 5060
+      },
+      {
+       "letter": "g",
+       "pixels": 13708,
+       "lost_off": 4728,
+       "lost_on": 4746
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 2921,
+       "lost_on": 2930
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2512,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5016,
+       "lost_on": 5060
+      },
+      {
+       "letter": "g",
+       "pixels": 13708,
+       "lost_off": 4728,
+       "lost_on": 4746
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 2921,
+       "lost_on": 2930
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2512,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8822,
+       "lost_off": 5086,
+       "lost_on": 5059
+      },
+      {
+       "letter": "g",
+       "pixels": 13709,
+       "lost_off": 4753,
+       "lost_on": 4755
+      },
+      {
+       "letter": "w",
+       "pixels": 10879,
+       "lost_off": 2943,
+       "lost_on": 2942
+      },
+      {
+       "letter": "a",
+       "pixels": 8452,
+       "lost_off": 2535,
+       "lost_on": 2530
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5067,
+       "lost_on": 5053
+      },
+      {
+       "letter": "g",
+       "pixels": 13708,
+       "lost_off": 4745,
+       "lost_on": 4740
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 2929,
+       "lost_on": 2924
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2523,
+       "lost_on": 2513
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5067,
+       "lost_on": 5053
+      },
+      {
+       "letter": "g",
+       "pixels": 13708,
+       "lost_off": 4745,
+       "lost_on": 4740
+      },
+      {
+       "letter": "w",
+       "pixels": 10790,
+       "lost_off": 2929,
+       "lost_on": 2924
+      },
+      {
+       "letter": "a",
+       "pixels": 8428,
+       "lost_off": 2523,
+       "lost_on": 2513
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "A4",
+   "what": "an open path of four straight segments between the frames",
+   "expect": "as InDesign",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5016,
+       "lost_on": 5060
+      },
+      {
+       "letter": "g",
+       "pixels": 13706,
+       "lost_off": 4727,
+       "lost_on": 4745
+      },
+      {
+       "letter": "w",
+       "pixels": 10789,
+       "lost_off": 2921,
+       "lost_on": 2930
+      },
+      {
+       "letter": "a",
+       "pixels": 8427,
+       "lost_off": 2512,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5016,
+       "lost_on": 5060
+      },
+      {
+       "letter": "g",
+       "pixels": 13706,
+       "lost_off": 4727,
+       "lost_on": 4745
+      },
+      {
+       "letter": "w",
+       "pixels": 10789,
+       "lost_off": 2921,
+       "lost_on": 2930
+      },
+      {
+       "letter": "a",
+       "pixels": 8427,
+       "lost_off": 2512,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5016,
+       "lost_on": 5060
+      },
+      {
+       "letter": "g",
+       "pixels": 13706,
+       "lost_off": 4727,
+       "lost_on": 4745
+      },
+      {
+       "letter": "w",
+       "pixels": 10789,
+       "lost_off": 2921,
+       "lost_on": 2930
+      },
+      {
+       "letter": "a",
+       "pixels": 8427,
+       "lost_off": 2512,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5016,
+       "lost_on": 5060
+      },
+      {
+       "letter": "g",
+       "pixels": 13706,
+       "lost_off": 4727,
+       "lost_on": 4745
+      },
+      {
+       "letter": "w",
+       "pixels": 10789,
+       "lost_off": 2921,
+       "lost_on": 2930
+      },
+      {
+       "letter": "a",
+       "pixels": 8427,
+       "lost_off": 2512,
+       "lost_on": 2517
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8822,
+       "lost_off": 5086,
+       "lost_on": 5059
+      },
+      {
+       "letter": "g",
+       "pixels": 13709,
+       "lost_off": 4754,
+       "lost_on": 4756
+      },
+      {
+       "letter": "w",
+       "pixels": 10879,
+       "lost_off": 2943,
+       "lost_on": 2942
+      },
+      {
+       "letter": "a",
+       "pixels": 8452,
+       "lost_off": 2535,
+       "lost_on": 2530
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5067,
+       "lost_on": 5053
+      },
+      {
+       "letter": "g",
+       "pixels": 13706,
+       "lost_off": 4744,
+       "lost_on": 4739
+      },
+      {
+       "letter": "w",
+       "pixels": 10789,
+       "lost_off": 2929,
+       "lost_on": 2924
+      },
+      {
+       "letter": "a",
+       "pixels": 8427,
+       "lost_off": 2523,
+       "lost_on": 2513
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8758,
+       "lost_off": 5067,
+       "lost_on": 5053
+      },
+      {
+       "letter": "g",
+       "pixels": 13706,
+       "lost_off": 4744,
+       "lost_on": 4739
+      },
+      {
+       "letter": "w",
+       "pixels": 10789,
+       "lost_off": 2929,
+       "lost_on": 2924
+      },
+      {
+       "letter": "a",
+       "pixels": 8427,
+       "lost_off": 2523,
+       "lost_on": 2513
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "A5",
+   "what": "the diamond beneath both frames",
+   "expect": "whole",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 19575,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5011,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 4387,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 2984,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2526,
+       "lost_on": 0
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 19575,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5011,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 4387,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 2984,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2526,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 19577,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5011,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 4387,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 2984,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2526,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 19577,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5011,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 4387,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 2984,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2526,
+       "lost_on": 0
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 19407,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8822,
+       "lost_off": 5073,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13709,
+       "lost_off": 4410,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10870,
+       "lost_off": 3013,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8461,
+       "lost_off": 2535,
+       "lost_on": 0
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 18656,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5071,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 4399,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 3002,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2532,
+       "lost_on": 0
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 18656,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8762,
+       "lost_off": 5071,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13702,
+       "lost_off": 4399,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10803,
+       "lost_off": 3002,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8374,
+       "lost_off": 2532,
+       "lost_on": 0
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "A6",
+   "what": "the diamond above both frames",
+   "expect": "whole",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 18550,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5016,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 4386,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 2988,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2508,
+       "lost_on": 0
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 18550,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5016,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 4386,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 2988,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2508,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 18553,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5016,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 4386,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 2988,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2508,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 18553,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5016,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 4386,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 2988,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2508,
+       "lost_on": 0
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 18423,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8822,
+       "lost_off": 5086,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13709,
+       "lost_off": 4401,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10879,
+       "lost_off": 2998,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8452,
+       "lost_off": 2517,
+       "lost_on": 0
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 17620,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5070,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 4399,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 3001,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2523,
+       "lost_on": 0
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 17620,
+     "letters": [
+      {
+       "letter": "o",
+       "pixels": 8766,
+       "lost_off": 5070,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 4399,
+       "lost_on": 0
+      },
+      {
+       "letter": "w",
+       "pixels": 10804,
+       "lost_off": 3001,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8429,
+       "lost_off": 2523,
+       "lost_on": 0
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "B0",
+   "what": "the upper frame is a rectangle, its border through the w",
+   "expect": "whole",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 12524,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10059,
+       "lost_off": 3829,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8425,
+       "lost_off": 5847,
+       "lost_on": 0
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 12524,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10059,
+       "lost_off": 3829,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8425,
+       "lost_off": 5847,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 12525,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10059,
+       "lost_off": 3829,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8425,
+       "lost_off": 5847,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 12525,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10059,
+       "lost_off": 3829,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8425,
+       "lost_off": 5847,
+       "lost_on": 0
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 12290,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10178,
+       "lost_off": 3866,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8452,
+       "lost_off": 5891,
+       "lost_on": 0
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 11657,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10059,
+       "lost_off": 3829,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8425,
+       "lost_off": 5847,
+       "lost_on": 0
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 11657,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10059,
+       "lost_off": 3829,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8425,
+       "lost_off": 5847,
+       "lost_on": 0
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "B1",
+   "what": "the upper frame is a diamond, its border through the w",
+   "expect": "whole",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 5071,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9051,
+       "lost_off": 0,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 4113,
+       "lost_on": 0
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 5071,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9051,
+       "lost_off": 0,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 4113,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 5071,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9051,
+       "lost_off": 0,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 4113,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 5071,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9051,
+       "lost_off": 0,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 4113,
+       "lost_on": 0
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 4979,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9113,
+       "lost_off": 0,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8451,
+       "lost_off": 4133,
+       "lost_on": 0
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 4720,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9051,
+       "lost_off": 0,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 4112,
+       "lost_on": 0
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 4720,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9051,
+       "lost_off": 0,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 4112,
+       "lost_on": 0
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "C0",
+   "what": "the lower frame is a rectangle, its border clear of the letters",
+   "expect": "whole",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 19175,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10848,
+       "lost_off": 5014,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8376,
+       "lost_off": 2011,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13692,
+       "lost_off": 5842,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8774,
+       "lost_off": 2458,
+       "lost_on": 0,
+       "strips": false
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 19175,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10848,
+       "lost_off": 5014,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8376,
+       "lost_off": 2011,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13692,
+       "lost_off": 5842,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8774,
+       "lost_off": 2458,
+       "lost_on": 0,
+       "strips": false
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 19177,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10848,
+       "lost_off": 5014,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8376,
+       "lost_off": 2011,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13692,
+       "lost_off": 5842,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8774,
+       "lost_off": 2458,
+       "lost_on": 0,
+       "strips": false
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 19177,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10848,
+       "lost_off": 5014,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8376,
+       "lost_off": 2011,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13692,
+       "lost_off": 5842,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8774,
+       "lost_off": 2458,
+       "lost_on": 0,
+       "strips": false
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 19008,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10870,
+       "lost_off": 5097,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8461,
+       "lost_off": 2084,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 5872,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8842,
+       "lost_off": 2473,
+       "lost_on": 0,
+       "strips": false
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 18168,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10848,
+       "lost_off": 5050,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8376,
+       "lost_off": 2019,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13692,
+       "lost_off": 5847,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8774,
+       "lost_off": 2460,
+       "lost_on": 0,
+       "strips": false
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 18168,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10848,
+       "lost_off": 5050,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8376,
+       "lost_off": 2019,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13692,
+       "lost_off": 5847,
+       "lost_on": 0,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8774,
+       "lost_off": 2460,
+       "lost_on": 0,
+       "strips": false
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "C1",
+   "what": "the lower frame is a rectangle, its border through the letters",
+   "expect": "as InDesign",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9527,
+       "lost_off": 3899,
+       "lost_on": 3939,
+       "strips": true
+      },
+      {
+       "letter": "a",
+       "pixels": 7785,
+       "lost_off": 1994,
+       "lost_on": 2025,
+       "strips": true
+      },
+      {
+       "letter": "g",
+       "pixels": 12788,
+       "lost_off": 5382,
+       "lost_on": 5394,
+       "strips": true
+      },
+      {
+       "letter": "o",
+       "pixels": 7793,
+       "lost_off": 1951,
+       "lost_on": 1954,
+       "strips": true
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9527,
+       "lost_off": 3899,
+       "lost_on": 3939,
+       "strips": true
+      },
+      {
+       "letter": "a",
+       "pixels": 7785,
+       "lost_off": 1994,
+       "lost_on": 2025,
+       "strips": true
+      },
+      {
+       "letter": "g",
+       "pixels": 12788,
+       "lost_off": 5382,
+       "lost_on": 5394,
+       "strips": true
+      },
+      {
+       "letter": "o",
+       "pixels": 7793,
+       "lost_off": 1951,
+       "lost_on": 1954,
+       "strips": true
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9527,
+       "lost_off": 3899,
+       "lost_on": 3939,
+       "strips": true
+      },
+      {
+       "letter": "a",
+       "pixels": 7785,
+       "lost_off": 1994,
+       "lost_on": 2025,
+       "strips": true
+      },
+      {
+       "letter": "g",
+       "pixels": 12788,
+       "lost_off": 5382,
+       "lost_on": 5394,
+       "strips": true
+      },
+      {
+       "letter": "o",
+       "pixels": 7793,
+       "lost_off": 1951,
+       "lost_on": 1954,
+       "strips": true
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9527,
+       "lost_off": 3899,
+       "lost_on": 3939,
+       "strips": true
+      },
+      {
+       "letter": "a",
+       "pixels": 7785,
+       "lost_off": 1994,
+       "lost_on": 2025,
+       "strips": true
+      },
+      {
+       "letter": "g",
+       "pixels": 12788,
+       "lost_off": 5382,
+       "lost_on": 5394,
+       "strips": true
+      },
+      {
+       "letter": "o",
+       "pixels": 7793,
+       "lost_off": 1951,
+       "lost_on": 1954,
+       "strips": true
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9528,
+       "lost_off": 3927,
+       "lost_on": 3911,
+       "strips": true
+      },
+      {
+       "letter": "a",
+       "pixels": 7771,
+       "lost_off": 2023,
+       "lost_on": 2025,
+       "strips": true
+      },
+      {
+       "letter": "g",
+       "pixels": 12755,
+       "lost_off": 5372,
+       "lost_on": 5366,
+       "strips": true
+      },
+      {
+       "letter": "o",
+       "pixels": 7790,
+       "lost_off": 1943,
+       "lost_on": 1936,
+       "strips": true
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9527,
+       "lost_off": 3949,
+       "lost_on": 3932,
+       "strips": true
+      },
+      {
+       "letter": "a",
+       "pixels": 7785,
+       "lost_off": 2024,
+       "lost_on": 2015,
+       "strips": true
+      },
+      {
+       "letter": "g",
+       "pixels": 12788,
+       "lost_off": 5395,
+       "lost_on": 5388,
+       "strips": true
+      },
+      {
+       "letter": "o",
+       "pixels": 7793,
+       "lost_off": 1962,
+       "lost_on": 1953,
+       "strips": true
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9527,
+       "lost_off": 3949,
+       "lost_on": 3932,
+       "strips": true
+      },
+      {
+       "letter": "a",
+       "pixels": 7785,
+       "lost_off": 2024,
+       "lost_on": 2015,
+       "strips": true
+      },
+      {
+       "letter": "g",
+       "pixels": 12788,
+       "lost_off": 5395,
+       "lost_on": 5388,
+       "strips": true
+      },
+      {
+       "letter": "o",
+       "pixels": 7793,
+       "lost_off": 1962,
+       "lost_on": 1953,
+       "strips": true
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "C2",
+   "what": "the lower frame is a diamond, its border through the w",
+   "expect": "as InDesign",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9237,
+       "lost_off": 4244,
+       "lost_on": 4246,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2044,
+       "lost_on": 2030,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13570,
+       "lost_off": 5888,
+       "lost_on": 5867,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 7918,
+       "lost_off": 2152,
+       "lost_on": 2151,
+       "strips": false
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9237,
+       "lost_off": 4244,
+       "lost_on": 4246,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2044,
+       "lost_on": 2030,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13570,
+       "lost_off": 5888,
+       "lost_on": 5867,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 7918,
+       "lost_off": 2152,
+       "lost_on": 2151,
+       "strips": false
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9237,
+       "lost_off": 4244,
+       "lost_on": 4246,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2044,
+       "lost_on": 2030,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13570,
+       "lost_off": 5888,
+       "lost_on": 5867,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 7918,
+       "lost_off": 2152,
+       "lost_on": 2151,
+       "strips": false
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9237,
+       "lost_off": 4244,
+       "lost_on": 4246,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2044,
+       "lost_on": 2030,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13570,
+       "lost_off": 5888,
+       "lost_on": 5867,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 7918,
+       "lost_off": 2152,
+       "lost_on": 2151,
+       "strips": false
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9288,
+       "lost_off": 4326,
+       "lost_on": 4282,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8453,
+       "lost_off": 2084,
+       "lost_on": 2037,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13564,
+       "lost_off": 5887,
+       "lost_on": 5850,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 7950,
+       "lost_off": 2128,
+       "lost_on": 2120,
+       "strips": false
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9237,
+       "lost_off": 4253,
+       "lost_on": 4242,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2029,
+       "lost_on": 2020,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13570,
+       "lost_off": 5867,
+       "lost_on": 5864,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 7918,
+       "lost_off": 2152,
+       "lost_on": 2146,
+       "strips": false
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9237,
+       "lost_off": 4253,
+       "lost_on": 4242,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2029,
+       "lost_on": 2020,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13570,
+       "lost_off": 5867,
+       "lost_on": 5864,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 7918,
+       "lost_off": 2152,
+       "lost_on": 2146,
+       "strips": false
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "C3",
+   "what": "the lower frame is a trapezoid, its border through the w",
+   "expect": "as InDesign",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9566,
+       "lost_off": 4290,
+       "lost_on": 4296,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8379,
+       "lost_off": 2047,
+       "lost_on": 2031,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13698,
+       "lost_off": 5866,
+       "lost_on": 5857,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8776,
+       "lost_off": 2475,
+       "lost_on": 2454,
+       "strips": false
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9566,
+       "lost_off": 4290,
+       "lost_on": 4296,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8379,
+       "lost_off": 2047,
+       "lost_on": 2031,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13698,
+       "lost_off": 5866,
+       "lost_on": 5857,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8776,
+       "lost_off": 2475,
+       "lost_on": 2454,
+       "strips": false
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9566,
+       "lost_off": 4290,
+       "lost_on": 4296,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8379,
+       "lost_off": 2047,
+       "lost_on": 2031,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13698,
+       "lost_off": 5866,
+       "lost_on": 5857,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8776,
+       "lost_off": 2475,
+       "lost_on": 2454,
+       "strips": false
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9566,
+       "lost_off": 4290,
+       "lost_on": 4296,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8379,
+       "lost_off": 2047,
+       "lost_on": 2031,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13698,
+       "lost_off": 5866,
+       "lost_on": 5857,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8776,
+       "lost_off": 2475,
+       "lost_on": 2454,
+       "strips": false
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9616,
+       "lost_off": 4348,
+       "lost_on": 4312,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8461,
+       "lost_off": 2084,
+       "lost_on": 2038,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13688,
+       "lost_off": 5870,
+       "lost_on": 5846,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8842,
+       "lost_off": 2473,
+       "lost_on": 2450,
+       "strips": false
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9566,
+       "lost_off": 4302,
+       "lost_on": 4290,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8379,
+       "lost_off": 2030,
+       "lost_on": 2021,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13698,
+       "lost_off": 5861,
+       "lost_on": 5855,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8776,
+       "lost_off": 2469,
+       "lost_on": 2458,
+       "strips": false
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9566,
+       "lost_off": 4302,
+       "lost_on": 4290,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8379,
+       "lost_off": 2030,
+       "lost_on": 2021,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13698,
+       "lost_off": 5861,
+       "lost_on": 5855,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8776,
+       "lost_off": 2469,
+       "lost_on": 2458,
+       "strips": false
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "C4",
+   "what": "the lower frame is an open path of four straight segments, its border through the w",
+   "expect": "as InDesign",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9559,
+       "lost_off": 4292,
+       "lost_on": 4294,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2044,
+       "lost_on": 2030,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13700,
+       "lost_off": 5888,
+       "lost_on": 5867,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8782,
+       "lost_off": 2491,
+       "lost_on": 2479,
+       "strips": false
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9559,
+       "lost_off": 4292,
+       "lost_on": 4294,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2044,
+       "lost_on": 2030,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13700,
+       "lost_off": 5888,
+       "lost_on": 5867,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8782,
+       "lost_off": 2491,
+       "lost_on": 2479,
+       "strips": false
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9559,
+       "lost_off": 4292,
+       "lost_on": 4294,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2044,
+       "lost_on": 2030,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13700,
+       "lost_off": 5888,
+       "lost_on": 5867,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8782,
+       "lost_off": 2491,
+       "lost_on": 2479,
+       "strips": false
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9559,
+       "lost_off": 4292,
+       "lost_on": 4294,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2044,
+       "lost_on": 2030,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13700,
+       "lost_off": 5888,
+       "lost_on": 5867,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8782,
+       "lost_off": 2491,
+       "lost_on": 2479,
+       "strips": false
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9614,
+       "lost_off": 4370,
+       "lost_on": 4330,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8452,
+       "lost_off": 2084,
+       "lost_on": 2037,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13697,
+       "lost_off": 5886,
+       "lost_on": 5849,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8834,
+       "lost_off": 2487,
+       "lost_on": 2461,
+       "strips": false
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9559,
+       "lost_off": 4301,
+       "lost_on": 4289,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2029,
+       "lost_on": 2020,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13700,
+       "lost_off": 5867,
+       "lost_on": 5864,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8782,
+       "lost_off": 2484,
+       "lost_on": 2474,
+       "strips": false
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 0,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 9559,
+       "lost_off": 4301,
+       "lost_on": 4289,
+       "strips": false
+      },
+      {
+       "letter": "a",
+       "pixels": 8433,
+       "lost_off": 2029,
+       "lost_on": 2020,
+       "strips": false
+      },
+      {
+       "letter": "g",
+       "pixels": 13700,
+       "lost_off": 5867,
+       "lost_on": 5864,
+       "strips": false
+      },
+      {
+       "letter": "o",
+       "pixels": 8782,
+       "lost_off": 2484,
+       "lost_on": 2474,
+       "strips": false
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "key": "C5",
+   "what": "the lower frame is the diamond without a border",
+   "expect": "whole",
+   "build_error": null,
+   "outputs": {
+    "hqp.pdf": {
+     "pass": true,
+     "changed": 19207,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10857,
+       "lost_off": 5016,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8372,
+       "lost_off": 2016,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 5848,
+       "lost_on": 0
+      },
+      {
+       "letter": "o",
+       "pixels": 8778,
+       "lost_off": 2461,
+       "lost_on": 0
+      }
+     ]
+    },
+    "background.pdf": {
+     "pass": true,
+     "changed": 19207,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10857,
+       "lost_off": 5016,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8372,
+       "lost_off": 2016,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 5848,
+       "lost_on": 0
+      },
+      {
+       "letter": "o",
+       "pixels": 8778,
+       "lost_off": 2461,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x4.pdf": {
+     "pass": true,
+     "changed": 19210,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10857,
+       "lost_off": 5016,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8372,
+       "lost_off": 2016,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 5848,
+       "lost_on": 0
+      },
+      {
+       "letter": "o",
+       "pixels": 8778,
+       "lost_off": 2461,
+       "lost_on": 0
+      }
+     ]
+    },
+    "x1a.pdf": {
+     "pass": true,
+     "changed": 19210,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10857,
+       "lost_off": 5016,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8372,
+       "lost_off": 2016,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 5848,
+       "lost_on": 0
+      },
+      {
+       "letter": "o",
+       "pixels": 8778,
+       "lost_off": 2461,
+       "lost_on": 0
+      }
+     ]
+    },
+    "png600.png": {
+     "pass": true,
+     "changed": 19024,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10870,
+       "lost_off": 5097,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8461,
+       "lost_off": 2084,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13689,
+       "lost_off": 5871,
+       "lost_on": 0
+      },
+      {
+       "letter": "o",
+       "pixels": 8842,
+       "lost_off": 2473,
+       "lost_on": 0
+      }
+     ]
+    },
+    "eps.eps": {
+     "pass": true,
+     "changed": 18151,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10857,
+       "lost_off": 5047,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8372,
+       "lost_off": 2019,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 5850,
+       "lost_on": 0
+      },
+      {
+       "letter": "o",
+       "pixels": 8778,
+       "lost_off": 2462,
+       "lost_on": 0
+      }
+     ]
+    },
+    "pshigh.ps": {
+     "pass": true,
+     "changed": 18151,
+     "letters": [
+      {
+       "letter": "w",
+       "pixels": 10857,
+       "lost_off": 5047,
+       "lost_on": 0
+      },
+      {
+       "letter": "a",
+       "pixels": 8372,
+       "lost_off": 2019,
+       "lost_on": 0
+      },
+      {
+       "letter": "g",
+       "pixels": 13690,
+       "lost_off": 5850,
+       "lost_on": 0
+      },
+      {
+       "letter": "o",
+       "pixels": 8778,
+       "lost_off": 2462,
+       "lost_on": 0
+      }
+     ]
+    }
+   },
+   "verdict": "PASS"
+  }
+ ]
+}

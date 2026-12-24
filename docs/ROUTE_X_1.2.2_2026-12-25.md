@@ -1,0 +1,82 @@
+# Route X 1.2.2 on InDesign 2026 and 2027, 2026-12-25
+
+The InDesign plugin of version 1.2.2, built from `a5954a3`, tried in both programs before its release: the certification session of [1.2.1](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121) repeated, a test of the one change in drawing since 1.2.1, the host test of the [review of 2026-11-01](REVIEW_2026-11-01.md), and every InDesign tool that takes the year of the program.
+
+## Verdict
+
+**Route X 1.2.2 (`25c076c3` on 21.6.1, `0882c0d0` on 22.0.1): CERTIFIED** on both hosts. No measured value of the certification differs from 1.2.1, and the change does in every output what it is meant to do, in both programs alike. How it looks on screen in the rare layouts it concerns has not been seen ([limits](#limits)).
+
+## Certification
+
+One session per host, each in a fresh process on a hidden desktop, with the default switches (a settings file that does not exist) and the jobs of C42 and C43.
+
+| | C44, InDesign 21.6.1.79 | C45, InDesign 22.0.1.10 |
+| --- | --- | --- |
+| Plugin loaded | engine `25c076c3`, panel `1bb74a7c` | engine `0882c0d0`, panel `965b182a` |
+| Jobs | 43, the edit battery, 6, 6, 5, and 1; 0 failed | the same; 0 failed |
+| Measured lines | all 109 identical to C43 (1.2.1 on the same host) | all 109 identical to C42 (1.2.1 on the same host) |
+| PNG outputs | all 7 byte-identical to C43 | all 7 byte-identical to C42 and C44 |
+| Cross-frame census | 22 of 22 pass, against the 21.6.0.57 controls N3 and W3 ([*cross_frame_census_21.6.1_25c076c3.json*](../tests/audit/results/cross_frame_census_21.6.1_25c076c3.json)) | 22 of 22 pass, against N22 and W22 ([*cross_frame_census_22.0.1_0882c0d0.json*](../tests/audit/results/cross_frame_census_22.0.1_0882c0d0.json)) |
+| Extension census | 8 of 8 built cases pass, XE2 untested, against N4 and W4 ([*cross_frame_extension_census_21.6.1_25c076c3.json*](../tests/audit/results/cross_frame_extension_census_21.6.1_25c076c3.json)) | 8 of 8 built cases pass, XE2 untested, against N22 and W22 ([*cross_frame_extension_census_22.0.1_0882c0d0.json*](../tests/audit/results/cross_frame_extension_census_22.0.1_0882c0d0.json)) |
+| Saved documents carry no plugin state | 13 of 13 clean ([*C44-state.json*](../tests/audit/results/routex/C44-state.json)) | 13 of 13 clean ([*C45-state.json*](../tests/audit/results/routex/C45-state.json)) |
+| Preferences, first against last snapshot | unchanged | unchanged |
+| Quit and workspace | quit with no documents open in 10 s; guard restored | quit with no documents open in 26 s; guard restored |
+
+No line differs, so there is none to explain. The comparison also went beyond the 109 lines:
+
+- Every value in the two records ([*C44.json*](../tests/audit/results/routex/C44.json), [*C45.json*](../tests/audit/results/routex/C45.json)) equals that of the 1.2.1 session on the same host, except what differs in every export: hashes, byte counts, times, and the random tags of embedded fonts.
+- The 102 PDFs of each session render at 300 dpi as those of the 1.2.1 session. The only exceptions are reference pages of the transparency fixture that have no stroke at all (four in C44, two in C45), where up to 24 pixels differ by one level of 255.
+- The PNGs of the five saved suites are byte-identical to those of 1.2.1.
+
+## The change since 1.2.1
+
+Where a later frame's stroke reaches over a letter of an earlier frame of the same text, the plugin holds it back from the letter, unless something painted after the letter may lie over it: that letter keeps InDesign's order. The earlier frame's own border is such a thing, because InDesign paints it over the frame's text. A rectangle's border counts as four strips along its edges, any other path's as its whole box. Up to 1.2.1, every path of four straight segments was taken for a rectangle, so a slanted border through a letter went unnoticed. Now only a closed path with level and upright sides is one (`4f774c2`).
+
+*tools/jsx/build-slanted-frames.jsx* builds one document of 15 cells and exports it with StrokeMaster at its defaults and off, each to PDF with three presets, to PDF in the background, and to PNG, EPS, and PostScript. *tools/measure_slanted_frames.py* compares the two. All 15 cells pass in all seven outputs, with the same figures in both programs ([*slanted_frames_21.6.1_25c076c3.json*](../tests/audit/results/slanted_frames_21.6.1_25c076c3.json), [*slanted_frames_22.0.1_0882c0d0.json*](../tests/audit/results/slanted_frames_22.0.1_0882c0d0.json)).
+
+| Cells | What lies there | The earlier frame's letters |
+| --- | --- | --- |
+| A0 | nothing between the two frames | whole |
+| A1 to A4 | an empty rectangle, diamond, trapezoid, or open path with a border, between the two frames | as with the plugin off |
+| A5, A6 | the diamond beneath or above both frames | whole |
+| B0, B1 | the later frame is a rectangle or a diamond with a border through a letter | whole: the border is painted after that frame's text and lies above everything |
+| C0 | the earlier frame is a rectangle, its border clear of the letters | whole |
+| C1 | the earlier frame is a rectangle, its border through the letters | as with the plugin off |
+| **C2 to C4** | **the earlier frame is a diamond, a trapezoid, or an open path of four segments, its border through a letter** | **as with the plugin off** |
+| C5 | the earlier frame is the diamond without a border | whole |
+
+*Whole* means that no pixel of the letters is lost, where the later stroke covers up to 5,900 pixels of a letter with the plugin off. *As with the plugin off* means that nothing in the cell differs by more than the edge of a stroke.
+
+- **The change is C2 to C4.** No letter there lies on the strips that a rectangle would count (`strips` in the records). 1.2.1 would therefore have held the stroke back from all four letters, as in C0, and shown the border across a letter that the later stroke covers in InDesign. This is read from its source: 1.2.1 itself was no longer installed, and no export of such a frame made with it exists.
+- **A separate shape between two frames is not affected.** Its whole box counted before as well, whatever its form. A1 shows it: the rectangle's border touches no letter, and still all four keep InDesign's order. The code that sees to it is the same as in 1.2.1.
+- **Rectangles behave as in 1.2.1.** The certification's cells with rectangles between the frames or bordered frames (XB3, XB5, XE6, and XE8) are pixel-identical to the exports of 1.2.1, PNG and PDF.
+- **The cost:** a letter within a slanted frame's box keeps InDesign's order even where the border does not cross it, as it already did in an ellipse.
+
+## The review's host test
+
+*tools/run-id-review.ps1* ran in both programs with the engines above, and its eight PDFs render identically in the two at 300 dpi.
+
+- **Glyph tips:** with *No miter spikes in live text* and *Trim glyph tips* off, InDesign's miters; with *Trim glyph tips* alone, trimmed tips and the spikes kept; at the defaults, neither.
+- **Across threaded text frames:** on, the first line's letters stay whole in Times New Roman, Minion Pro, and Bahnschrift; off, the next frame's stroke covers their lower parts.
+- **Background export** equals the foreground export pixel for pixel, the half-transparent triangle's whole point included.
+- **Close holes** fills the counters of the hollow word and leaves its stems open.
+
+Against the run stored on 2026-11-01, the export with InDesign's own miters is identical. The others differ in two places, both from rules added the day after and released with 1.2.0: Eagle Lake's *v* keeps its pointed foot, since its nearly straight sides count as straight, and *Close holes* fills the gaps that two frames' strokes enclose together. Besides, a line one pixel wide along the triangle's edges differs by at most 37 levels with *Close holes* on.
+
+## The tools with a year
+
+The InDesign runners take *-Year* since 2026-12-24. Each was run in both programs (*run-id-review.ps1*, *run-id-examples.ps1*, *run-id-tips.ps1*, *run-id-probe.ps1*, and *cert-redraw.ps1*): only the InDesign of that year started, the engine loaded was that year's build, and the workspace guard had nothing pending afterward.
+
+- **Found and corrected:** *cert-redraw.ps1* stopped in 2027. It did not hand its year on to *run-jsx.ps1*, and InDesign 2027 opens the test document, saved by an older version, without the path by which the export looks for it. *tests/scripts/test_host_runners.ps1* now checks that every runner hands its year on.
+- **The redraw stress then passes in both:** 60 calls into a window that is still drawing, and four copies saved in the middle. All saved copies and the two exports from the window equal the census pixel for pixel ([*C44-redraw.json*](../tests/audit/results/routex/C44-redraw.json), [*C45-redraw.json*](../tests/audit/results/routex/C45-redraw.json)). One call returned an error, the same one as in the [first run of this test](ROUTE_W_CERTIFICATION_2026-09-25.md#8-interactive-redraw-persistence).
+- **Trim glyph tips** on four display fonts exports identically in the two programs.
+
+## One hang at quit
+
+After one test in InDesign 2026, the program did not end when it was told to quit. Its preferences were saved, its first thread waited in Adobe's usage logging (*dunamis-ingest.dll*), and none of its 125 threads was in a StrokeMaster module. It was closed by force. It happened once in more than twenty sessions.
+
+## Limits
+
+- **The screen was not looked at.** The slanted frames were opened in a window and redrawn at several zooms without an error, but no picture was taken. For a window, the plugin reads the order of the layout's items instead of following the paint, and there a frame's own border is noted before the frame's text (`ScreenOrder` in *plugin/source/IseCrossFrame.cpp*). By that reading, not by sight, the screen differs from the exports where a frame's own border crosses a letter: the earlier frame's border is not noticed, so the letters of C1 to C4 are whole on screen, as in 1.2.1; and the later frame's border counts, so B0's *w* and, new in 1.2.2, both letters of B1 keep InDesign's order on screen.
+- No 21.6.1 native or route W control was run, as for C43.
+- A frame pasted into a bordered shape was not tried. The shape's border follows the same rule as the frame's own.
