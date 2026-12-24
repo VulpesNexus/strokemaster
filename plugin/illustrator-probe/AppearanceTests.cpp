@@ -381,6 +381,24 @@ int main() {
         }
         Switches().closeHoles = false;
     }
+    // Shapes that only share a layer are not the letters of one word.
+    {
+        Item* layer = Group(true);
+        Item* a = Put(layer, Path({{0, 0}, {100, 0}, {50, 86}}, StrokeOverFill(StrokeField(8, 4))));
+        Item* b = Put(layer, Path({{500, 0}, {600, 0}, {550, 86}}, StrokeOverFill(StrokeField(8, 4))));
+        Correct({a, b});
+        Check(Tips(a).empty() && Tips(b).empty(), "two triangles on a layer get no tip fills, as one alone gets none");
+        // What 1.2.0 left on the layer.
+        auto* left = new Field;
+        left->isFill = true;
+        left->effects.push_back(new Effect{closeHolesIdentity, new Dict});
+        layer->style->fields.push_back(left);
+        Switches().closeHoles = true;
+        Correct({a, b});
+        Check(Holes(a) == 1 && Holes(b) == 1, "Close holes' fill goes on each shape");
+        Check(!layer->style || layer->style->fields.empty(), "and none stays on the layer");
+        Switches().closeHoles = false;
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {

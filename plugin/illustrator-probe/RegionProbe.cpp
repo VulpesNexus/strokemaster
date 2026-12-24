@@ -3885,13 +3885,19 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                 AIArtHandle up = nullptr;
                 short upType = kUnknownArt;
                 HoleStroke group;
-                const bool letters = !s.art.GetArtParent(items[i], &up) && up && !s.art.GetArtType(up, &upType) && upType == kGroupArt &&
-                                     ReadRouteRecord(s.art, *dict.operator&(), up) == kRouteNone && GroupHoleStroke(basic, s, up, &group);
+                // A layer's own art is a group too, but the shapes on it are not letters of one word.
+                AIBoolean upLayer = false;
+                const bool parented = !s.art.GetArtParent(items[i], &up) && up && !s.art.GetArtType(up, &upType) && upType == kGroupArt;
+                if (parented && s.art.IsArtLayerGroup(up, &upLayer)) upLayer = false;
+                const bool inGroup = parented && !upLayer;
+                const bool letters = inGroup && ReadRouteRecord(s.art, *dict.operator&(), up) == kRouteNone && GroupHoleStroke(basic, s, up, &group);
                 // Outlined text whose stroke is the group's own (the Appearance panel's, carried by
                 // Create Outlines): Close holes and the tips on the group (retest BB5).
-                const bool grouped = !letters && up && upType == kGroupArt && ReadRouteRecord(s.art, *dict.operator&(), up) == kRouteNone &&
+                const bool grouped = !letters && inGroup && ReadRouteRecord(s.art, *dict.operator&(), up) == kRouteNone &&
                                      HasPaintingStroke(s.styles, s.parser, up);
                 bool holes = false;
+                // Version 1.2.0 took a layer for such a group and could leave Close holes' fill on it.
+                if (parented && upLayer && holeGroups.insert(up).second && !CloseHolesField(basic, s, up, false, 1, holes) && holes) ++st.holes;
                 if ((want || gReconcile) &&
                     !CloseHolesField(basic, s, items[i], want && !letters && !grouped, 1, holes, ReadAlignment(basic, s, items[i])) && holes)
                     ++st.holes;
