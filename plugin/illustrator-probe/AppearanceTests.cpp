@@ -399,6 +399,30 @@ int main() {
         Check(!layer->style || layer->style->fields.empty(), "and none stays on the layer");
         Switches().closeHoles = false;
     }
+    // Flat tips on a threaded story: the effect cannot read live text, so Outline Type comes first.
+    {
+        Switches().flatTips = true;
+        Item* story = Group(false);
+        story->style->fields = {StrokeField(8, 2)};
+        Put(story, Text({}, 0));
+        bool changed = false;
+        TipFields(&basic, suites, Handle(story), true, true, 1, 4, changed);
+        const auto outlinedFirst = [&] {
+            const auto tips = Tips(story);
+            return tips.size() == 1 && tips[0]->effects.size() == 2 && tips[0]->effects[0]->name == "Adobe Outline Type" &&
+                   tips[0]->effects[1]->name == flatTipsIdentity;
+        };
+        Check(changed && outlinedFirst(), "a story's flat tip fill outlines the text before StrokeMaster's effect");
+        // The fill as 1.2.0 wrote it: the same offset and limit, without Outline Type.
+        Field* tip = Tips(story)[0];
+        tip->effects.erase(tip->effects.begin());
+        dict.SetIntegerEntry(As<AIDictionaryRef>(tip->effects[0]->params), dict.Key(kTipFillKey), 3);
+        TipFields(&basic, suites, Handle(story), true, true, 1, 4, changed);
+        Check(changed && outlinedFirst(), "a fill of 1.2.0 is replaced");
+        TipFields(&basic, suites, Handle(story), true, true, 1, 4, changed);
+        Check(!changed, "and the right one is kept");
+        Switches().flatTips = false;
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {

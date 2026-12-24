@@ -3436,8 +3436,9 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 // would square a Round or Bevel corner), and letters that are filled (the fills cover the stroke's
 // inner half these do not draw). An Inside stroke paints nothing outside its shape, so it gets
 // none; nor does a stroke with an opacity or a blending mode of its own, since an opaque fill beneath
-// it would show through. They follow every edit and draw the same without the plugin. The Offset Path
-// effect carries kTipFillKey: 1 mitered, 2 round.
+// it would show through. They follow every edit and draw the same without the plugin. The effect
+// carries kTipFillKey: 1 mitered, 2 round, 3 flat, 4 flat after Outline Type (on a story group, where
+// 1.2.0 wrote 3 without it, and that fill drew nothing).
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
 const char* gTipGate = "ready";   // where TipFields last stopped (status, for tests)
 
@@ -3523,7 +3524,8 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     // The user's limit: the text's, or a shape's own stroke's.
     const AIReal limit = static_cast<AIReal>(userLimit > 1 ? userLimit : (have && widest.miterLimit > 1 ? widest.miterLimit : 4));
     std::vector<std::pair<ai::int32, std::pair<AIReal, AIReal>>> wanted;
-    // Flat tips, the opt-in: one fill of StrokeMaster's own effect (kind 3) in place of the two.
+    // Flat tips, the opt-in: one fill of StrokeMaster's own effect (kind 3, or 4 on a story group,
+    // whose live text Outline Type outlines first) in place of the two.
     const bool flat = Switches().glyphTips && Switches().flatTips && gFlatTips;
     // A shape: the limit its outer corners want, judged without its interior spikes (the mitered
     // fill is outward only), as InDesign judges a shape's corners: whole points kept past the limit,
@@ -3550,7 +3552,7 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         else gTipGate = cs.empty() ? "shape.no-contours" : "shape.nothing-to-add";
         if (letters && Switches().glyphTips) wanted.push_back({2, {reach, 0}});
     } else if (want && reach > 0 && flat) {
-        wanted.push_back({3, {reach, limit}});
+        wanted.push_back({group ? 4 : 3, {reach, limit}});
     } else if (want && reach > 0) {
         wanted.push_back({1, {reach, Switches().glyphTips ? (std::min)(limit, static_cast<AIReal>(2)) : limit}});
         if (Switches().glyphTips) wanted.push_back({2, {reach, 0}});
@@ -3597,19 +3599,6 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         if ((e = s.parser.InsertNthPaintField(p, slot, field)) != kNoErr) { s.parser.DisposePaintField(field); return e; }
         ++slot;
         ai::int32 position = 0;
-        if (w.first == 3) {
-            AILiveEffectParameters params = nullptr;
-            if (live->CreateLiveEffectParameters(&params) || !params) return kOutOfMemoryErr;
-            dict->SetRealEntry(params, dict->Key("ofst"), w.second.first);
-            dict->SetRealEntry(params, dict->Key("mlim"), w.second.second);
-            dict->SetIntegerEntry(params, dict->Key(kTipFillKey), 3);
-            AIParserLiveEffect fx = nullptr;
-            e = s.parser.NewParserLiveEffect(gFlatTips, params, &fx);
-            dict->Release(params);
-            if (e || !fx) return e ? e : kOutOfMemoryErr;
-            if ((e = s.parser.InsertNthEffectOfPaintField(p, field, 0, fx)) != kNoErr) { s.parser.DisposeParserLiveEffect(fx); return e; }
-            continue;
-        }
         if (group) {
             AILiveEffectParameters params = nullptr;
             if (live->CreateLiveEffectParameters(&params) || !params) return kOutOfMemoryErr;
@@ -3619,6 +3608,19 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
             dict->Release(params);
             if (e || !fx) return e ? e : kOutOfMemoryErr;
             if ((e = s.parser.InsertNthEffectOfPaintField(p, field, position++, fx)) != kNoErr) { s.parser.DisposeParserLiveEffect(fx); return e; }
+        }
+        if (w.first >= 3) {
+            AILiveEffectParameters params = nullptr;
+            if (live->CreateLiveEffectParameters(&params) || !params) return kOutOfMemoryErr;
+            dict->SetRealEntry(params, dict->Key("ofst"), w.second.first);
+            dict->SetRealEntry(params, dict->Key("mlim"), w.second.second);
+            dict->SetIntegerEntry(params, dict->Key(kTipFillKey), w.first);
+            AIParserLiveEffect fx = nullptr;
+            e = s.parser.NewParserLiveEffect(gFlatTips, params, &fx);
+            dict->Release(params);
+            if (e || !fx) return e ? e : kOutOfMemoryErr;
+            if ((e = s.parser.InsertNthEffectOfPaintField(p, field, position, fx)) != kNoErr) { s.parser.DisposeParserLiveEffect(fx); return e; }
+            continue;
         }
         AILiveEffectParameters params = nullptr;
         if (live->CreateLiveEffectParameters(&params) || !params) return kOutOfMemoryErr;
