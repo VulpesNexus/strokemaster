@@ -133,19 +133,19 @@ def main(a_path, b_path, manifest_path, out_stem, ppi=300.0, fill_mask_path=None
         json.dump(report, f, indent=1)
 
     md = ["Mask: " + report["mask_kind"] + ". These statistics alone do not certify compositing correctness.", "",
-          "| Entry | Variant | Changed px | Worst channel | Mask interior changed | Interior dLum | Interior lum A -> B |",
+          "| Entry | Variant | Changed px | Worst channel | Mask interior changed | Interior dLum | Interior lum A→B |",
           "| --- | --- | --- | --- | --- | --- | --- |"]
     for r in report["frames"]:
         md.append("| %s | %s | %s | %s | %s | %s | %s |" % (
             r.get("key", ""), (r.get("name") or "").split(" ", 1)[-1],
             r.get("changed_px", ""), r.get("max_channel_diff", ""),
             r.get("interior_changed_px", ""), r.get("interior_dlum", ""),
-            "%s -> %s" % (r.get("interior_lum_a", "?"), r.get("interior_lum_b", "?"))))
+            "%s → %s" % (r.get("interior_lum_a", "?"), r.get("interior_lum_b", "?"))))
     text = "\n".join(md) + "\n\nWhole page changed pixels: %d (erosion %d px at %g ppi)\n" % (
         report["page_changed_px"], erode, ppi)
     with open(out_stem + ".md", "w", encoding="utf-8") as f:
         f.write(text)
-    print(text)
+    print(text.replace("→", "->"))  # a console code page may lack the arrow
 
 
 if __name__ == "__main__":
