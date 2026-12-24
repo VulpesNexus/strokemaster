@@ -30,11 +30,12 @@
 
 #ifndef RC_INVOKED
 
-// The release, shown in the window's title line. Raise it with the version numbers in
-// plugin/source/Ise.rc and plugin/ui/IseUI.rc.
+// The release, shown in the window's title line. The InDesign and Illustrator plugins share one
+// series of numbers: the next release of either takes the next one. Raise it with the version
+// numbers in plugin/source/Ise.rc and plugin/ui/IseUI.rc.
 #define SM_VERSION_MAJOR    1
 #define SM_VERSION_MINOR    2
-#define SM_VERSION_PATCH    1
+#define SM_VERSION_PATCH    2
 #define SM_WIDEN_(text)     L##text
 #define SM_WIDEN(text)      SM_WIDEN_(text)
 #define SM_STRINGIFY_(n)    #n
