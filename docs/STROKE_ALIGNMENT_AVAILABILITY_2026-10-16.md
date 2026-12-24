@@ -1,6 +1,6 @@
 # Stroke alignment: where it is missing, and the native workarounds (2026-10-16)
 
-The owner asked why Inside and Outside alignment are unavailable on compound paths and in other cases, in Illustrator or InDesign, and for workarounds where possible, along with an opt-in for dashed Outside strokes. This closes the census's open item AI-03 for Illustrator 30.8.2, with region-prep-17 (`7ce361cf…`) and region-prep-18 (`4695d7b6…`), which adds Inside drawn as two fills. Records: *tests/audit/results/illustrator-stroke-alignment-2026-10-16.json* and *illustrator-two-fill-inside-2026-10-16.json*.
+The question was why Inside and Outside alignment are unavailable on compound paths and in other cases, in Illustrator or InDesign; workarounds were asked for where possible, along with an opt-in for dashed Outside strokes. This closes the census's open item AI-03 for Illustrator 30.8.2, with region-prep-17 (`7ce361cf…`) and region-prep-18 (`4695d7b6…`), which adds Inside drawn as two fills. Records: *tests/audit/results/illustrator-stroke-alignment-2026-10-16.json* and *illustrator-two-fill-inside-2026-10-16.json*.
 
 ## Illustrator: what draws which alignment
 
@@ -20,7 +20,7 @@ So in Illustrator a compound path aligns like any closed shape, until one of its
 
 ## InDesign: measured
 
-*tools/jsx/id-align-survey.jsx* ran in the owner's InDesign 2026 (with the owner's leave), in a document of its own made without a window and closed unsaved. The owner's open documents were checked unchanged afterward, and the active document was put back. It used the same cells, set through `strokeAlignment` and exported in each state, measured by *tools/measure_align_survey.py*:
+*tools/jsx/id-align-survey.jsx* ran, with leave, in an InDesign 2026 session started by hand, in a document of its own made without a window and closed unsaved. The documents already open there were checked unchanged afterward, and the active document was put back. It used the same cells, set through `strokeAlignment` and exported in each state, measured by *tools/measure_align_survey.py*:
 
 | Target | Center, Inside, Outside drawn |
 | --- | --- |

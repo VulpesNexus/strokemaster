@@ -2,7 +2,7 @@
 
 This candidate includes the C32 correction engine and Claude's final, uncommitted UI build `e84b62ea`. It supersedes the earlier candidate that bundled panel `5f4f5bab` and therefore omitted the UI work.
 
-The panel contains the owner's crown in light- and dark-theme SVG and PNG resources, descriptions on hover for every switch and Restore Defaults, the master label *StrokeMaster*, *About StrokeMaster* in the panel menu, and an *Engine not installed* warning. The icon appears when the panel is collapsed to icons. Open *Window > StrokeMaster*, hover an option, and open the panel menu to inspect About.
+The panel contains the supplied crown in light- and dark-theme SVG and PNG resources, descriptions on hover for every switch and Restore Defaults, the master label *StrokeMaster*, *About StrokeMaster* in the panel menu, and an *Engine not installed* warning. The icon appears when the panel is collapsed to icons. Open *Window > StrokeMaster*, hover an option, and open the panel menu to inspect About.
 
 The packaged engine hash is `424d1652b6bfde6f0a8d85e0d88b2228d8e360e6d9c2b861e7f9f04d834377ea`; the panel hash is `09d7891eb5a7bd4f9a0b59f9afc10f05e94bf1e969a3bda0ee0f3b6e8579ace4`. Only personal PDB paths were replaced in the built inputs' debug metadata. Their executable code and resources are retained; host acceptance of these copies remains pending. The engine's C32 evidence does not certify the newer UI.
 

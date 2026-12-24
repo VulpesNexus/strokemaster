@@ -1,6 +1,6 @@
 # StrokeMaster panel feedback, 2026-10-07
 
-**Installed and independently verified; InDesign was closed during installation.** The new panel built as `52bda8d6`. Three offline layout and icon tests pass. Native dragging and visual appearance still need owner confirmation when InDesign starts again; these checks do not certify host resizing.
+**Installed and independently verified; InDesign was closed during installation.** The new panel built as `52bda8d6`. Three offline layout and icon tests pass. Native dragging and visual appearance still need confirmation by hand when InDesign starts again; these checks do not certify host resizing.
 
 The panel now has separators below *StrokeMaster switch*, before *Shapes, frames, and outlined text*, and above the footer. *Open paths* has its own row. It previously shared a row with *Inside strokes* to save space in a fixed 270 × 372 panel; the switches have the same parent dependency, but no functional coupling requiring a shared row. The panel now starts at 270 × 418, registers as resizable, constrains its minimum to keep every control visible, and anchors the footer to the bottom.
 

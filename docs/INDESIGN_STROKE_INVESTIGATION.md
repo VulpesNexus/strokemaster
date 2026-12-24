@@ -300,7 +300,7 @@ Two rows are now scored from measurement, I1 and the shadow story; the rest are 
 1. **Plugin toolchain: settled.** Visual Studio 2022 was updated and the MSVC v14.42 toolset added, which the SDK's precompiled-header shim accepts (`_MSC_VER` 1942). The plugin builds from *plugin/build-plugin.ps1*; everything that had to be worked out along the way is in *INDESIGN_STROKE_SDK_MAP.md* under "Building against this SDK".
 2. **Plugin testing: settled.** The plugin is installed in *Plug-Ins/InDesignStrokeEngine/*, a folder of its own, so removing it is one deletion. Writing there needs administrator rights, so each install raises a prompt. InDesign was restarted for it, which is safe here because the author's document is saved and copied twice, to *corpus/pristine/* and *corpus/actual/*.
 3. **Historical on-screen checks.** The author's screenshots show the original defects in several display modes. They do not certify every corrected rendering path or exclude renderer-specific differences. The images are in *tests/indesign-stroke/corpus/actual/screen*.
-4. **Startup hook superseded.** The user requested the outlining correction in the main script. Use its explicit `outline` command for evaluation; do not install the older menu hook as a startup script.
+4. **Startup hook superseded.** The outlining correction was requested in the main script. Use its explicit `outline` command for evaluation; do not install the older menu hook as a startup script.
 
 ## Still open
 

@@ -20,7 +20,7 @@ All three InDesign variants compiled successfully: Route W (`888881382da2`), Rou
 
 ## InDesign verification
 
-Status: **DONE** for the reported pinhole regression. The owner's request to complete the remaining tests authorized a temporary candidate installation. The saved synthetic *names10/name-examples.indd* was opened without saving or changing its 60 pt spacing and exported in native, default, and Close holes states. The tested engine was `2c743b4a326b56a80d2e7354b188839ce34e894a69daa25b1636d01a2286bd10`.
+Status: **DONE** for the reported pinhole regression. The request to complete the remaining tests authorized a temporary candidate installation. The saved synthetic *names10/name-examples.indd* was opened without saving or changing its 60 pt spacing and exported in native, default, and Close holes states. The tested engine was `2c743b4a326b56a80d2e7354b188839ce34e894a69daa25b1636d01a2286bd10`.
 
 At both 360 and 720 dpi, native and default output match the previous production exports pixel for pixel in the measured top-cell region. Close holes removes the reported cavities while preserving the dark glyph-fill pixel count exactly. The only residual thresholded white component is a 0.01 pt² single-pixel speck elsewhere at 720 dpi; independently rendering that location at 1,440 and 2,880 dpi yields no enclosed white area. Raw results retain this distinction rather than claiming that every low-resolution white pixel disappeared.
 

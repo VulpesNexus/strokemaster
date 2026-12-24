@@ -49,5 +49,5 @@ No drift detected: its hashes, counts, and restoration statement describe its ex
 
 - The first field-ownership fix and its native-stroke fallback did not preserve the mixed-stroke rendering. Updated the README, current review, and user limits to distinguish verified uniform-stroke shared-hole correction from the conservative mixed-stroke grouping refusal. The original failing host receipts remain retained.
 
-- The final admission review clarified that refusal is controlled by the switches, even if a particular glyph needs no added field. It also exposed owner-attribute loss from dissolving old groups; current source leaves those groups unchanged and checks new groups before removing fields. Updated the user limits accordingly.
+- The final admission review clarified that refusal is controlled by the switches, even if a particular glyph needs no added field. It also exposed the loss of attributes set by hand when old groups are dissolved; current source leaves those groups unchanged and checks new groups before removing fields. Updated the user limits accordingly.
 - The feature introduction incorrectly said the usage guide listed both panels. It now points to the host-specific limits instead.

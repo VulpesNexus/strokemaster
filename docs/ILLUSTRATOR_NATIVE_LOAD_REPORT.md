@@ -14,7 +14,7 @@ A second fresh specimen run in *build/host-census/ai-native-4-after-manual/fresh
 
 Unlike the first run, this run includes one passing preexisting-document check. The harness checked name, saved flag, and path-item count, restored document count and interaction level, and did not close that document. It did not compare all document content. The portable evidence includes both runs without document names or machine paths.
 
-The recovery chronology is separate: an earlier uninstrumented quit had no recovery discard or recorded target PID. Later, the user authorized recovery discard on PID 48928; zero documents were verified, but the JavaScript quit request left that process alive after 30 seconds and controller exit. Manual closure was subsequently reported. Those earlier attempts did not prove clean shutdown. A later direct-COM quit observed PID 38016 exit, as recorded below; this does not explain the earlier non-exit or establish overall stability.
+The recovery chronology is separate: an earlier uninstrumented quit had no recovery discard or recorded target PID. Later, recovery discard was authorized on PID 48928; zero documents were verified, but the JavaScript quit request left that process alive after 30 seconds and controller exit. Manual closure was subsequently reported. Those earlier attempts did not prove clean shutdown. A later direct-COM quit observed PID 38016 exit, as recorded below; this does not explain the earlier non-exit or establish overall stability.
 
 ## Stage ledger
 

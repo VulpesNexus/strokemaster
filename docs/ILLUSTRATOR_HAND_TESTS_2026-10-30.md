@@ -186,7 +186,7 @@ Follow-up (region-prep-30): a real bug. Correcting again judged the frame's corn
 
 Points sharper than about 29° are still beveled with the switch off: that is Illustrator's own limit of 4 on the text, as uncorrected. Raising the text's miter limit in the *Stroke* panel keeps them too.
 
-Since region-prep-31, *Trim glyph tips* is off by default in Illustrator (the owner's answer, 2026-10-30): a trimmed tip can only be a bevel at its point here, which reads as a wedge. Turned on, it still cuts the tips (Kerberos Fang's frame limit 1.94 against 4).
+Since region-prep-31, *Trim glyph tips* is off by default in Illustrator (the answer of 2026-10-30): a trimmed tip can only be a bevel at its point here, which reads as a wedge. Turned on, it still cuts the tips (Kerberos Fang's frame limit 1.94 against 4).
 
 Notes:
 
@@ -200,7 +200,7 @@ Any reason why there's no "Correct Selection" in InDesign? Does it work differen
 
 (Screenshot kept with the private notes, outside the repository.)
 
-Follow-up: they work differently. InDesign's plugin corrects as InDesign draws the page: it writes nothing into the document, so it covers every document and every edit, and its corrections go when the plugin goes. Illustrator gives a plugin no such hook for a document's own text and shapes. The only ways to change how they draw are attributes and effects, both saved in the document, so something has to write them. A manual button in InDesign would have nothing to write, so the two were made alike the other way (the owner's choice, 2026-10-30): since region-prep-31, Illustrator corrects new and edited text and shapes automatically, in the undo step of the edit, under the row now called *Correct automatically*. Documents only opened are left as they are. *Correct Selection* stays, for art made before and for grouping threaded text across its frames.
+Follow-up: they work differently. InDesign's plugin corrects as InDesign draws the page: it writes nothing into the document, so it covers every document and every edit, and its corrections go when the plugin goes. Illustrator gives a plugin no such hook for a document's own text and shapes. The only ways to change how they draw are attributes and effects, both saved in the document, so something has to write them. A manual button in InDesign would have nothing to write, so the two were made alike the other way (chosen on 2026-10-30): since region-prep-31, Illustrator corrects new and edited text and shapes automatically, in the undo step of the edit, under the row now called *Correct automatically*. Documents only opened are left as they are. *Correct Selection* stays, for art made before and for grouping threaded text across its frames.
 
 "Story" is InDesign's word. Illustrator's interface says threaded text, text threads, and text objects (*Select > Object > Text Objects*); "story" appears only in its scripting reference. The two rows now read *Across threaded text frames* and *Across other text objects (experimental)*, and their tooltips match.
 

@@ -79,7 +79,7 @@ The geometry prototype rasterizes overlapping polygons; that is not a vector Boo
 
 ## J. Documentation inconsistencies
 
-README still calls the miter policy an undecided design choice although the user approved delivery. It says all geometry rules live in one file although three files implement clipping independently. “Correct everywhere,” “invisible,” “only route,” and “no change” exceed their evidence. The SDK version/toolset table is stale relative to its own later build notes. The history document names sources without links. Earlier screen observations are not current plugin screen tests. Research status needs explicit separation from user instructions.
+README still calls the miter policy an undecided design choice although delivery was approved. It says all geometry rules live in one file although three files implement clipping independently. “Correct everywhere,” “invisible,” “only route,” and “no change” exceed their evidence. The SDK version/toolset table is stale relative to its own later build notes. The history document names sources without links. Earlier screen observations are not current plugin screen tests. Research status needs explicit separation from user instructions.
 
 ## K. Build/release state
 
@@ -147,6 +147,6 @@ Pure suites currently pass 170 JavaScript tests, 39 geometry/provenance tests, a
 
 ### Native architecture and distribution
 
-The new Illustrator diagnostic compiles as an x64 native plugin with embedded PiPL and an exported entry point. Suite, registration, protocol, ownership, and rollback mocks run; they do not execute Adobe suites. It replaces only a supported straight-line stroke with a filled rectangle. Native loading and live editing are pending preservation of the user's unsaved benchmark and a host restart. It is not a miter implementation. See [the architecture audit](ILLUSTRATOR_ARCHITECTURE_AUDIT.md).
+The new Illustrator diagnostic compiles as an x64 native plugin with embedded PiPL and an exported entry point. Suite, registration, protocol, ownership, and rollback mocks run; they do not execute Adobe suites. It replaces only a supported straight-line stroke with a filled rectangle. Native loading and live editing are pending preservation of the unsaved benchmark and a host restart. It is not a miter implementation. See [the architecture audit](ILLUSTRATOR_ARCHITECTURE_AUDIT.md).
 
 [The distribution audit](PLUGIN_DISTRIBUTION.md) separates InDesign prefix allocation, Illustrator effect identity, package identity, signing, and Marketplace review. The installed InDesign SDK supplies a prefix-request procedure; the project's prefix is still unassigned. Obtaining a prefix alone does not publish or install the plugin through Creative Cloud. No prefix request or listing submission was sent.

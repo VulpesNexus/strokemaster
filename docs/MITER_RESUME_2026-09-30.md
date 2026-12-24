@@ -14,7 +14,7 @@ The currently running applications are **InDesign 21.6** and **Illustrator 30.8.
 
 ## Native connection attempts and authorization
 
-The first phase respected the standing silent-execution restriction and used in-process reads and Node execution. The owner then explicitly authorized tests even if they were not perfectly silent. That superseded the silence restriction for this task and enabled command-based testing.
+The first phase respected the standing silent-execution restriction and used in-process reads and Node execution. Tests were then explicitly authorized even if they were not perfectly silent. That superseded the silence restriction for this task and enabled command-based testing.
 
 The existing InDesign probe runner could not find the host in the Running Object Table. Its fallback COM activation started a second *InDesign.exe -Embedding* process, stalled before the probe ran, and returned `80080005 CO_E_SERVER_EXEC_FAILURE`. The extra process exited; the original InDesign and Illustrator processes were left running. No control fixture or native export was produced. An attempted cleanup found that the extra process had already exited and stopped no process.
 
@@ -95,19 +95,19 @@ Production plugin source, installed Route X, and certification records were not 
 
 ## Exact next step
 
-Restore a supported connection to the existing/new InDesign 21.6 host and run the 42 native controls. An owner-session relaunch is not authorized by merely knowing a process exists; preserve open documents and obtain the necessary owner-session permission before closing it. Measure PDF paths/operators and native PNG against two PDF renderers, with cap, closure, and actual stored geometry recorded separately. A native refusal or normalization does not authorize deleting a font contour.
+Restore a supported connection to the existing/new InDesign 21.6 host and run the 42 native controls. Relaunching a session started by hand is not authorized by merely knowing a process exists; preserve open documents and obtain the necessary permission for that session before closing it. Measure PDF paths/operators and native PNG against two PDF renderers, with cap, closure, and actual stored geometry recorded separately. A native refusal or normalization does not authorize deleting a font contour.
 
-After those controls, address the unresolved filled-region topology and curve offset construction using the measured glyph cohort. Native stroke replacement must preserve legitimate exterior miters, live text, vector output, fonts, and every Route W and Route X regression row. The observed core timeout is also a performance gate. Owner inspection at 400%, a real document, screen pixels, and the previously untested host scenarios remain open.
+After those controls, address the unresolved filled-region topology and curve offset construction using the measured glyph cohort. Native stroke replacement must preserve legitimate exterior miters, live text, vector output, fonts, and every Route W and Route X regression row. The observed core timeout is also a performance gate. Inspection by eye at 400%, a real document, screen pixels, and the previously untested host scenarios remain open.
 
 ## Backend restoration attempt
 
-After the owner explicitly requested backend restoration and probe execution, the supported Computer Use client was reset and reinitialized. Both the initial and post-reset window-list calls failed with native pipe OS error 2. A fresh existing-host COM attachment also returned `800401E3 MK_E_UNAVAILABLE`; InDesign remained responsive. No fallback COM activation, host shutdown, or probe dispatch occurred. The supported API provides no native-helper start or repair operation. Backend restoration requires the application runtime to provision the missing native helper; restarting InDesign alone is not established as a remedy.
+After backend restoration and probe execution were explicitly requested, the supported Computer Use client was reset and reinitialized. Both the initial and post-reset window-list calls failed with native pipe OS error 2. A fresh existing-host COM attachment also returned `800401E3 MK_E_UNAVAILABLE`; InDesign remained responsive. No fallback COM activation, host shutdown, or probe dispatch occurred. The supported API provides no native-helper start or repair operation. Backend restoration requires the application runtime to provision the missing native helper; restarting InDesign alone is not established as a remedy.
 
 ## Host run — October 3, 2026
 
 **Status: the 42 native controls are recorded in InDesign 21.6.0.57; the geometry verdict is still `NOT_MEASURED`.** InDesign was not running. A tool session launched it, non-elevated and without activation, inside *.workspace/tools/adobe-workspace-guard.ps1* Save/Restore, ran *tools/run-id-probe.ps1 -Script probe-miter-host-controls.jsx*, and quit it with no documents open; the guard restored one workspace file and reports no pending snapshot. The installed plugin was not changed.
 
-A normally launched InDesign does not register in the Running Object Table either, but COM class activation attached to that one process without starting another. The September 30 activation failure therefore came from that host session, not from the route; an elevated launch after the owner's elevated install is a plausible, unverified cause.
+A normally launched InDesign does not register in the Running Object Table either, but COM class activation attached to that one process without starting another. The September 30 activation failure therefore came from that host session, not from the route; an elevated launch after the elevated install by hand is a plausible, unverified cause.
 
 The first two runs exposed three harness defects, fixed in the probe with regression checks in *tests/geometry/test_miter_host_controls.js* (18 checks pass; the new ones fail against the previous comparison and gate):
 

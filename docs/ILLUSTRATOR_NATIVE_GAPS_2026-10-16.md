@@ -1,6 +1,6 @@
 # Illustrator: the native route's gaps (2026-10-16)
 
-The owner asked for every concern left by [the native route](ILLUSTRATOR_NATIVE_ROUTE_2026-10-15.md) to be addressed, with a known limitation only where Illustrator certainly has no native means. This records what closed, how it was measured on Illustrator 30.8.2 with region-prep-16 (`4b462039…`), and what stays open and why. Records: *tests/audit/results/illustrator-native-gaps-2026-10-16.json* and *illustrator-census-2026-10-16.json*.
+The request was for every concern left by [the native route](ILLUSTRATOR_NATIVE_ROUTE_2026-10-15.md) to be addressed, with a known limitation only where Illustrator certainly has no native means. This records what closed, how it was measured on Illustrator 30.8.2 with region-prep-16 (`4b462039…`), and what stays open and why. Records: *tests/audit/results/illustrator-native-gaps-2026-10-16.json* and *illustrator-census-2026-10-16.json*.
 
 ## Closed natively
 
@@ -15,7 +15,7 @@ The owner asked for every concern left by [the native route](ILLUSTRATOR_NATIVE_
 
 - **FillFirst** has no control in Illustrator's interface, but Illustrator keeps it in the file and draws it. `native-route` sets it on frames no object-level paint can serve: both fills and strokes mixed, and frames whose appearance it does not rebuild unless a painting fill already sits above *Characters*. The 896 px left are the second line's strokes over the first line's fills (see *Known limitations*).
 - **Pathfinder Add** is written with the parameters Illustrator writes from its own menu (read back with the research command `style-dump`), and renders exactly as the menu command does (60.8 pt² in the probe's measure, all of it the miter join at the united outline's two concave corners, which that measure erodes as round). The census allows miter wedges only at anchors, so it reads 4.6 pt² at Inside 4 and 0 with round or bevel joins. The effect carries a tag in its parameters: a Pathfinder Add the user put there is used as the union and never removed, and the fix's own comes off again when a later edit no longer needs it. Applied to a group instead of the compound path, the same effect fills the interior, so it is never used that way.
-- **Dash alignment** is stored on the stroke field as Illustrator's Stroke panel stores it: live-effect parameters with no live effect, holding a Beautiful Strokes dictionary (`BSDashAdj` on) beside a `StrokeStyle` entry. The 2026-10-15 attempt left out `StrokeStyle`, which is likely why its stroke vanished. A collinear anchor does not anchor dashes, as the owner's dash ruling wants.
+- **Dash alignment** is stored on the stroke field as Illustrator's Stroke panel stores it: live-effect parameters with no live effect, holding a Beautiful Strokes dictionary (`BSDashAdj` on) beside a `StrokeStyle` entry. The 2026-10-15 attempt left out `StrokeStyle`, which is likely why its stroke vanished. A collinear anchor does not anchor dashes, as the dash ruling wants.
 - The miter limit is now written before these parser writes, so `SetPathStyle` cannot undo them. Where Pathfinder unites the contours, the limit is chosen from the united outline.
 
 ### The automatic re-fix
@@ -41,7 +41,7 @@ It waits while a story has the text focus, and does nothing while redo steps wai
 | Page items, Outside or Center, round or bevel joins | 8 | 0.0 → 0.0 | 2,431.8 → 958.1 | 24.7 → 7.4 | 1,303.4 → 1,303.4 |
 | Live text | 20 | 60.2 → 22.7 | 0.0 → 0.0 | 0.0 → 0.0 | 0.0 → 0.0 |
 
-No row is worse than on 2026-10-15. The Center rows' stray is the inner contour edges, which the owner's rulings keep (the InDesign plugin keeps them too). The round- and bevel-join rows' missing points are by design: those joins draw no point. Row 28 (open, unfilled) is drawn differently from run to run by the census builder; its native and corrected renders change together, and the fix leaves it as drawn.
+No row is worse than on 2026-10-15. The Center rows' stray is the inner contour edges, which the stroke rulings keep (the InDesign plugin keeps them too). The round- and bevel-join rows' missing points are by design: those joins draw no point. Row 28 (open, unfilled) is drawn differently from run to run by the census builder; its native and corrected renders change together, and the fix leaves it as drawn.
 
 ## Known limitations
 

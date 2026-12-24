@@ -22,7 +22,7 @@ The native control on 21.6 still loses fill-core pixels wherever the census expe
 
 The installer's backups keep the earlier builds: `1e7c417e` in *build/indesign-install/20261003T091703Z-backup* (also *build/Release-RouteX-1e7c417e*), and the research build in *20261003T094017Z-backup*.
 
-Controls: research build `7b178414` (74,752 bytes, *build-plugin.ps1 -RouteX -Research*, the candidate's logic plus the control file), installed by an elevated install the owner approved, run in one process with *ISE_XF_CONTROL* switched between native (N3, N4), route W (W3, W4), and story (K5, K6) modes.
+Controls: research build `7b178414` (74,752 bytes, *build-plugin.ps1 -RouteX -Research*, the candidate's logic plus the control file), installed by an approved elevated install, run in one process with *ISE_XF_CONTROL* switched between native (N3, N4), route W (W3, W4), and story (K5, K6) modes.
 
 ## Extension census
 
@@ -32,7 +32,7 @@ Controls: research build `7b178414` (74,752 bytes, *build-plugin.ps1 -RouteX -Re
 | --- | --- | ---: | ---: | --- |
 | XE0 | threaded pair on the parent page | > 0 | 0 | PASS |
 | XE1 | path text threaded into a frame | > 0 | 0 | PASS |
-| XE2 | threaded anchored frames | — | — | CANNOT OCCUR: 21.6 threads anchored frames neither by script nor in the interface (the owner's check, 2026-10-07) |
+| XE2 | threaded anchored frames | — | — | CANNOT OCCUR: 21.6 threads anchored frames neither by script nor in the interface (the check of 2026-10-07) |
 | XE3 | threaded pair rotated 30° | > 0 | 0 | PASS |
 | XE4 | three frames threaded in a chain | > 0 | 0 | PASS |
 | XE5 | downstream frame scaled 125% in its matrix | > 0 | 0 | PASS |
@@ -46,7 +46,7 @@ Harness fixes found by this census: the story reference groups a story's frames 
 
 ## Preference handling
 
-Preset exports in 21.6 leave the application's last-used PDF export destination profile changed, and in 21.6 the two PDF profiles are coupled (setting *pdfXProfile* to `USE_NO_PROFILE` resets the destination to `USE_DOCUMENT`; setting the destination to `WORKING` sets *pdfXProfile* to `WORKING`). *tools/jsx/ise-lib.jsx* now restores the closest reachable pair, via the color space set to unchanged and back, and reports `adjusted=[profiles: …]`; two tests model the measured coupling. The owner decided that the last-used PDF export settings need no restoring, since InDesign always saves the last export's settings and the owner exports with saved presets; every other preference is still gated, and stayed unchanged.
+Preset exports in 21.6 leave the application's last-used PDF export destination profile changed, and in 21.6 the two PDF profiles are coupled (setting *pdfXProfile* to `USE_NO_PROFILE` resets the destination to `USE_DOCUMENT`; setting the destination to `WORKING` sets *pdfXProfile* to `WORKING`). *tools/jsx/ise-lib.jsx* now restores the closest reachable pair, via the color space set to unchanged and back, and reports `adjusted=[profiles: …]`; two tests model the measured coupling. The decision was that the last-used PDF export settings need no restoring, since InDesign always saves the last export's settings and exports here use saved presets; every other preference is still gated, and stayed unchanged.
 
 ## Miter spikes: the model holds on InDesign's output
 
@@ -90,7 +90,7 @@ Not yet measured for the miter correction: EPS, PostScript, and screen drawing o
 
 ## Center strokes: escaping tips only, route X candidate `8dbde64e`
 
-The owner's look at the miter suite flagged the Center 8 pt line (spikes on v and w), and chose to remove only the escaping tips. A Center stroke lies over its own fill, so an interior miter there is visible and belongs; only its part outside the letter escapes.
+A look at the miter suite flagged the Center 8 pt line (spikes on v and w), and the choice was to remove only the escaping tips. A Center stroke lies over its own fill, so an interior miter there is visible and belongs; only its part outside the letter escapes.
 
 Route W leaves a mitered Center run native and in InDesign's own drawing order. In its pass before Text it records the run's join in a second ledger (the same mute-and-recover rules as the stroke paint, *ThreadJoinLedger*) and sets it to bevel in the wax; InDesign then draws the run with bevel joins. In the Foreground pass, before the join is given back, it restrokes the run's corners with the native miter and limit: the exterior ones as they are, the interior ones clipped to the run's glyph outlines (nonzero), so an interior miter is kept inside the letter and only its escaping part is lost. Every stub is a short piece of the outline itself on each side of its corner (*CubicHead*, *CubicTail* in *IseMiterCore.h*): the first build's straight tangent stubs stuck out of the stroke where a letter curves tightly next to a corner, which a Center stroke shows and an Outside stroke hides under the fill. Tests: 39 miter-core checks (interior corners, curve pieces) and 12 join-ledger checks.
 
@@ -114,7 +114,7 @@ The gained edge pixels are the path-against-text-stroke edge difference route W'
 
 ## Page-item strokes: route X candidate `48e27348`
 
-The owner chose to bring page-item strokes (shapes, frames, outlined text) under the plugin with the text rule, and, past the miter limit, to keep a corner's point cut flat at the limit distance instead of InDesign's bevel at the vertex (Q29). InDesign stroke-draws a page item after asking the draw-event dispatcher (*kBeginFrameStrokeDrawMessage*); route X's handler now draws the stroke itself at that moment, in the item's inner coordinates, and reports the event handled, so InDesign skips its own stroke for that item and drawing order is kept (*plugin/source/IsePageItemStroke.cpp*).
+The choice was to bring page-item strokes (shapes, frames, outlined text) under the plugin with the text rule, and, past the miter limit, to keep a corner's point cut flat at the limit distance instead of InDesign's bevel at the vertex (Q29). InDesign stroke-draws a page item after asking the draw-event dispatcher (*kBeginFrameStrokeDrawMessage*); route X's handler now draws the stroke itself at that moment, in the item's inner coordinates, and reports the event handled, so InDesign skips its own stroke for that item and drawing order is kept (*plugin/source/IsePageItemStroke.cpp*).
 
 **What it takes.** Only strokes it can draw exactly: closed paths; a solid stroke type; a Miter join; Center or Outside alignment; no corner effects; no transparency on the item; no scaling (rotation and translation only); an outline whose nonzero and even-odd regions agree wherever a clip is needed (Outside, or Center with an interior corner); no stroke overprint when a corner needs a cut. Everything else, Inside strokes, open paths, dashes, stroke styles, and arrowheads included, stays InDesign's.
 
@@ -149,9 +149,9 @@ Not yet covered: Inside strokes, open paths and their caps, corner effects, scal
 
 ## Whole points: route X candidate `787656a3`
 
-The owner looked at `48e27348`'s suite B and asked for the triangles' points all the way, with no regression elsewhere. A point past the limit is now kept whole unless it would reach farther past its corner than the corner's shorter edge is long; then it is cut where that edge ends, and never closer than the limit distance (*ise_miter::PointReach*; *Stub::edge* is the shorter of the two segments meeting at the corner). A sharp corner between long edges is the shape's own point. One between short edges, such as a decorative font's notches or a near-reversal, would throw a point many times longer than the detail it comes from.
+After a look at `48e27348`'s suite B, the triangles' points were asked for all the way, with no regression elsewhere. A point past the limit is now kept whole unless it would reach farther past its corner than the corner's shorter edge is long; then it is cut where that edge ends, and never closer than the limit distance (*ise_miter::PointReach*; *Stub::edge* is the shorter of the two segments meeting at the corner). A sharp corner between long edges is the shape's own point. One between short edges, such as a decorative font's notches or a near-reversal, would throw a point many times longer than the detail it comes from.
 
-**Why not uncapped.** A first candidate, `d5214983`, kept every point whole up to InDesign's highest limit, 500 half widths. Its session C8 equals C7 on all 110 measured lines and on every PNG, byte for byte, and gives suite B's triangles their whole points: no page item outside suite B has a corner past its limit. The owner then suggested two fonts to test: German Beauty, which is pointy, and Kerberos Fang, which is extreme. Measured on their outlines (*tools/measure_font_corners.py*, 72 pt, Outside 4 pt):
+**Why not uncapped.** A first candidate, `d5214983`, kept every point whole up to InDesign's highest limit, 500 half widths. Its session C8 equals C7 on all 110 measured lines and on every PNG, byte for byte, and gives suite B's triangles their whole points: no page item outside suite B has a corner past its limit. Two fonts were then suggested to test: German Beauty, which is pointy, and Kerberos Fang, which is extreme. Measured on their outlines (*tools/measure_font_corners.py*, 72 pt, Outside 4 pt):
 
 | Font | Exterior corners past limit 4 | Uncapped point, 90% / max | Edge-capped point, max |
 | --- | ---: | ---: | ---: |
@@ -183,7 +183,7 @@ Core tests: 80 miter-core checks (the point kept whole, cut at the edge, at the 
 
 ## Overlapping outlines: route X candidate `3298f50c`
 
-The owner confirmed `787656a3` and asked for outlined Kerberos Fang to be covered too: full coverage, so that nothing surprises the user. `787656a3` refused every outline whose nonzero and even-odd regions disagree wherever it needed a clip, which is every outline with overlapping contours or a hole wound the fill's way: Kerberos Fang's outlines, both test fonts' outlines set to Outside, and overlapping compound shapes. InDesign drew those unchanged; on outlined Kerberos Fang set to Outside, that is a solid white blob, its offset fill broken.
+With `787656a3` confirmed, the request was for outlined Kerberos Fang to be covered too: full coverage, so that nothing surprises the user. `787656a3` refused every outline whose nonzero and even-odd regions disagree wherever it needed a clip, which is every outline with overlapping contours or a hole wound the fill's way: Kerberos Fang's outlines, both test fonts' outlines set to Outside, and overlapping compound shapes. InDesign drew those unchanged; on outlined Kerberos Fang set to Outside, that is a solid white blob, its offset fill broken.
 
 **What InDesign does.** It fills such an outline under the nonzero rule (`f`, never `f*`, also where contours overlap). So the Center case needs no change: the clip that keeps an interior miter inside the fill is a nonzero clip of the outline, which reads the fill exactly whatever the overlaps. Only the outside of the fill, which an Outside stroke is clipped to, cannot be written as a winding of the contours themselves.
 
@@ -217,7 +217,7 @@ Core tests: 118 checks (the region of overlapping squares, holes both ways, and 
 
 ## Extended coverage: route X candidate `410689fd`
 
-The owner asked for every fix the coverage census pointed to (2026-10-04). They are:
+Every fix the coverage census pointed to was asked for (2026-10-04). They are:
 
 - Exact fill-rule and outside-clip checks.
 - Text in sheared and unevenly scaled frames stroked evenly in page space.
@@ -239,7 +239,7 @@ Core tests: 194 miter-core checks and 65,585 stroke-behind checks. The crossing-
 - Suite B and the four other saved suites render pixel-identical to C10 in foreground and background PDF (MuPDF, 300 dpi).
 - The cross-frame census passes 22 of 22 and the extension census 8 of 8 built cases ([*cross_frame_census_21.6_410689fd.json*](../tests/audit/results/cross_frame_census_21.6_410689fd.json), [*cross_frame_extension_census_410689fd.json*](../tests/audit/results/cross_frame_extension_census_410689fd.json)); every measurement in them equals C10's, only the output files' hashes differ. The 13 documents the session saved carry no plugin state ([*C11-state.json*](../tests/audit/results/routex/C11-state.json)).
 
-The extended census then ran on the research twin `ebd06435` (270,848 bytes), installed with the owner's approval for this run only ([census follow-up](COVERAGE_CENSUS_2026-10-04.md#host-run-of-the-candidate-2026-10-05), record [*coverage_census_3_21.6.json*](../tests/audit/results/coverage_census_3_21.6.json)). Every defect of the census build is gone, and every other row keeps the census build's gains. One gap remains against the design: items with object-level opacity or a drop shadow are left to InDesign too, as `3298f50c` left them, so nothing regresses, but the census build's gain on them is not kept. The owner chose to install `410689fd` and fix that in the next cycle, which the same day did (below).
+The extended census then ran on the research twin `ebd06435` (270,848 bytes), installed with approval for this run only ([census follow-up](COVERAGE_CENSUS_2026-10-04.md#host-run-of-the-candidate-2026-10-05), record [*coverage_census_3_21.6.json*](../tests/audit/results/coverage_census_3_21.6.json)). Every defect of the census build is gone, and every other row keeps the census build's gains. One gap remains against the design: items with object-level opacity or a drop shadow are left to InDesign too, as `3298f50c` left them, so nothing regresses, but the census build's gain on them is not kept. The choice was to install `410689fd` and fix that in the next cycle, which the same day did (below).
 
 Installer backups: `410689fd` in *build/indesign-install/20261005T092856Z-backup*, `ebd06435` in *20261005T094118Z-backup*, and `3298f50c` in *20261004T161417Z-backup*.
 
@@ -261,10 +261,10 @@ Core tests unchanged: 194 miter-core, 43 cross-frame, and 65,585 stroke-behind c
 
 ## Corner-effect corners: route X candidate `bc1b850d`
 
-On outlined text with fancy, inset, or inverse rounded corner effects, `aca2a6c0` drew long points: above and below the M, by the k and z, and at the thorn's tip. The owner asked for them to be narrowed down and removed. They came from two kinds of corners, both of which the corner effect adds, none of them on the path the user drew:
+On outlined text with fancy, inset, or inverse rounded corner effects, `aca2a6c0` drew long points: above and below the M, by the k and z, and at the thorn's tip. The request was to narrow them down and remove them. They came from two kinds of corners, both of which the corner effect adds, none of them on the path the user drew:
 
 - **Past the miter limit:** the effect replaces each corner of the path with its own small shape, and on a glyph's acute corners (the M's apexes) that shape turns sharper than the limit. The whole-point rule drew each such corner out to at least the limit distance, 16 pt at Outside 4 pt, where InDesign bevels it. In the census, all 8 past-limit corners of the fancy row, 6 of the inset row, and 5 of the inverse rounded row are the effect's (*CornersNotAtAnchors*: no anchor of the item's own path within 0.001 pt).
-- **Within the limit:** the fancy and inset effects cut corners into zigzags of segments 0.06 to 0.5 pt long, whose full miters reach 7 to 10 pt from the vertex. InDesign's own stroke draws these points too. The owner asked for them trimmed as well.
+- **Within the limit:** the fancy and inset effects cut corners into zigzags of segments 0.06 to 0.5 pt long, whose full miters reach 7 to 10 pt from the vertex. InDesign's own stroke draws these points too. The request was to trim them as well.
 
 `bc1b850d` reads the item's own anchors (*IPathGeometry*) when the item has a corner effect. A corner off them keeps the stroke's bevel past the limit, as the crossing corners of a resolved region already do. Within the limit its miter reaches past the stroke's edge no farther than the corner's shorter edge (*EffectMiterReach*), so an effect's own square notch, with edges as long as the stroke is wide, keeps its whole miter. Items without corner effects, the triangles' whole points among them, are unchanged.
 
@@ -290,7 +290,7 @@ Core tests: 213 miter-core checks (corners off the anchors, the effect's trimmed
 
 ## Inside on curves, open paths: route X candidate `e367f134`
 
-The owner asked for the two remaining code items: Inside strokes on curved outlines, and open paths.
+The two remaining code items were asked for: Inside strokes on curved outlines, and open paths.
 
 **Inside: the fill drawn at the fill event.** InDesign fills an Inside-stroked item's outline offset inward by half the weight, and that offset spills past curved outlines, corner effects, and thin parts. The census build showed that a stroke clipped to the fill cannot cover the spill, because InDesign's fill is drawn before the stroke event. `e367f134` claims the fill event too (*kBeginFrameFillDrawMessage*, *DrawFill*) for every item whose Inside stroke it takes. It fills the outline itself, gradients included, in the fill's place in the drawing order, beneath any content, and InDesign skips its offset fill. The stroke is then drawn at twice the weight, clipped to the outline, as for straight outlines before. Both events run the same analysis of the item (*Analyze*), so they always agree. Curves, corner effects, and frames with content are taken over now; stroke-level and fill-level transparency still refuse, since claiming either event drops InDesign's adornments.
 
@@ -327,9 +327,9 @@ Core tests: 216 miter-core checks (*SmallHoles*). Installer backups: `bc1b850d` 
 
 ## Whole points on straight edges, Outside fill: route X candidate `8b924675`
 
-The owner's on-screen look at the census and the font sweep ([release-candidate checks](RELEASE_CANDIDATE_CHECKS_2026-10-05.md#on-screen)) found long spikes on Segoe Script and Great Vibes outlined text, regretted the thorn's point cut flat, and found a black gap in Great Vibes' A. Both causes are fixed:
+The on-screen look at the census and the font sweep ([release-candidate checks](RELEASE_CANDIDATE_CHECKS_2026-10-05.md#on-screen)) found long spikes on Segoe Script and Great Vibes outlined text, the thorn's point cut flat (regretted), and a black gap in Great Vibes' A. Both causes are fixed:
 
-- **Points past the limit.** A point is kept whole only at a corner between two straight edges, the shorter at least the stroke's reach long, and the point at most five times that edge (*ise_miter::WholePoint*), all the way up to 500 half widths. Every other corner past the limit is beveled as InDesign bevels it: Center by the stroke's bevel join, Outside by the beveled offset (*OffsetBevel*). This replaces the cut at the shorter edge, never below the limit distance (*PointReach*, `787656a3`), whose 16 pt minimum drew the spikes on script glyphs. The owner chose the rule; a survey of the fonts' outlines set its bounds (no straight-edged corner past the limit in the script fonts; none of Kerberos Fang's qualifies at 72 pt).
+- **Points past the limit.** A point is kept whole only at a corner between two straight edges, the shorter at least the stroke's reach long, and the point at most five times that edge (*ise_miter::WholePoint*), all the way up to 500 half widths. Every other corner past the limit is beveled as InDesign bevels it: Center by the stroke's bevel join, Outside by the beveled offset (*OffsetBevel*). This replaces the cut at the shorter edge, never below the limit distance (*PointReach*, `787656a3`), whose 16 pt minimum drew the spikes on script glyphs. The rule was chosen after that look; a survey of the fonts' outlines set its bounds (no straight-edged corner past the limit in the script fonts; none of Kerberos Fang's qualifies at 72 pt).
 - **Outside fills.** The fill of an Outside-stroked item is drawn at the fill event, as for Inside, in place of InDesign's outward offset, which flooded the opening of Great Vibes' A. The refill at the stroke is gone, so an Outside-stroked frame with content is filled the same way.
 
 **Census on the research twin** `651f5615` (*build/look/coverage-census-9*, record [*coverage_census_7_21.6.json*](../tests/audit/results/coverage_census_7_21.6.json), measured with the new rule; font sweep [*font_sweep_21.6.json*](../tests/audit/results/font_sweep_21.6.json)): the thorn's points are whole (missing point area 31 to 3.6 pt²; 15 in the sheared rows); spill falls to its baseline on the thick-thin row (275 to 55 pt²), the corner-effect rows, Great Vibes (167 to 55), and Yu Mincho (61 to 55); the script spikes are gone. Every other change is the layout's: the thorn's whole point at Outside 8, 92 pt, reaches into the row above, where it counts as escaping or stray ink (25 to 73 pt²).
@@ -344,10 +344,10 @@ Core tests: 219 miter-core checks (*WholePoint*). Installer backups: `e367f134` 
 
 ## Glyph tips, whole points on patterned strokes: route X candidate `af7e6414`
 
-The owner's second look on screen ([release-candidate checks](RELEASE_CANDIDATE_CHECKS_2026-10-05.md#second-look-on-screen)) found a spike left under Segoe Script's W, and regretted the points still beveled on dashed, dotted, and striped strokes. The owner chose both changes:
+The second look on screen ([release-candidate checks](RELEASE_CANDIDATE_CHECKS_2026-10-05.md#second-look-on-screen)) found a spike left under Segoe Script's W, and points still beveled on dashed, dotted, and striped strokes (regretted). Both changes were chosen:
 
 - **Glyph tips within the limit.** The W's spike was a miter within the limit, at a corner of ratio 3.67 where a curve meets a 0.02 pt segment. Within the limit, a corner sharper than 60 degrees (ratio 2 or more) with a curve on either side or an edge shorter than the stroke's reach now has its miter trimmed as a corner effect's is: no farther past the stroke's edge than that edge (*ise_miter::TrimmedTip*, *EffectMiterReach*). A first version without the angle bound also chamfered the square corners of serif feet (ratio 1.41, edges about 1 pt) on Times New Roman at Outside 8, seen in the font sweep; the bound keeps them square.
-- **Whole points on patterned strokes.** InDesign bevels a dashed, dotted, or striped stroke past the limit. At the corners the whole-point rule keeps (*WholePoint*), the point beyond that bevel is now filled solid in the stroke's paint (*ise_miter::PointBeyondBevel*: beyond the stroke's bevel for Center, beyond the beveled offset's stroke for Outside); it does not carry the pattern, as the owner agreed.
+- **Whole points on patterned strokes.** InDesign bevels a dashed, dotted, or striped stroke past the limit. At the corners the whole-point rule keeps (*WholePoint*), the point beyond that bevel is now filled solid in the stroke's paint (*ise_miter::PointBeyondBevel*: beyond the stroke's bevel for Center, beyond the beveled offset's stroke for Outside); it does not carry the pattern, as agreed.
 
 **Census on the research twin** `2fc13a43` (*build/look/coverage-census-11*; font sweep *build/look/font-sweep-4*, record [*font_sweep_21.6.json*](../tests/audit/results/font_sweep_21.6.json)): missing point area on the dashed, dotted, thin-thin, thick-thin, and wavy rows falls from 123 to 294 pt² to 3 to 5; the W's spikes are gone in all three Segoe Script rows; every other font row equals its record but for the trimmed tips of Segoe Script, Anime Ace (Inside), and Yu Mincho's brush serifs. The new points reach into the rows above, as the solid thorn's did.
 
@@ -355,7 +355,7 @@ The owner's second look on screen ([release-candidate checks](RELEASE_CANDIDATE_
 
 ## One outline per word: route X candidate `0255296c`
 
-The owner's second look also found that on dashed and striped Outside text the letters' patterns overlap instead of combining. InDesign strokes the offset of each contour, so where letters touch or overlap, their dashes and stripes cross. After a mock-up, the owner chose one outline per word:
+The second look also found that on dashed and striped Outside text the letters' patterns overlap instead of combining. InDesign strokes the offset of each contour, so where letters touch or overlap, their dashes and stripes cross. After a mock-up, the choice was one outline per word:
 
 - **The outline.** InDesign's own offset (*IOffsetPath*, from its offset plugin) applied to the outline, outward by half the weight with the stroke's join. It unites the contours' offsets whatever its *unionPaths* flag says: the seven contours of *AMVWkz* come out as four outlines, and two overlapping squares as one (traced on a research build).
 - **Dashes and dots** are drawn by the stroke type's own path stroker (*IPathStroker::StrokePath*) along that outline, so InDesign's dash pattern and corner adjustment are kept. The stroker paints no gap color; the gap color is painted beneath it along the same outline, at the full weight.
@@ -370,7 +370,7 @@ Installer backups: `8b924675` in *build/indesign-install/20261005T151128Z-backup
 
 ## StrokeMaster switches and panel: route X candidate `3885af7b`
 
-The owner asked for an interface to test with: on/off switches for the corrections, and a plugin to click through in situ. The engine now reads its switches from *%APPDATA%\StrokeMaster\settings.txt* (*plugin/source/IseSettings.h*) at the start of each spread it draws, whenever the file has changed; a new UI plugin, *StrokeMasterUI.pln* (*plugin/ui*, panel `ac9ef4f6`), writes the file from a panel of checkboxes and redraws every open document. The switches are listed in [the usage guide](USING_STROKEMASTER.md#the-plugin). Without the file every switch takes its default, which is the certified behavior; the research build's control file, when set, still replaces the switches entirely. *Across separate stories* turns on route X's research Overlap mode, measured in September to correct XA0 to XA4 and to remove XA5's halo, which is why it stays off by default; on *cert-X.indd* it changes XA0, XA1, XA3, XA4, and XA5 as recorded then.
+An interface to test with was asked for: on/off switches for the corrections, and a plugin to click through in situ. The engine now reads its switches from *%APPDATA%\StrokeMaster\settings.txt* (*plugin/source/IseSettings.h*) at the start of each spread it draws, whenever the file has changed; a new UI plugin, *StrokeMasterUI.pln* (*plugin/ui*, panel `ac9ef4f6`), writes the file from a panel of checkboxes and redraws every open document. The switches are listed in [the usage guide](USING_STROKEMASTER.md#the-plugin). Without the file every switch takes its default, which is the certified behavior; the research build's control file, when set, still replaces the switches entirely. *Across separate stories* turns on route X's research Overlap mode, measured in September to correct XA0 to XA4 and to remove XA5's halo, which is why it stays off by default; on *cert-X.indd* it changes XA0, XA1, XA3, XA4, and XA5 as recorded then.
 
 **ROUTE_X switches: CERTIFIED on 21.6 with default settings; superseded by `f89b1ca4` below.** Session C18 repeats C17 in a fresh process with the candidate (hash read from the loaded module, `3885af7b9443f792`; no settings file present): all 110 measured lines identical, all seven PNGs byte-identical, the five saved suites pixel-identical ([*C18.json*](../tests/audit/results/routex/C18.json)); the cross-frame census passes 22 of 22 and the extension census 8 of 8 built cases ([*cross_frame_census_21.6_3885af7b.json*](../tests/audit/results/cross_frame_census_21.6_3885af7b.json), [*cross_frame_extension_census_3885af7b.json*](../tests/audit/results/cross_frame_extension_census_3885af7b.json)); the 13 documents it saved carry no plugin state ([*C18-state.json*](../tests/audit/results/routex/C18-state.json)). Certification sessions must run without a settings file, or with every switch at its default.
 
@@ -378,7 +378,7 @@ Core tests: 51 settings checks (*tests/native-repaint/SettingsTests.cpp*: defaul
 
 ## Word outlines by distance, flush glyph tips: route X candidate `f89b1ca4`
 
-The owner's check of the showcase PDF (2026-10-06, comments kept in *build/look/showcase/reviewed-2026-10-06*) found: white notches where letters meet, seams between the fill and the first stripe, a stray island, and missing stripe pieces in the word outlines' dashes and stripes; a gap between a striped whole point and its stripes; stripes with a gap color and the other stroke styles still crossing between letters; a spike at the ear of Great Vibes' g; and two "before" cases that showed no defect.
+The check of the showcase PDF (2026-10-06, comments kept in *build/look/showcase/reviewed-2026-10-06*) found: white notches where letters meet, seams between the fill and the first stripe, a stray island, and missing stripe pieces in the word outlines' dashes and stripes; a gap between a striped whole point and its stripes; stripes with a gap color and the other stroke styles still crossing between letters; a spike at the ear of Great Vibes' g; and two "before" cases that showed no defect.
 
 - **Stripes** are filled as regions by distance from the fill (*ise_region::DistanceBands*). These are Clipper2 offsets with the stroke's join: squared at each distance, with each kept corner's miter added (whole, trimmed for corner effects, or the whole point), and curves fitted back within 0.005 pt (*FitCurves*). The stripe touching the fill reaches three tolerances under it. The stripes reach into the notches, show no seam, take a gap color beneath them, and each follows a whole point.
 - **Path strokers:** every pattern stroker but stripes draws along the word's united offset. This covers dots, hashes, waves, diamonds, and custom dashes and dots, through a custom style's own class (*ITableLineType*'s reading). A dash stroker's notches are filled solid (*ise_region::Notches*). Custom stripes, whose layout no public interface reads (*ISetStripedAttrCmdData* is not on the style), are drawn by their stroker's *StrokePathForUI*. A stroker that refuses the path is remembered for the session and keeps InDesign's stroke under the clip.
@@ -386,7 +386,7 @@ The owner's check of the showcase PDF (2026-10-06, comments kept in *build/look/
 
 Tests: 244 miter-core checks (19 new: bands, notches, curve fitting, the glyph-tip rule).
 
-**Not changed:** with corner adjustment on (InDesign's default for custom dash styles), a dash stroker fits its pattern between every two anchors of the outline, so dashes on outlined script run together solid, with or without the plugin. This is an open question for the owner.
+**Not changed:** with corner adjustment on (InDesign's default for custom dash styles), a dash stroker fits its pattern between every two anchors of the outline, so dashes on outlined script run together solid, with or without the plugin. This is an open question, to be decided.
 
 **ROUTE_X word outlines by distance: CERTIFIED on 21.6 with default settings; superseded by `c41a16bb` below.** Session C19 repeats C18 in a fresh process with the candidate (hash read from the loaded module, `f89b1ca49d78cfa7`; no settings file present):
 
@@ -398,7 +398,7 @@ The showcase was rebuilt and exported with this build (25 cases).
 
 ## The word's path built here, whole points from the corner: route X candidate `c41a16bb`
 
-The owner's second check of the showcase (2026-10-06) found three problems: a wave that spiked and restarted at the creases of InDesign's offset, doubled dots at square corners, and crescent gaps beside the dash notches. They also asked for practical examples of corner adjustment.
+The second check of the showcase (2026-10-06) found three problems: a wave that spiked and restarted at the creases of InDesign's offset, doubled dots at square corners, and crescent gaps beside the dash notches. It also asked for practical examples of corner adjustment.
 
 **The word's path.** Pattern strokers now follow a path built here (*ise_region::WordPath*): the fill grown by half the weight with the stroke's join, fitted within 0.02 pt with one anchor per corner. Where the contours' strokes meet (*ContoursInteract*), the path is also closed by a disk of that radius, which rounds the creases and drops counters too small for the stroke. Dash notches are measured against the same path (*Uncovered*). *FitCurves* simplifies its input and finds corners over a short reach.
 
@@ -406,7 +406,7 @@ The owner's second check of the showcase (2026-10-06) found three problems: a wa
 - A path with an anchor every half point ran dashes solid on a star and an ellipse, since the adjustment fits the pattern between every two anchors.
 - InDesign alone draws a star's Outside dashes and dots inside the star. A fallback that left such shapes to InDesign then clipped that stroke away entirely, so it was removed.
 
-On outlined script, any adjustment but None runs the pattern together, with or without the plugin; whether to override it there is the owner's question.
+On outlined script, any adjustment but None runs the pattern together, with or without the plugin; whether to override it there is still to be decided.
 
 **Whole points on patterned strokes** are filled from the corner (*CutMiter*) over the pattern; *PointBeyondBevel* is gone. Tests: 251 miter-core checks.
 
@@ -417,7 +417,7 @@ On outlined script, any adjustment but None runs the pattern together, with or w
 
 ## Custom stripes measured: route X candidate `c2f0cdc2`
 
-The owner's checks of L11 found two problems with custom stripes along the word's path. Along a rounded crease the thick stripe left the letters (`15fe9bd3` dropped the rounding for stripes). Even then, the stripes crossed in the counters and showed gaps. No public interface gives a custom striped style's layout, so it is now measured (*plugin/source/IseStripeProbe.h*):
+The checks of L11 found two problems with custom stripes along the word's path. Along a rounded crease the thick stripe left the letters (`15fe9bd3` dropped the rounding for stripes). Even then, the stripes crossed in the counters and showed gaps. No public interface gives a custom striped style's layout, so it is now measured (*plugin/source/IseStripeProbe.h*):
 - The style's stroker draws a straight line (*IPathStroker::StrokePathForUI*) into a port that only records the bands it paints across the line (*StripeRecorder*).
 - The measurement is calibrated once on the built-in Thick - Thin style, whose layout is known.
 - The stripes are then filled by distance from the fill, as the built-in ones are.
@@ -430,13 +430,13 @@ The showcase's L11 now matches the built-in stripes' quality.
 - The cross-frame census passes 22 of 22, and the extension census passes 8 of 8 built cases ([*cross_frame_census_21.6_c2f0cdc2.json*](../tests/audit/results/cross_frame_census_21.6_c2f0cdc2.json), [*cross_frame_extension_census_c2f0cdc2.json*](../tests/audit/results/cross_frame_extension_census_c2f0cdc2.json)).
 - The documents it saved carry no plugin state ([*C22-state.json*](../tests/audit/results/routex/C22-state.json)).
 
-**Open: the round trip that places the session's EPS.** Since session C21, its job reports success but writes a 0-byte PDF (and a different PNG) for both of its EPS files; C20 wrote them normally. Placed by hand in a fresh process with `c2f0cdc2`, the same EPS files export a 239,690-byte PDF with StrokeMaster off and on, as in C20. The fault appeared after a stuck certification instance was force-closed and the owner's own session ran in between, so it is likely InDesign state rather than the plugin.
+**Open: the round trip that places the session's EPS.** Since session C21, its job reports success but writes a 0-byte PDF (and a different PNG) for both of its EPS files; C20 wrote them normally. Placed by hand in a fresh process with `c2f0cdc2`, the same EPS files export a 239,690-byte PDF with StrokeMaster off and on, as in C20. The fault appeared after a stuck certification instance was force-closed and a session started by hand ran in between, so it is likely InDesign state rather than the plugin.
 
-**Resolved by C23: CERTIFIED on 21.6 in full.** Session C23 repeats C22 in a clean session with the same build (`c2f0cdc242aafaa6`, no settings file). The round trip wrote its PDF again (239,070 bytes, the same as C20's) and its PNG (343,128 bytes, the same). All 110 measured lines are identical to C20's, round trip included, and all seven PNGs are byte-identical ([*C23.json*](../tests/audit/results/routex/C23.json)). The cross-frame census passes 22 of 22, the extension census passes 8 of 8 built cases, and the saved documents carry no plugin state ([*C23-state.json*](../tests/audit/results/routex/C23-state.json)). InDesign quit cleanly in 9 seconds. The empty PDFs of C21 and C22 were a passing fault of that InDesign environment, during an afternoon when the owner saw the system hang under several concurrent sessions.
+**Resolved by C23: CERTIFIED on 21.6 in full.** Session C23 repeats C22 in a clean session with the same build (`c2f0cdc242aafaa6`, no settings file). The round trip wrote its PDF again (239,070 bytes, the same as C20's) and its PNG (343,128 bytes, the same). All 110 measured lines are identical to C20's, round trip included, and all seven PNGs are byte-identical ([*C23.json*](../tests/audit/results/routex/C23.json)). The cross-frame census passes 22 of 22, the extension census passes 8 of 8 built cases, and the saved documents carry no plugin state ([*C23-state.json*](../tests/audit/results/routex/C23-state.json)). InDesign quit cleanly in 9 seconds. The empty PDFs of C21 and C22 were a passing fault of that InDesign environment, during an afternoon when the system was seen to hang under several concurrent sessions.
 
 ## Patterns between real corners, Center and Inside outlines, and their own opacity: route X candidate `e2c96147`
 
-The owner approved the fixes from the 2026-10-06 checks ([report](RELEASE_CANDIDATE_CHECKS_2026-10-06.md#the-fixes-approved-2026-10-06)):
+These fixes from the 2026-10-06 checks were approved ([report](RELEASE_CANDIDATE_CHECKS_2026-10-06.md#the-fixes-approved-2026-10-06)):
 
 - **Dashes on outlined text:** a pattern its stroker fits to corners is laid between the outline's real corners only (*IsePatternCore.h*).
 - **Center and Inside patterns where contours meet:** one outline.
@@ -458,29 +458,29 @@ Sessions C26 to C30 do not count:
 - C27 and C30 were stopped by the system for memory.
 - C28 and C29 ran with C27's working copy recovered and open, which drew the placed EPS one pixel lower and hung the quit.
 
-### Route X `73fb1805`: the owner's verdicts (2026-10-07)
+### Route X `73fb1805`: the verdicts (2026-10-07)
 
-White Diamond's corners are InDesign's again, counters keep their pattern, and Wavy is laid as whole waves round each outline ([the release-candidate checks](RELEASE_CANDIDATE_CHECKS_2026-10-06.md), *The owner's verdicts and the final build*).
+White Diamond's corners are InDesign's again, counters keep their pattern, and Wavy is laid as whole waves round each outline ([the release-candidate checks](RELEASE_CANDIDATE_CHECKS_2026-10-06.md), *The verdicts and the final build*).
 
 **CERTIFIED on 21.6 in full (C32).** C32 matches C24 on all 110 measured lines, and all seven PNGs are byte-identical ([*C32.json*](../tests/audit/results/routex/C32.json)). The cross-frame census passes 22 of 22, the extension census 8 of 8 built cases, and the saved documents carry no plugin state ([*C32-state.json*](../tests/audit/results/routex/C32-state.json)). InDesign quit cleanly in 9 seconds. This is the installed build, and with it the InDesign plugin is complete.
 
-## Owner verification and decisions
+## Verification by hand and decisions
 
-- **Overlap: confirmed.** The owner checked *cert-X.indd* and a document of their own set in Times New Roman with the plugin installed; the overlap correction works on both. The InDesign overlap work is complete for this release scope (*OPEN_QUESTIONS.md* Q25), and [the usage guide](USING_STROKEMASTER.md#the-plugin) now describes the plugin.
+- **Overlap: confirmed.** *cert-X.indd* and a real document set in Times New Roman were checked by eye with the plugin installed; the overlap correction works on both. The InDesign overlap work is complete for this release scope (*OPEN_QUESTIONS.md* Q25), and [the usage guide](USING_STROKEMASTER.md#the-plugin) now describes the plugin.
 - **The inner half of Center strokes: only behind a switch.** The half of a Center stroke painted over its own letter is sometimes wanted and sometimes not; hiding it would need an explicit switch (Q28).
 - **Separate stories: a switch would be useful.** Captions, callouts, and split headlines are often separate unthreaded frames whose strokes cover a neighbor's letters by accident, but a halo over another frame is deliberate; a per-document switch, off by default, fits both (Q26). Until one is designed, separate stories stay as InDesign stacks them.
-- **Miter suite findings.** The Center line's spikes are now corrected (above). The flat-topped triangles are page items, beveled by InDesign past the miter limit; the outlined bottom line is InDesign's own *Create Outlines* defect. The owner chose to bring page-item strokes under the plugin, with the same interior rule and, past the limit, a point cut at the limit distance instead of a bevel at the vertex (Q29).
-- **Miter suite for the owner's look:** *build/look/miter-suite/* (ignored) holds a copy of suite B (*B-miter.indd*, to view in InDesign with the plugin) and its PDFs: before (session M0), after the Outside correction (C5), after the Center correction (C6), *B-miter - after (route X 48e27348, text and page items).pdf* (C7), *B-miter - after (route X 787656a3, whole points).pdf* (C9), and *B-miter - after (route X 3298f50c, overlapping outlines).pdf* (C10). *build/look/font-points/* (ignored) holds the font, thorn, and shape test: its document and its native and corrected PDFs (research build `d8ee50f2`).
-- **Whole points (2026-10-04).** On `48e27348`'s suite B the owner asked for the triangles' points all the way, without regressions elsewhere, and suggested German Beauty and Kerberos Fang as pointy and extreme tests. Points are now kept whole up to the corner's shorter edge (above).
-- **Whole points: confirmed; full coverage (2026-10-04).** The owner confirmed `787656a3` and asked for outlined Kerberos Fang to be covered, so that nothing surprises the user. Outlines with overlapping contours are now covered (above). An Outside stroke on them goes around the filled shape only, where InDesign also strokes the contour edges inside the letters. **Confirmed by the owner on 2026-10-05**, after a comparison of overlapping squares, circles, and outlined Kerberos Fang: keep the stroke around the filled shape only.
-- **Glyph tips, patterned points, one outline per word (2026-10-05).** On a second look the owner found a spike under Segoe Script's W, regretted the beveled points of patterned strokes, and saw dashes and stripes overlapping between letters; they chose to trim glyph tips, to add whole points, and, after a mock-up, one outline per word (above).
-- **Points and fills from the screen check (2026-10-05).** On screen the owner found spikes on script text, a black gap in Great Vibes' A, and regretted the thorn's flat-cut point; they chose the whole-point rule above.
-- **Corner-effect points: removed (2026-10-05).** The owner asked for the long points on corner-effect text to be narrowed down and removed, then for the shorter zigzag points InDesign also draws to be trimmed (above).
-- **Center miter correction: confirmed.** The owner looked at the C6 files: the last character spikes are gone. The outlined bottom line was the remaining outlier, which page-item strokes now draw whole.
+- **Miter suite findings.** The Center line's spikes are now corrected (above). The flat-topped triangles are page items, beveled by InDesign past the miter limit; the outlined bottom line is InDesign's own *Create Outlines* defect. The choice was to bring page-item strokes under the plugin, with the same interior rule and, past the limit, a point cut at the limit distance instead of a bevel at the vertex (Q29).
+- **Miter suite for a look by eye:** *build/look/miter-suite/* (ignored) holds a copy of suite B (*B-miter.indd*, to view in InDesign with the plugin) and its PDFs: before (session M0), after the Outside correction (C5), after the Center correction (C6), *B-miter - after (route X 48e27348, text and page items).pdf* (C7), *B-miter - after (route X 787656a3, whole points).pdf* (C9), and *B-miter - after (route X 3298f50c, overlapping outlines).pdf* (C10). *build/look/font-points/* (ignored) holds the font, thorn, and shape test: its document and its native and corrected PDFs (research build `d8ee50f2`).
+- **Whole points (2026-10-04).** On `48e27348`'s suite B the triangles' points were asked for all the way, without regressions elsewhere, and German Beauty and Kerberos Fang were suggested as pointy and extreme tests. Points are now kept whole up to the corner's shorter edge (above).
+- **Whole points: confirmed; full coverage (2026-10-04).** With `787656a3` confirmed, the request was for outlined Kerberos Fang to be covered, so that nothing surprises the user. Outlines with overlapping contours are now covered (above). An Outside stroke on them goes around the filled shape only, where InDesign also strokes the contour edges inside the letters. **Confirmed on 2026-10-05**, after a comparison of overlapping squares, circles, and outlined Kerberos Fang: keep the stroke around the filled shape only.
+- **Glyph tips, patterned points, one outline per word (2026-10-05).** A second look found a spike under Segoe Script's W, beveled points on patterned strokes (regretted), and dashes and stripes overlapping between letters; the choice was to trim glyph tips, to add whole points, and, after a mock-up, one outline per word (above).
+- **Points and fills from the screen check (2026-10-05).** On screen there were spikes on script text, a black gap in Great Vibes' A, and the thorn's flat-cut point (regretted); the whole-point rule above was chosen.
+- **Corner-effect points: removed (2026-10-05).** The request was for the long points on corner-effect text to be narrowed down and removed, then for the shorter zigzag points InDesign also draws to be trimmed (above).
+- **Center miter correction: confirmed.** The C6 files were looked at by eye: the last character spikes are gone. The outlined bottom line was the remaining outlier, which page-item strokes now draw whole.
 
 ## Next
 
-1. The owner's look at overlapping outlines: the font, thorn, and shape test (outlined Kerberos Fang and German Beauty, filled and not; overlapping shapes), and shapes in their own documents.
+1. A look by eye at overlapping outlines: the font, thorn, and shape test (outlined Kerberos Fang and German Beauty, filled and not; overlapping shapes), and shapes in real documents.
 2. Done: open paths (Center, Miter) and Inside on curved outlines (`e367f134`, above).
 3. EPS, PostScript, and screen checks of the miter correction, text and page items; a font sweep beyond Minion, German Beauty, and Kerberos Fang (sans, script, a variable font) at large Outside weights.
 4. XE2 by hand: whether InDesign's interface threads anchored frames at all.

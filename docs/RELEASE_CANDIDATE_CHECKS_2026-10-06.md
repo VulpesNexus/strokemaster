@@ -1,6 +1,6 @@
 # Release-candidate checks, InDesign plugin (2026-10-06)
 
-After the third showcase review the owner asked for the open checks: the failing certification step, the output formats not yet measured, a new census and font sweep, the screen, performance on heavy material, and tests sorting the known limitations into what InDesign can keep and what the plugin should take over. The engine under test is route X `c2f0cdc2`; the panel changed to `5f4f5bab` (below).
+After the third showcase review the open checks were asked for: the failing certification step, the output formats not yet measured, a new census and font sweep, the screen, performance on heavy material, and tests sorting the known limitations into what InDesign can keep and what the plugin should take over. The engine under test is route X `c2f0cdc2`; the panel changed to `5f4f5bab` (below).
 
 ## Certification
 
@@ -53,7 +53,7 @@ The panel is under Window > StrokeMaster, not under Plug-Ins.
 
 ## The limitations, sorted
 
-The census gained the forms the plugin leaves to InDesign: Inside and Outside open paths with arrowheads, radial gradients on a fill, a stroke, and text, and type on a sheared path. The owner's comments on the interactive census point at the rest. Vertical text has no row: a script cannot set or read a story's orientation; the owner placed a vertical frame by hand (below).
+The census gained the forms the plugin leaves to InDesign: Inside and Outside open paths with arrowheads, radial gradients on a fill, a stroke, and text, and type on a sheared path. The comments on the interactive census point at the rest. Vertical text has no row: a script cannot set or read a story's orientation; a vertical frame was placed by hand (below).
 
 **Safe to leave to InDesign:**
 
@@ -72,16 +72,16 @@ The census gained the forms the plugin leaves to InDesign: Inside and Outside op
 
 **Left to InDesign by design:** a drop shadow set on the stroke (row 64). The effect is InDesign's own and applies around InDesign's stroke.
 
-## Corner adjustment, the owner's review
+## Corner adjustment, the review
 
-The owner's notes on the corner adjustment study (with StrokeMaster on) fall into two groups.
+The notes on the corner adjustment study (with StrokeMaster on) fall into two groups.
 
 - **The None column:** dots and dashes not aligned to corners, lost spikes at the star's tips, overlaps at concave corners. This is what None means, and InDesign's own drawing shows the same. The star's tips (36°) are within the miter limit, so a point exists only where a dash covers the vertex.
-- **Outlined script under any adjustment:** "Not dashes." The adjustment fits its pattern between every two anchors of an outline, and the outline of script has anchors a few points apart, so the dashes run solid. A real fix lays the dashes out in the plugin, adjusting only at real corners. The owner approved that fix (below).
+- **Outlined script under any adjustment:** "Not dashes." The adjustment fits its pattern between every two anchors of an outline, and the outline of script has anchors a few points apart, so the dashes run solid. A real fix lays the dashes out in the plugin, adjusting only at real corners. That fix was approved (below).
 
 ## The fixes approved 2026-10-06
 
-The owner approved the four fixes above and the dash layout. All went into route X `e2c96147`, certified as C24 ([report](ROUTE_X_21_6_RECERTIFICATION_2026-10-03.md)), installed with the panel `5f4f5bab`.
+The four fixes above and the dash layout were approved. All went into route X `e2c96147`, certified as C24 ([report](ROUTE_X_21_6_RECERTIFICATION_2026-10-03.md)), installed with the panel `5f4f5bab`.
 
 - **Dashes and dots between real corners** (*IsePatternCore.h*):
   - A recording of InDesign's strokers showed how a fitted pattern is laid. On a shape's corners InDesign centers a dash (or a dot) on each corner, half on either side, and fits the dash array between. On an open line it puts a dash at both ends.
@@ -97,7 +97,7 @@ The owner approved the four fixes above and the dash layout. All went into route
   - The fill gets them set.
   - Effects on a stroke or a fill (a drop shadow, a feather, a glow) stay InDesign's.
 - **Whole points under object opacity or blending:** each point is shortened along its own axis to keep within the item's painted bounds, which bound InDesign's group in live-transparency PDF. A drop shadow alone does not bound it; its points stay whole.
-- **Vertical text:** the owner's vertical frame (Japanese, *DFGMincho-UB*) showed the text route drawing strokes beside and across vertical glyphs. Vertical runs are now left to InDesign, and the frame exports within 3 pixels of InDesign's own drawing. Its outlines go through the page-item route and match.
+- **Vertical text:** the vertical frame placed by hand (Japanese, *DFGMincho-UB*) showed the text route drawing strokes beside and across vertical glyphs. Vertical runs are now left to InDesign, and the frame exports within 3 pixels of InDesign's own drawing. Its outlines go through the page-item route and match.
 
 **Measured.** Census 11 against census 9, at the same zoom: every move is one of the fixes or a known layout artifact.
 
@@ -118,9 +118,9 @@ The owner approved the four fixes above and the dash layout. All went into route
 
 ## The adversarial review, 2026-10-07
 
-After the owner's last pass on the showcase PDF, the open spikes were inspected, and the engine's code was reviewed adversarially: first by area, then a second review of the fixes themselves.
+After the last pass by eye on the showcase PDF, the open spikes were inspected, and the engine's code was reviewed adversarially: first by area, then a second review of the fixes themselves.
 
-**The spikes.** Nothing left to fix. Row 55 (Center inset corners) is the effect's own geometry. Rows 58 and 59 are a bevel at the inverse-rounded cusp, past the limit, as the owner's rule for effect corners keeps it. The hairline beside it is a renderer seam at 2400 dpi.
+**The spikes.** Nothing left to fix. Row 55 (Center inset corners) is the effect's own geometry. Rows 58 and 59 are a bevel at the inverse-rounded cusp, past the limit, as the rule for effect corners keeps it. The hairline beside it is a renderer seam at 2400 dpi.
 
 **Fixed:**
 
@@ -178,14 +178,14 @@ After the owner's last pass on the showcase PDF, the open spikes were inspected,
     - InDesign quit cleanly in 6 seconds.
 - **Core tests:** 283 miter-core checks.
 
-## The owner's verdicts and the final build, 2026-10-07
+## The verdicts and the final build, 2026-10-07
 
-The owner judged the two cells the review changed, then the counters and Wavy that followed.
+The two cells the review changed were judged by eye, then the counters and Wavy that followed.
 
-- **White Diamond:** InDesign sets a smaller diamond near each corner, centered on neither side, which no run can lay. Laid by runs, the corners showed gaps, and the owner preferred InDesign's own corners. A stroker that sets such a mark again draws its pattern along the whole path, as in C24.
+- **White Diamond:** InDesign sets a smaller diamond near each corner, centered on neither side, which no run can lay. Laid by runs, the corners showed gaps, and InDesign's own corners were preferred. A stroker that sets such a mark again draws its pattern along the whole path, as in C24.
   - The check looks only at sides at least two weights long. A 0.9 pt run of outlined script, where every mark crowds the corners, had sent the custom dotted style back to InDesign, solid. The corner study caught it, and the research build's trace located it.
-- **Straight Hash** stays laid between real corners; the owner found either version fine.
-- **Counters:** the rounding of the word's creases, by a disk of half the weight, also filled every counter narrower than twice the weight, which left the counters of script letters without their pattern. Those counters keep their path again, as InDesign's own stroke runs round each counter, unless they come within the disk of the outside. In narrow counters the marks crowd, as in InDesign's drawing; the owner kept them.
+- **Straight Hash** stays laid between real corners; either version was found fine.
+- **Counters:** the rounding of the word's creases, by a disk of half the weight, also filled every counter narrower than twice the weight, which left the counters of script letters without their pattern. Those counters keep their path again, as InDesign's own stroke runs round each counter, unless they come within the disk of the outside. In narrow counters the marks crowd, as in InDesign's drawing; the choice was to keep them.
 - **Wavy:** InDesign lays its wave from the path's start without fitting it, so each closed outline showed a step where the wave met its own start. The plugin now lays the wave itself, from InDesign's own half-wave:
   - a whole number of half-waves between real corners, and an even number round an outline without corners;
   - at a corner, the half-waves on either side bulge away from the inside of the turn;
@@ -205,12 +205,12 @@ The owner judged the two cells the review changed, then the counters and Wavy th
 
 ## Status
 
-**The InDesign plugin is complete (2026-10-07).** Route X `73fb1805` and the panel `5f4f5bab` are certified and installed, and the owner has signed off the showcase.
+**The InDesign plugin is complete (2026-10-07).** Route X `73fb1805` and the panel `5f4f5bab` are certified and installed, and the showcase is signed off.
 
 - What the plugin leaves to InDesign, and why, is listed above: *The limitations, sorted* and *Not fixed, and why*.
 - The three cases left for a host test were run on 2026-10-07, each exported with StrokeMaster off and on:
   - **Stroke opacity under the plugin's group:** not doubled. Eight cells at 50% stroke opacity, among them InDesign's own Center dashes and Japanese Dots drawn under the group, White Diamond, laid dashes, Wavy, and Thick - Thin, measure 145 natively and 146 corrected on white (doubled would be near 200).
   - **Center Thick - Thin:** the thick stripe lies where InDesign puts it, on overlapping squares, with one square's path reversed, and for Thin - Thick.
-  - **Vertical text:** roman letters and a tate-chu-yoko run in a copy of the owner's vertical frame draw identically with StrokeMaster off and on, stroked Outside and Center. So do the 13 vertical lines of the owner's Japanese document. Its one frame of sideways text, stroked, is corrected: the next character's stroke no longer hides a kana, and a miter spike is gone.
-- The extension census's XE2 case cannot occur: InDesign's interface does not thread anchored frames either. Their out port takes no click (the owner's check).
+  - **Vertical text:** roman letters and a tate-chu-yoko run in a copy of the vertical frame placed by hand draw identically with StrokeMaster off and on, stroked Outside and Center. So do the 13 vertical lines of a supplied Japanese document. Its one frame of sideways text, stroked, is corrected: the next character's stroke no longer hides a kana, and a miter spike is gone.
+- The extension census's XE2 case cannot occur: InDesign's interface does not thread anchored frames either. Their out port takes no click (the check of 2026-10-07).
 - The split-pair scripts (Q09): split and resync refuse every unsupported constraint and appearance in the host before changing anything (*probe-takeover-faults.jsx*, 58 checks).

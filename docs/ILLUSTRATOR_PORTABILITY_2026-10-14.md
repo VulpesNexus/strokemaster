@@ -14,9 +14,9 @@ The final **complete** hidden build passed 70 registration, bridge, and refusal 
 
 The run found one host change: since Illustrator 2025 (29.8.11) was installed beside 2026, the ProgID `Illustrator.Application` names 2025. A running 2026 is not found under it, and activating it starts a second Illustrator, 2025. Both Illustrator runners now attach with `Illustrator.Application.30`; *plugin/illustrator-probe/capture-region.ps1* still uses the old name and `Start-Process`, and is kept only as the record of its 2026-09 runs.
 
-## Owner decisions and the text-kept effect (2026-10-15)
+## Decisions and the text-kept effect (2026-10-15)
 
-The owner ruled: uniform text strokes are left to Illustrator for now (its own object-level Appearance stroke beneath the characters), until findings show the plugin should take them too; and effects must keep text live and editable, in the document and in every export, unless the user outlines it beforehand.
+The rulings: uniform text strokes are left to Illustrator for now (its own object-level Appearance stroke beneath the characters), until findings show the plugin should take them too; and effects must keep text live and editable, in the document and in every export, unless the user outlines it beforehand.
 
 The second ruling was out of reach under claim 8, which turned out to be narrower than recorded. A control (*tools/jsx/ai-text-pdf-control2.jsx*) exported the same text under five host effects: only Offset Path, which declares path input, wrote outlines; Drop Shadow, Transform, and Outer Glow kept the PDF text and its font. Illustrator converts text to outlines only for an effect that cannot take text.
 
@@ -30,7 +30,7 @@ Record: *tests/audit/results/illustrator-text-kept-stroke-behind-2026-10-15.json
 
 ## The native route (2026-10-15, later)
 
-The owner then asked for corrections that follow every edit, as InDesign's do, the remaining fixtures tested, and parity with InDesign. The answer is the native route: the corrections written as ordinary Illustrator attributes (an object-level fill above or stroke below *Characters*, miter limits chosen per character and per path by InDesign's own rulings, and fill above stroke for Outside strokes on overlapping contours). It needs no plugin to draw, follows edits, keeps text in every export, and on a 71-row port of the InDesign coverage census removes the stray contour edges, the beveled whole points, and the escaping glyph miters. What it cannot express (text with both fills and strokes mixed, Inside strokes on overlapping contours, dashed points) is listed there: [ILLUSTRATOR_NATIVE_ROUTE_2026-10-15.md](ILLUSTRATOR_NATIVE_ROUTE_2026-10-15.md).
+The next requests were corrections that follow every edit, as InDesign's do, the remaining fixtures tested, and parity with InDesign. The answer is the native route: the corrections written as ordinary Illustrator attributes (an object-level fill above or stroke below *Characters*, miter limits chosen per character and per path by InDesign's own rulings, and fill above stroke for Outside strokes on overlapping contours). It needs no plugin to draw, follows edits, keeps text in every export, and on a 71-row port of the InDesign coverage census removes the stray contour edges, the beveled whole points, and the escaping glyph miters. What it cannot express (text with both fills and strokes mixed, Inside strokes on overlapping contours, dashed points) is listed there: [ILLUSTRATOR_NATIVE_ROUTE_2026-10-15.md](ILLUSTRATOR_NATIVE_ROUTE_2026-10-15.md).
 
 ## Transfer map
 

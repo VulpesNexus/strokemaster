@@ -1,6 +1,6 @@
 # Coverage census: what InDesign draws where the plugin steps aside (2026-10-04)
 
-The owner asked whether full coverage is needed to remove every defect, or whether some strokes can stay InDesign's. The answer depends on whether InDesign's own drawing of each uncovered case shows the defects the plugin removes. This census measured that on InDesign 21.6.0.57 with research build `d8ee50f2`. The plugin's code is unchanged; production `3298f50c` was reinstalled afterward.
+The question was whether full coverage is needed to remove every defect, or whether some strokes can stay InDesign's. The answer depends on whether InDesign's own drawing of each uncovered case shows the defects the plugin removes. This census measured that on InDesign 21.6.0.57 with research build `d8ee50f2`. The plugin's code is unchanged; production `3298f50c` was reinstalled afterward.
 
 ## Method
 
@@ -18,7 +18,7 @@ The owner asked whether full coverage is needed to remove every defect, or wheth
 | Escaping | Stroke outside the shape, beyond the stroke's own band and its exterior miters | Miter tips leaving the shape; an Inside stroke spilling out |
 | Stray | Stroke inside the fill, beyond the band | A broken Outside offset fill showing the stroke through the letters; contour edges stroked inside an outline |
 | Holes | Backdrop inside the fill | Fill that is not drawn |
-| Point missing | The part of a point past the limit, out to *PointReach*, that is not drawn | A beveled point (the owner's whole-points rule) |
+| Point missing | The part of a point past the limit, out to *PointReach*, that is not drawn | A beveled point (the whole-points rule) |
 | Plugin changes | Area where native and corrected differ by more than 64 levels | Zero means the plugin left the row to InDesign |
 
 The record is [*coverage_census_21.6.json*](../tests/audit/results/coverage_census_21.6.json). Holes up to about 30 pt² appear in covered rows too, so treat them as noise from anti-aliasing at narrow features. The documents and PDFs are in *build/look/coverage-census/* (ignored).
@@ -53,7 +53,7 @@ The record is [*coverage_census_21.6.json*](../tests/audit/results/coverage_cens
 | Center 8 open, filled | 0 | 0 | 0 | **103** | 369 | 0 |
 | Outside 4 open path | 0 | 1,220 | 103 | 101 | 250 | 0 |
 
-**Inner edges** counts the squares' contour edges that InDesign strokes inside the filled shape. For Outside, the plugin draws around the filled shape only (owner confirmation pending, Q29); a Center stroke keeps them in both drawings. **n/a**: a round or bevel join has no point to keep.
+**Inner edges** counts the squares' contour edges that InDesign strokes inside the filled shape. For Outside, the plugin draws around the filled shape only (confirmation pending, Q29); a Center stroke keeps them in both drawings. **n/a**: a round or bevel join has no point to keep.
 
 What the rows show:
 
@@ -86,7 +86,7 @@ The text route covers more than the page-item route. In every text case except o
 
 ## Follow-up: extended coverage (2026-10-04 to 10-05)
 
-The owner asked for every fix the census pointed to, with essentially no regressions. Research build `9b924925` covered all of them. *build-coverage-census.jsx* grew to 103 rows: Inside joins and limits, dashes and stripes, corner effects, stroke-level and fill-level transparency, shear and uneven kept scale, and filled text frames with frame strokes. It was exported five ways: native, corrected, *xp=0*, *probe=native*, and geometry.
+Every fix the census pointed to was asked for, with essentially no regressions. Research build `9b924925` covered all of them. *build-coverage-census.jsx* grew to 103 rows: Inside joins and limits, dashes and stripes, corner effects, stroke-level and fill-level transparency, shear and uneven kept scale, and filled text frames with frame strokes. It was exported five ways: native, corrected, *xp=0*, *probe=native*, and geometry.
 
 *measure_coverage_census.py* gained two counts:
 
@@ -168,8 +168,8 @@ Production `e367f134` fills an Inside-stroked item's outline at the fill event, 
 
 ## Whole points on straight edges, Outside fills (2026-10-05)
 
-After the owner's screen check ([release-candidate checks](RELEASE_CANDIDATE_CHECKS_2026-10-05.md)), production `8b924675` keeps a point whole past the limit only between straight edges (the shorter at least the stroke's reach, the point at most five times it) and bevels every other corner as InDesign does, and draws Outside fills at the fill event ([report](ROUTE_X_21_6_RECERTIFICATION_2026-10-03.md#whole-points-on-straight-edges-outside-fill-route-x-candidate-8b924675)). *tools/measure_coverage_census.py* now expects points only where that rule draws them. Record of the census on research twin `651f5615` (*build/look/coverage-census-9/*, ignored): [*coverage_census_7_21.6.json*](../tests/audit/results/coverage_census_7_21.6.json).
+After the screen check ([release-candidate checks](RELEASE_CANDIDATE_CHECKS_2026-10-05.md)), production `8b924675` keeps a point whole past the limit only between straight edges (the shorter at least the stroke's reach, the point at most five times it) and bevels every other corner as InDesign does, and draws Outside fills at the fill event ([report](ROUTE_X_21_6_RECERTIFICATION_2026-10-03.md#whole-points-on-straight-edges-outside-fill-route-x-candidate-8b924675)). *tools/measure_coverage_census.py* now expects points only where that rule draws them. Record of the census on research twin `651f5615` (*build/look/coverage-census-9/*, ignored): [*coverage_census_7_21.6.json*](../tests/audit/results/coverage_census_7_21.6.json).
 
 ## Glyph tips, patterned points, one outline per word (2026-10-05)
 
-From the owner's second screen check, `af7e6414` trims glyph tips within the limit and adds whole points to dashed, dotted, and striped strokes, and `0255296c` draws Outside dashes, dots, and built-in stripes along one outline per word ([report](ROUTE_X_21_6_RECERTIFICATION_2026-10-03.md#one-outline-per-word-route-x-candidate-0255296c)). Rows 78 to 80 were appended: Thick - Thin with a gap color, and Segoe Script *Ribbons* dashed and Thick - Thin. The research builds read *word=0* in the control file to turn one outline per word off. Record of the census on research twin `4f678ae4` (*build/look/coverage-census-13/*, ignored), with the production fallback on row 78: [*coverage_census_8_21.6.json*](../tests/audit/results/coverage_census_8_21.6.json).
+From the second screen check, `af7e6414` trims glyph tips within the limit and adds whole points to dashed, dotted, and striped strokes, and `0255296c` draws Outside dashes, dots, and built-in stripes along one outline per word ([report](ROUTE_X_21_6_RECERTIFICATION_2026-10-03.md#one-outline-per-word-route-x-candidate-0255296c)). Rows 78 to 80 were appended: Thick - Thin with a gap color, and Segoe Script *Ribbons* dashed and Thick - Thin. The research builds read *word=0* in the control file to turn one outline per word off. Record of the census on research twin `4f678ae4` (*build/look/coverage-census-13/*, ignored), with the production fallback on row 78: [*coverage_census_8_21.6.json*](../tests/audit/results/coverage_census_8_21.6.json).

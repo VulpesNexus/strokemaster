@@ -1,6 +1,6 @@
 # Illustrator: the native route (2026-10-15)
 
-The owner asked for three things after the text-kept effect: text that stays editable with its corrections following every edit, as in InDesign; the remaining fixtures tested; and parity with the InDesign plugin. This records how each was met, measured on Illustrator 30.8.2.
+Three things were asked for after the text-kept effect: text that stays editable with its corrections following every edit, as in InDesign; the remaining fixtures tested; and parity with the InDesign plugin. This records how each was met, measured on Illustrator 30.8.2.
 
 ## Edits followed: correction as native Illustrator data
 
@@ -13,7 +13,7 @@ The native route writes the correction as ordinary Illustrator attributes instea
 | Text, one fill color, any strokes | An object-level fill above *Characters* | Every glyph fill paints over every character stroke |
 | Text, one stroke, any fills | An object-level stroke below *Characters*; character strokes cleared | Every stroke paints beneath every fill |
 | Text, both mixed | None (left as typed, reported) | Not expressible natively; the text-kept effect covers it with the plugin installed |
-| Glyph tips and escaping interior miters | A miter limit per character | Bevels the corners the owner's rulings cut, keeps the rest |
+| Glyph tips and escaping interior miters | A miter limit per character | Bevels the corners the miter rulings cut, keeps the rest |
 | A shape's whole points | A miter limit per path | Keeps a point between straight edges whole past the default limit |
 | Outside strokes on overlapping contours | The fill moved above the stroke in the *Appearance* | Hides the stroke of contour edges inside the filled region |
 
@@ -70,4 +70,4 @@ Update 2026-10-16: most of this list is closed natively, and the rest is explain
 
 ## Harness notes
 
-*tools/run-ai-fresh.ps1* runs every probe in a fresh, quietly launched Illustrator inside the workspace guard, and puts Illustrator's preferences back after the quit: scripted documents had filled the owner's *File > New* recent sizes, after which `documents.add` failed with error 129 (the probes fall back to `addDocument`). The census found several Illustrator scripting traps, recorded in the workspace memory: a lazy selection clear, transforms that default to the document origin, and a compound-path matrix transform that corrupts the next one (page items are sheared through their points).
+*tools/run-ai-fresh.ps1* runs every probe in a fresh, quietly launched Illustrator inside the workspace guard, and puts Illustrator's preferences back after the quit: scripted documents had filled the *File > New* recent sizes, after which `documents.add` failed with error 129 (the probes fall back to `addDocument`). The census found several Illustrator scripting traps, recorded in the workspace memory: a lazy selection clear, transforms that default to the document origin, and a compound-path matrix transform that corrupts the next one (page items are sheared through their points).

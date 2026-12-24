@@ -12,7 +12,7 @@ Statuses: **CERTIFIED** (repeated in two route W sessions, with the native contr
 
 **ROUTE_W_PDF_LEGACY_FLATTENED: CERTIFIED** where the flattener keeps text (PDF/X-1a, PDF 1.3 flattening), and **CERTIFIED_FOR_APPEARANCE** where the flattener rasterizes everything (raster-vector balance 0), which it does with or without route W.
 
-**ROUTE_W_SCREEN: PASS** (scripted redraw stress, one session) and **MANUAL_PASS** (the owner's look at 400%).
+**ROUTE_W_SCREEN: PASS** (scripted redraw stress, one session) and **MANUAL_PASS** (a look by eye at 400%).
 
 **ROUTE_W_CROSS_FRAME: UNSUPPORTED.** Strokes of one frame over another frame's fills are not reordered, and that includes the frames of one threaded story.
 
@@ -38,7 +38,7 @@ Route X (`1e7c417e…`), a model plugin, extends the correction across the frame
 | Commits | route W implementation `77b08e9`, host evidence `c50e05f`, `6c27a40`, `439457d`, `98b87e7`, `688d3b0` (unchanged by this certification); certification `16b4f1a`, `191702d`, `f3870aa`, `35e0714`, and this document's commit |
 | Tests at start | 90 geometry, 32 audit, 310 Node, all passing |
 
-Sessions: **A1**, route W in the InDesign process the owner had open since 17:50. **B**, the refusal build, installed by the owner from an elevated shell, in a fresh process this certification launched. **A2**, route W reinstalled (hash-verified), in a fresh process. The owner ran both elevated installs; each printed "Installed and verified".
+Sessions: **A1**, route W in the InDesign process started by hand and open since 17:50. **B**, the refusal build, installed by hand from an elevated shell, in a fresh process this certification launched. **A2**, route W reinstalled (hash-verified), in a fresh process. Both elevated installs were run by hand; each printed "Installed and verified".
 
 ## 3. Corpus identity
 
@@ -62,7 +62,7 @@ Fill-core damage: pixels inside the eroded fill mask more than 64 levels from th
 | INDD save and reopen | same process and fresh process | yes | native drawing returns | yes | yes | yes | strokes first | CERTIFIED |
 | IDML round trip | INDD saved as IDML, opened, saved as INDD, reopened | yes | native drawing returns | yes | yes | yes | strokes first | CERTIFIED |
 | Package | packaged copy with fonts | yes | not run | yes | yes | yes | strokes first | PASS |
-| Screen, normal redraw | owner at 400% | by eye | — | — | — | — | — | MANUAL_PASS |
+| Screen, normal redraw | a look at 400% | by eye | — | — | — | — | — | MANUAL_PASS |
 | Screen, stressed redraw, then save and reopen | 60 calls, 4 saves mid-redraw | yes | — | yes | yes | yes | strokes first | PASS |
 | PDF 1.4 live | [High Quality Print] | yes | 48,778 | 84 glyphs (native 142) | yes | yes | strokes first | CERTIFIED |
 | PDF/X-4 (1.6 live) | [PDF/X-4:2008] | yes | 48,777 | 84 (native 142) | yes | yes | strokes first | CERTIFIED |
@@ -130,11 +130,11 @@ From *tools/routew_measure.py* `pdf_structure` (pikepdf content-stream census an
 
 ## 8. Interactive-redraw persistence
 
-- **MANUAL_PASS (owner, earlier today):** VC00 at 400% on screen showed the first line whole, and repeated zooming and scrolling interrupted redraws. That check was by eye, with no capture ([screen record](../tests/audit/results/indesign-routew-screen.json)). The document's exports and a saved copy afterward matched the pre-screen census export pixel for pixel.
+- **MANUAL_PASS (earlier today):** VC00 at 400% on screen showed the first line whole, and repeated zooming and scrolling interrupted redraws. That check was by eye, with no capture ([screen record](../tests/audit/results/indesign-routew-screen.json)). The document's exports and a saved copy afterward matched the pre-screen census export pixel for pixel.
 - **PASS (scripted, A2):** *tools/cert-redraw.ps1* opened a copy of the census in a window of the InDesign session it launched. It sent 60 separate scripting calls (zoom 12.5–3200%, fit, zoom in, display quality, preview mode, minimize and restore, and a VC05 stroke-weight toggle), each followed by 0–150 ms, so the next call arrives while drawing may be in progress. One call returned no value and is logged. Every 15 steps it saved a copy with no pause.
   - All four copies, one saved while VC05 stood at 8 pt, reopened without a window and exported. Each is pixel-identical to the export of its intended state, with 0 damage.
   - The exports from the window itself are pixel-identical to the direct export.
-- **Not verifiable from outside:** whether any single draw was actually cut short between route W's mute and restore passes. A stroke left muted would show in every output measured, and none does. Screen pixels themselves were not captured: an automated capture was blocked by antivirus earlier, and it was not bypassed.
+- **Not verifiable from outside:** whether any single draw was actually cut short between route W's mute and restore passes. A stroke left muted would show in every output measured, and none does. Screen pixels themselves were not captured: an automated capture was blocked by security software earlier, and it was not bypassed.
 
 ## 9. PDF compatibility and preset results
 
@@ -221,7 +221,7 @@ Median export times in milliseconds, 15 timed repetitions after two warm-ups, in
 
 | Session | Census PDF | PNG 300 | PNG 600 | 20-page PDF | 20-page PNG 150 |
 | --- | --- | --- | --- | --- | --- |
-| A1, route W, the owner's long-running process | 1,166 | 818 | 2,227 | 4,987 | 7,309 |
+| A1, route W, the long-running process started by hand | 1,166 | 818 | 2,227 | 4,987 | 7,309 |
 | B, native, fresh process | 1,156 | 1,200 | 3,365 | 6,410 | 14,798 |
 | A2, route W, fresh process | 1,147 | 1,385 | 3,661 | 6,237 | 12,888 |
 
