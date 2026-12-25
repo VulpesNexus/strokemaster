@@ -4207,7 +4207,8 @@ size_t AutoCorrect(SPMessageData& message, State& state, const FixSuites& s, con
             matching->DeselectAll();
             for (AIArtHandle g : threaded) s.art.SetArtUserAttr(g, kArtSelected, kArtSelected);
             {
-                // Each story in a group of its own. Correct Selection, or a switch changed, groups those that overlap.
+                // Each story in a group of its own. With Across other text objects on, Correct Selection,
+                // or a switch changed, joins those that overlap.
                 NoSeparate noSeparate;
                 if (!CorrectSelection(message, state)) { made += threaded.size(); state.refix.threaded += static_cast<unsigned long long>(state.correct.runs); }
             }
