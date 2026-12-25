@@ -823,6 +823,18 @@ int main() {
             SwitchChanged(true);
             Check(Together(s[0], s[1]), "so does a document opened with Also documents as they open");
         }
+        // The same option on text never corrected: joined at the first opening, and left so by the next.
+        for (int count : {1, 2}) {
+            page = Group(true);
+            Threaded(1, 0, .5, count);
+            Threaded(2, 30, .5, count);
+            Threaded(3, 500, .5, count);
+            SwitchChanged(true);
+            Check(Tree() == (count == 1 ? "3 [2 1]" : "[3 3] [2 2 1 1]"), "a document never corrected has its overlapping stories joined as it opens");
+            Item* g = page->children[1];
+            SwitchChanged(true);
+            Check(page->children.size() == 2 && page->children[1] == g, "and the next opening leaves them as they are");
+        }
         // Stories whose stroke is their frames' own, from the Appearance panel, not their characters'.
         {
             page = Group(true);

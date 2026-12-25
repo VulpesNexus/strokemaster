@@ -4333,9 +4333,29 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
     // Hand changes first (AutoCorrect, below, widens new art to stories with marked frames), and
     // released, locked, or hidden items kept out (the second review of 2026-11-01).
     items = ReleaseOverridden(message.basic, s, items);
-    if (!fresh.empty()) made += AutoCorrect(message, state, s, fresh, 20000);
-    if (items.empty()) return made;
-    if (items.size() > 20000) { ++state.refix.skipped; return made; }
+    // Text corrected for the first time here has a group for each threaded story, no more. It takes
+    // part in the sets of stories that overlap, below, but is not corrected once more by itself
+    // (such stories were joined only when the document was opened again: 2026-12-25).
+    std::vector<AIArtHandle> texts = items;
+    if (!fresh.empty()) {
+        made += AutoCorrect(message, state, s, fresh, 20000);
+        std::set<ai::int32> newer;
+        for (AIArtHandle a : fresh) {
+            ai::int32 index = -1;
+            if (s.art.ValidArt(a, true) && !s.text.GetStoryIndex(a, &index) && index >= 0) newer.insert(index);
+        }
+        const std::set<AIArtHandle> known(items.begin(), items.end());
+        for (AIArtHandle f : frames) {
+            ai::int32 index = -1;
+            AIArtHandle up = nullptr;
+            if (!known.count(f) && s.art.ValidArt(f, true) && !s.text.GetStoryIndex(f, &index) && newer.count(index) &&
+                !Released(s.art, *dict.operator&(), f) &&
+                (Marked(s.art, *dict.operator&(), f) || (!s.art.GetArtParent(f, &up) && up && ReadRouteRecord(s.art, *dict.operator&(), up) != kRouteNone)))
+                texts.push_back(f);
+        }
+    }
+    if (texts.empty()) return made;
+    if (texts.size() > 20000) { ++state.refix.skipped; return made; }
     std::vector<AIArtHandle> selection;
     AIArtHandle** chosen = nullptr;
     ai::int32 n = 0;
@@ -4356,7 +4376,7 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
     if (sw.textBehind && sw.textStory && sw.textStories) {
         std::map<ai::int32, std::vector<AIArtHandle>> byStory;
         std::map<ai::int32, AIRealRect> box;
-        for (AIArtHandle a : items) {
+        for (AIArtHandle a : texts) {
             short type = kUnknownArt;
             AIArtHandle up = nullptr;
             short upType = kUnknownArt;
@@ -4380,9 +4400,19 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
         auto overlap = [](const AIRealRect& a, const AIRealRect& b) {
             return (std::min)(a.right, b.right) > (std::max)(a.left, b.left) && (std::min)(a.top, b.top) > (std::max)(a.bottom, b.bottom);
         };
-        for (size_t i = 0; i < ids.size(); ++i)
-            for (size_t j = i + 1; j < ids.size(); ++j)
-                if (overlap(box[ids[i]], box[ids[j]])) root[find(ids[i])] = find(ids[j]);
+        // Two that overlap may cover a third together. Correct Selection joins what overlaps in fact.
+        for (bool again = true; again;) {
+            again = false;
+            for (size_t i = 0; i < ids.size(); ++i)
+                for (size_t j = i + 1; j < ids.size(); ++j) {
+                    const ai::int32 a = find(ids[i]), b = find(ids[j]);
+                    if (a == b || !overlap(box[a], box[b])) continue;
+                    root[a] = b;
+                    box[b] = {(std::min)(box[a].left, box[b].left), (std::max)(box[a].top, box[b].top),
+                              (std::max)(box[a].right, box[b].right), (std::min)(box[a].bottom, box[b].bottom)};
+                    again = true;
+                }
+        }
         std::map<ai::int32, std::vector<ai::int32>> sets;
         for (ai::int32 id : ids) sets[find(id)].push_back(id);
         std::set<AIArtHandle> done;
