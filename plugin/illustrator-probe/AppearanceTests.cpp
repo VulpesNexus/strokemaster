@@ -1240,6 +1240,18 @@ int main() {
             on(shapeOf(), 2);
             settles("an empty frame goes with one of two colors, and the texts of both are joined", s, "[1 2] x [3 4] [5 6]");
         }
+        // One text shares its fill with the second and its stroke with the third: it goes with the third, where the
+        // switches allow either (one fill over different strokes needs Close holes off).
+        for (bool earlier : {false, true})
+            for (const std::vector<int>& stacked : {std::vector<int>{2, 1, 3}, std::vector<int>{1, 2, 3}}) {
+                auto s = row(stacked, 1, 30);
+                s[1].frames[0]->charFill = s[0].frames[0]->charFill;
+                s[1].frames[0]->charStrokeStyle.color.c.g.gray = static_cast<AIReal>(.8);
+                const bool open = stacked[0] == 2;   // nothing between the first and the third
+                if (earlier) Press({s[0], s[2]});
+                settles("a text goes with the one that has its stroke, and only if that is not possible with one that has its fill", s,
+                        open ? "2 [1 3]" : holes ? "1 2 3" : "[1 2] 3");
+            }
         // A story of which an earlier correction grouped some frames only counts as the same story never corrected.
         for (int how : {0, 1, 2}) {   // pressed, opened (which starts with automatic correction), or opened after it
             page = Group(true);
