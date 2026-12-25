@@ -3519,7 +3519,8 @@ bool Overridden(SPBasicSuite* basic, const FixSuites& s, AIArtHandle item, const
                     }
                 auto kinds = [](std::string o) { for (char& c : o) if (c == 'S') c = 's'; return o; };
                 const std::string now = FieldOrder(s.parser, p);
-                if (!rec.order.empty() && now.size() == rec.order.size() && kinds(now) != kinds(rec.order)) {
+                // The re-fix that rewrites the route's field also moves it, beneath Close holes' fill (2026-12-26).
+                if (!rerouted && !rec.order.empty() && now.size() == rec.order.size() && kinds(now) != kinds(rec.order)) {
                     std::string a = kinds(now), b = kinds(rec.order);
                     std::sort(a.begin(), a.end());
                     std::sort(b.begin(), b.end());

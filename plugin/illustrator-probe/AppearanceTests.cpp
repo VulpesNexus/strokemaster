@@ -2569,8 +2569,9 @@ int main() {
             Check(FirstStroke(s.frames[0])->stroke.color.c.rgb.red == 1 && FirstStroke(s.frames[0])->stroke.width == 1, "and that is 1 pt wide");
             sw.textBehind = false;
             Tick();
-            if (!Released(art, dict, Handle(s.frames[0])))   // as Close holes leaves it, whatever the stroke was
-                Check(s.frames[0]->words->text[59].stroke && s.frames[0]->words->text[59].line.width == 1, "also back on its characters");
+            Check(!Released(art, dict, Handle(s.frames[0])), "which is not taken for a change of what the plugin drew, with Close holes on either");
+            if (route == 1) Check(Holes(s.frames[0]) == 1 && s.frames[0]->style->fields.back()->isFill, "whose fill stays beneath the new stroke");
+            Check(s.frames[0]->words->text[59].stroke && s.frames[0]->words->text[59].line.width == 1, "also back on its characters");
             sw.textBehind = true;
         }
         // 21: strokes that styles give. One of another color and the same weight is left as it was, and the timer comes to rest;
