@@ -2567,10 +2567,10 @@ int main() {
             Tick();
             is(s, "1", "1", "a corrected text stroked again has the new stroke once");
             Check(FirstStroke(s.frames[0])->stroke.color.c.rgb.red == 1 && FirstStroke(s.frames[0])->stroke.width == 1, "and that is 1 pt wide");
-            sw.textBehind = false;
-            Tick();
             Check(!Released(art, dict, Handle(s.frames[0])), "which is not taken for a change of what the plugin drew, with Close holes on either");
             if (route == 1) Check(Holes(s.frames[0]) == 1 && s.frames[0]->style->fields.back()->isFill, "whose fill stays beneath the new stroke");
+            sw.textBehind = false;
+            Tick();
             Check(s.frames[0]->words->text[59].stroke && s.frames[0]->words->text[59].line.width == 1, "also back on its characters");
             sw.textBehind = true;
         }
