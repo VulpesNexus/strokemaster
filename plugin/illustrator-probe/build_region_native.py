@@ -93,7 +93,7 @@ assert b'StrokeMasterRegionProbe' in (out / 'plugin.pipl').read_bytes(), 'Wrong 
 assert not re.search(rb'[A-Za-z]:[\\/][^\x00]{4,400}?\.(?:hpp|cpp|h)\x00', binary.read_bytes()), 'The plugin names the folder it was built in'
 assert all(digest(p) == h for p, h in frozen.items()), 'Frozen prep artifact changed during build'
 assert digest(core_header) == header_sha and digest(core_cpp) == cpp_sha, 'Core changed during build'
-record = {'status': 'PROPOSED_NATIVE_ROUTE', 'plugin': 'StrokeMasterRegionProbe', 'build': 'region-prep-52', 'illustratorMajor': host_major,
+record = {'status': 'PROPOSED_NATIVE_ROUTE', 'plugin': 'StrokeMasterRegionProbe', 'build': 'region-prep-53', 'illustratorMajor': host_major,
           'sha256': digest(binary), 'bytes': binary.stat().st_size, 'geometryEnabled': True, 'coreLinked': True,
           'hostTested': False, 'piplEmbedded': True, 'frozenArtifactsUnchanged': sorted(p.name for p in frozen),
           'coreHeaderSha256': header_sha, 'coreCppSha256': cpp_sha,
