@@ -1062,6 +1062,75 @@ int main() {
                 settles("nor a group with 63 frames, which would make more than 64", s, "[" + many + "] [2 2 1 1]", automatic);
             }
         }
+        // Stories whose frames are stacked in turn, as when all the first ones are drawn before the second ones.
+        // `order`: the stories of the frames, top first, each story's own from its last to its first.
+        const auto turns = [&](const std::vector<int>& order, double step, double odd = .5) {
+            page = Group(true);
+            std::vector<Story> s;
+            for (int story = 1; story <= *std::max_element(order.begin(), order.end()); ++story)
+                s.push_back(Threaded(story, step * (story - 1), story == 3 ? odd : .5, static_cast<int>(std::count(order.begin(), order.end(), story))));
+            std::vector<size_t> left;
+            for (const Story& each : s) left.push_back(each.frames.size());
+            page->children.clear();
+            for (int story : order) page->children.push_back(s[story - 1].frames[--left[story - 1]]);
+            return s;
+        };
+        const std::vector<int> three{1, 2, 3, 1, 2, 3}, four{1, 2, 3, 4, 1, 2, 3, 4}, texts{1, 2, 1, 3, 1}, around{1, 2, 2, 3, 3, 1};
+        for (const auto& order : {three, four, texts, around}) {
+            std::string in;
+            for (int story : order) in += (in.empty() ? "" : " ") + std::to_string(story);
+            const std::string joined = "[" + in + "]";
+            settles("stories stacked in turn are joined at the first press", turns(order, 30), joined);
+            settles("also where they lie apart", turns(order, 1000), joined);
+            {
+                auto s = turns(order, 30);
+                Press(s, true);
+                settles("a changed switch joins those that overlap", s, joined, true);
+            }
+            for (bool opening : {false, true}) {
+                auto s = turns(order, 30);
+                std::vector<Item*> all = page->children;
+                if (opening) SwitchChanged(true); else { Auto(all); Press(s); }
+                Check(Tree() == joined, "so does opening the document, or a press after automatic correction");
+                Item* g = page->children[0];
+                sw.textStories = false;
+                SwitchChanged();
+                Check(g->disposed && s[0].frames[0]->parent == page && std::all_of(all.begin(), all.end(), [](Item* f) { return Stroked(f); }), "the switch off takes their group apart");
+                sw.textStories = true;
+                SwitchChanged();
+                Check(Tree() == joined, "and on again joins them again");
+            }
+            {
+                auto s = turns(order, 1000);
+                Press(s, true);
+                SwitchChanged();
+                Check(page->children.size() >= 3, "and leaves those that lie apart");
+            }
+        }
+        // Joined with the others or not at all: one of them that cannot come along keeps them apart, and is not touched.
+        settles("a story of another stroke color between two others keeps them apart", turns(three, 30, .8), "1 2 3 1 2 3");
+        {
+            auto s = turns(three, 30);
+            s[2].frames[0]->opacity = .5;
+            settles("so does one with a frame that no group can take", s, "1 2 3 1 2 3");
+            s = turns(three, 30);
+            MoveTo(s[2], 3000);
+            Press(s, true);
+            SwitchChanged();
+            Check(Tree() == "1 2 3 1 2 3", "and, when a switch is changed, one that overlaps neither");
+            s = turns(three, 30);
+            on(shapeOf(), 3);
+            settles("a shape between them too", s, "1 2 3 x 1 2 3");
+            // 22 frames each: 66 together.
+            std::vector<int> many;
+            for (int i = 0; i < 66; ++i) many.push_back(i % 3 + 1);
+            s = turns(many, 30);
+            const std::string before = Tree();
+            settles("and more than 64 frames together", s, before);
+            many.resize(63);
+            s = turns(many, 30);
+            settles("but not 63", s, "[" + Tree() + "]");
+        }
         // Stories never corrected, and far away a text that cannot share their group.
         for (int count : {1, 2})
             for (int kind = 0; kind < 4; ++kind) {
