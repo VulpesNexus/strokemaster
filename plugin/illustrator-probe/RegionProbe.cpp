@@ -1282,6 +1282,14 @@ bool SetFrameChars(const RouteSuites& s, AIArtHandle frame, bool fillFirst, bool
     return !ate && f;
 }
 
+// Whether a frame has no text, and so no stroke to lose when Illustrator refuses to change it.
+bool Blank(const RouteSuites& s, AIArtHandle frame) {
+    TextRangeRef r = nullptr;
+    ATETextDOM::Int32 size = 1;
+    if (!s.text.GetATETextRange(frame, &r) && r) { s.range.GetSize(r, &size); s.range.Release(r); }
+    return size == 0;
+}
+
 // FillFirst turned off by Reroute under a stroke route (some characters restroked), to be turned
 // back on by Unroute; without the mark, Unroute leaves it as the user had it (the second review of
 // 2026-11-01: turning it on for every stroke route overrode the user's own setting).
@@ -1478,7 +1486,7 @@ ASErr ApplyRoute(const RouteSuites& s, AIArtHandle target, const std::vector<AIA
     size_t cleared = 0;
     if (!fill)
         for (; cleared < frames.size(); ++cleared)
-            if (!SetFrameChars(s, frames[cleared], false, false)) break;
+            if (!SetFrameChars(s, frames[cleared], false, false) && !Blank(s, frames[cleared])) break;
     if ((!fill && cleared != frames.size()) || (e = s.styles.SetArtStyle(target, created)) != kNoErr) {
         // The stroke was one stroke across every frame, so turning it back on restores it.
         for (size_t i = 0; i < cleared; ++i) SetFrameChars(s, frames[i], false, true);
@@ -1685,15 +1693,8 @@ ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
         had.push_back(fs);
         return true;
     };
-    // A frame whose text is all cut away has no stroke to lose.
-    const auto empty = [&](AIArtHandle f) {
-        TextRangeRef r = nullptr;
-        ATETextDOM::Int32 size = 1;
-        if (!s.text.GetATETextRange(f, &r) && r) { s.range.GetSize(r, &size); s.range.Release(r); }
-        return size == 0;
-    };
     if (kind == kRouteStroke)
-        while (done < frames.size() && (lifted ? giveBack(frames[done]) : SetFrameChars(s, frames[done], false, true) || empty(frames[done]))) ++done;
+        while (done < frames.size() && (lifted ? giveBack(frames[done]) : SetFrameChars(s, frames[done], false, true) || Blank(s, frames[done]))) ++done;
     if ((kind == kRouteStroke && done < frames.size()) || (e = s.styles.SetArtStyle(target, created)) != kNoErr) {
         while (done-- > 0) {
             if (lifted) s.styles.SetArtStyle(frames[done], had[done]);

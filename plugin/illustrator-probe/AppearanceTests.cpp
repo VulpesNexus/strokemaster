@@ -47,13 +47,14 @@ struct Item {
     AIRealRect box{};
     ai::int32 attributes = 0;
     double opacity = 1;
-    bool isolated = false, masked = false, disposed = false;   // masked: it has an opacity mask
+    bool isolated = false, masked = false, disposed = false, blank = false;   // masked: it has an opacity mask; blank: no text
     AIKnockout knockout = kAIKnockoutInherit;
 };
 struct Chars { Item* frame = nullptr; int stroke = -1; };   // a character feature set, read from a frame or to be written
 Item* page = nullptr;                   // the document's layer, which GetMatchingArt searches
 // Illustrator refuses the change these count down to: a move, a change of characters, an appearance.
 int refuseMove = 0, refuseChars = 0, refuseStyle = 0;
+bool refuseBlank = false;               // and changes of the characters of a frame without text (whether it does is not known)
 // It refuses any change of locked art too ("An art object must be unlocked before making changes to it": AIArt.h).
 bool Refused(Item* i, int& countdown) { return (countdown > 0 && --countdown == 0) || (i->attributes & kArtLocked); }
 
@@ -243,13 +244,13 @@ void SetUp() {
     text.GetATETextFrame = [](AIArtHandle, TextFrameRef* f) -> AIErr { *f = nullptr; return 1; };
     text.GetStoryIndex = [](AIArtHandle a, ai::int32* n) -> AIErr { *n = I(a)->story; return I(a)->story < 0; };
     ranges.Release = [](TextRangeRef) {};
-    ranges.GetSize = [](TextRangeRef, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = 6; return {}; };
+    ranges.GetSize = [](TextRangeRef r, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = As<Item*>(r)->blank ? 0 : 6; return {}; };
     ranges.GetUniqueCharFeatures = [](TextRangeRef r, ATE::CharFeaturesRef* f) -> ATE::ATEErr {
         *f = As<ATE::CharFeaturesRef>(new Chars{As<Item*>(r)});
         return {};
     };
     ranges.ReplaceOrAddLocalCharFeatures = [](TextRangeRef r, const ATE::CharFeaturesRef f) -> ATE::ATEErr {
-        if (Refused(As<Item*>(r), refuseChars)) return static_cast<ATE::ATEErr>(1);
+        if (Refused(As<Item*>(r), refuseChars) || (refuseBlank && As<Item*>(r)->blank)) return static_cast<ATE::ATEErr>(1);
         if (As<Chars*>(f)->stroke >= 0) As<Item*>(r)->charStroke = As<Chars*>(f)->stroke != 0;
         return {};
     };
@@ -1218,6 +1219,22 @@ int main() {
             s[0].frames[0]->attributes |= kArtHidden;
             Press(s);
             Check(Together(s[0], s[1]) && (s[0].frames[0]->attributes & kArtHidden), "a hidden frame is joined and stays hidden");
+        }
+        // A story whose last frame is empty: whether Illustrator refuses to change its characters is not known.
+        for (bool refuses : {false, true}) {
+            refuseBlank = refuses;
+            for (bool grouped : {false, true}) {
+                auto s = two();
+                if (!grouped) { page = Group(true); s = {Threaded(1, 0), Threaded(2, 30)}; }
+                s[0].frames[1]->blank = true;
+                MoveTo(s[1], 30);
+                settles("a story with an empty frame is joined", s, "[2 2 1 1]");
+                sw.textStories = false;
+                SwitchChanged();
+                Check(Tree() == "[2 2] [1 1]", "and gets a group of its own when the switch is turned off");
+                sw.textStories = true;
+            }
+            refuseBlank = false;
         }
         // Text as the mask of a clipping group: the group would lose it.
         for (int count : {1, 2}) {
