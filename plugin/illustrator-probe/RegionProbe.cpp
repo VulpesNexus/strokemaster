@@ -6785,6 +6785,55 @@ ASErr CharLimits(SPMessageData& message, std::string& out) {
     return kNoErr;
 }
 
+// What the characters of the selected text frames, or of all, have of a stroke, for tests; nothing is changed. A line per
+// frame: its story, the characters it holds, its route and its group's, the notes about its stroke, and each run: "on" with
+// its stroke, "kept" with the stroke that is switched off (its color "?" when only switching it on shows it), "none" for
+// None by choice, or "never" when nothing is left of one. "<": the stroke is painted before the fill.
+ASErr CharPaintRuns(SPMessageData& message, std::string& out) {
+    out.clear();
+    SPBasicSuite* basic = message.basic;
+    Suite<AIMatchingArtSuite> matching(basic, kAIMatchingArtSuite, kAIMatchingArtVersion);
+    Suite<AIMdMemorySuite> memory(basic, kAIMdMemorySuite, kAIMdMemorySuiteVersion);
+    Suite<AIArtSuite> art(basic, kAIArtSuite, kAIArtVersion);
+    Suite<AIArtStyleSuite> styles(basic, kAIArtStyleSuite, kAIArtStyleVersion);
+    Suite<AIArtStyleParserSuite> parser(basic, kAIArtStyleParserSuite, kAIArtStyleParserVersion);
+    Suite<AITextFrameSuite> text(basic, kAITextFrameSuite, kAITextFrameVersion);
+    Suite<ATE::TextRangeSuite> range(basic, kTextRangeSuite, kTextRangeSuiteVersion);
+    Suite<ATE::CharFeaturesSuite> features(basic, kCharFeaturesSuite, kCharFeaturesSuiteVersion);
+    Suite<AIATEPaintSuite> paint(basic, kAIATEPaintSuite, kAIATEPaintVersion);
+    Suite<AIDictionarySuite> dict(basic, kAIDictionarySuite, kAIDictionaryVersion);
+    for (ASErr e : {matching.error, memory.error, art.error, styles.error, parser.error, text.error, range.error, features.error, paint.error, dict.error})
+        if (e) return e;
+    const RouteSuites s{basic, *art.operator&(), *styles.operator&(), *parser.operator&(), *text.operator&(), *range.operator&(),
+                        *features.operator&(), *paint.operator&(), *dict.operator&()};
+    AIArtHandle** matches = nullptr;
+    ai::int32 count = 0;
+    if (auto e = SelectedOrAllFrames(*matching.operator&(), &matches, &count)) return e;
+    for (ai::int32 i = 0; matches && i < count; ++i) {
+        AIArtHandle a = (*matches)[i], parent = nullptr;
+        TextRangeRef whole = nullptr;
+        ATETextDOM::Int32 from = 0, size = 0;
+        ai::int32 story = -1;
+        s.text.GetStoryIndex(a, &story);
+        if (!s.text.GetATETextRange(a, &whole) && whole) { s.range.GetStart(whole, &from); s.range.GetSize(whole, &size); s.range.Release(whole); }
+        const int group = InRoutedStory(s, a) && !s.art.GetArtParent(a, &parent) ? ReadRouteRecord(s.art, s.dict, parent) : 0;
+        const std::string note = GroupStroke(s.art, s.dict, a);
+        char b[160];
+        std::snprintf(b, sizeof b, "%sstory %d chars %d+%d route %d group %d", i ? "\n" : "", static_cast<int>(story), static_cast<int>(from), static_cast<int>(size),
+                      static_cast<int>(ReadRouteRecord(s.art, s.dict, a)), group);
+        out += b + std::string(Flagged(s, a, kHandStroke) ? " hand" : "") + (note.empty() ? "" : " note " + note);
+        EachRun(s, a, [&](TextRangeRef run, const AIPathStyle& has, bool behind) {
+            ATETextDOM::Int32 at = 0, n = 0;
+            s.range.GetStart(run, &at); s.range.GetSize(run, &n);
+            const Kept k = has.strokePaint ? Kept{} : KeptStroke(s, run);
+            std::snprintf(b, sizeof b, " w%.6g", k.width);
+            out += " | " + std::to_string(at) + "+" + std::to_string(n) + (has.strokePaint ? " on " + StrokeSig(basic, has.stroke) : k.any ? " kept S" + (k.colored ? ColorSig(basic, k.color) : "?") + (b + 1) : k.none ? " none" : " never") + (behind ? " <" : "");
+        });
+    }
+    if (matches) memory->MdMemoryDisposeHandle(reinterpret_cast<AIMdMemoryHandle>(matches));
+    return kNoErr;
+}
+
 ASErr Diagnostics(const State& state, char* output, size_t capacity) {
     int n = std::snprintf(output, capacity,
         "{\"schema\":2,\"plugin\":\"%s\",\"build\":\"%s\",\"processId\":%lu,\"effectRegistered\":%s,"
@@ -7757,6 +7806,13 @@ ASErr Script(AIScriptMessage& message, State& state, const char* selector) {
     if (std::strcmp(selector, "char-limits") == 0) {
         std::string text;
         if (CharLimits(message.d, text)) text = "char-limits failed";
+        if (auto err2 = unicode->Destroy(message.outParam)) return err2;
+        return unicode->Initialize(message.outParam, text.c_str(),
+            static_cast<ai::UnicodeString::offset_type>(text.size()), kAIUTF8CharacterEncoding);
+    }
+    if (std::strcmp(selector, "char-paint") == 0) {
+        std::string text;
+        if (CharPaintRuns(message.d, text)) text = "char-paint failed";
         if (auto err2 = unicode->Destroy(message.outParam)) return err2;
         return unicode->Initialize(message.outParam, text.c_str(),
             static_cast<ai::UnicodeString::offset_type>(text.size()), kAIUTF8CharacterEncoding);
