@@ -1368,9 +1368,10 @@ bool KeptIs(const RouteSuites& s, const Kept& k, const std::string& sig) {
     return !*a && !*b;
 }
 
-// Switches the stroke of these characters on or off. The default stroke gets kOffWeight while it is off. A style's stroke that
-// was switched off does not come on by setting it on: Illustrator leaves the characters as they are (30.8.3, 2026-12-26; text
-// stroked by a style lost its stroke with the correction, also in 1.2.0). What switched it off is taken away instead.
+// Switches the stroke of these characters on or off. The default stroke gets kOffWeight while it is off, and so does a style's
+// stroke on text with a weight of 1 pt of its own. A style's stroke that was switched off does not come on by setting it on:
+// Illustrator leaves the characters as they are (30.8.3, 2026-12-26; text stroked by a style lost its stroke with the correction,
+// also in 1.2.0). What switched it off is taken away instead.
 bool SetRunStroke(const RouteSuites& s, TextRangeRef run, bool stroke, int fillFirst = -1) {   // fillFirst: -1, as it is
     ATE::CharFeaturesRef f = nullptr, was = nullptr;
     ATE::ATEBool8 on = false, assigned = false, colored = false, weighed = false;
@@ -1379,15 +1380,19 @@ bool SetRunStroke(const RouteSuites& s, TextRangeRef run, bool stroke, int fillF
         ATE::CharFeaturesRef own = nullptr;
         const bool against = !s.range.GetUniqueLocalCharFeatures(run, &own) && own && !s.features.GetStroke(own, &assigned, &on) && assigned && !on;
         ATE::ATEErr done = against ? s.features.ClearStroke(own) : ATE::ATEErr{};
+        if (against && !done && !s.features.GetLineWidth(own, &weighed, &width) && weighed && OffWeight(width)) done = s.features.SetLineWidth(own, 1);
         if (against && !done && fillFirst >= 0) done = s.features.SetFillFirst(own, fillFirst != 0);
         if (against && !done) done = s.range.SetLocalCharFeatures(run, own);
         if (own) s.features.Release(own);
         if (against) return !done;
         if (!s.range.GetUniqueCharFeatures(run, &was) && was && !s.features.GetLineWidth(was, &assigned, &width) && assigned && OffWeight(width)) weight = 1;
-    } else if (!s.range.GetUniqueLocalCharFeatures(run, &was) && was && !s.features.GetStroke(was, &assigned, &on) && assigned && on) {
+    } else if (!s.range.GetUniqueLocalCharFeatures(run, &was) && was && !s.features.GetStroke(was, &assigned, &on)) {
+        // On its own characters; or a style's, with a weight of 1 pt set on them, which while it is off reads as None set in a panel.
+        const bool own = assigned && on, styled = !assigned;
         Suite<ATE::ApplicationPaintSuite> paints(s.basic, kApplicationPaintSuite, kApplicationPaintSuiteVersion);
         ATE::ApplicationPaintRef paint = nullptr;
-        if (!paints.error && !s.features.GetStrokeColor(was, &colored, &paint) && !colored && !s.features.GetLineWidth(was, &weighed, &width) && !weighed)
+        if (!paints.error && !s.features.GetStrokeColor(was, &colored, &paint) && !colored && !s.features.GetLineWidth(was, &weighed, &width) &&
+            ((own && !weighed) || (styled && weighed && width == 1)))
             weight = static_cast<ATETextDOM::Float>(kOffWeight);
         if (paint) paints->Release(paint);
     }

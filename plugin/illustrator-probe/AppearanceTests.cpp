@@ -395,6 +395,7 @@ void SetUp() {
         for (int i = s.from; i < s.to; ++i) {
             Letter& l = s.frame->words->text[static_cast<size_t>(i)];
             if (to.cleared) l.stroke = l.styled;   // as the style has it
+            if (to.width > 0) l.line.width = Weight(to.width);
             if (to.fillFirst >= 0) l.fillFirst = to.fillFirst != 0;
         }
         return {};
@@ -2616,13 +2617,15 @@ int main() {
         }
         // 21: strokes that styles give. One of another color and the same weight is left as it was, and the timer comes to rest;
         // None in a panel beside a style's stroke stays None; the default stroke from a style is told from none.
-        for (int kind = 0; kind < 3; ++kind) {
+        // Nor is the style's stroke with a weight of 1 pt set on the text itself taken for None in a panel, which reads alike.
+        for (int kind = 0; kind < 4; ++kind) {
             start();
             Story s = Flowing(1, 0, 60, kind == 1 ? std::vector<int>{20, 10} : std::vector<int>{20});
             auto& letters = s.frames[0]->words->text;
             for (size_t i = 0; i < 60; ++i) {
                 if (kind == 2) defaults(letters[i]);
                 letters[i].styled = true;
+                if (kind == 3) { letters[i].weighed = true; letters[i].line.width = 1; }
                 if (kind == 0 && i >= 20) { letters[i].stroke = false; letters[i].line.color.c.g.gray = static_cast<AIReal>(.8); }
                 if (kind == 1 && i >= 20) { letters[i].stroke = false; letters[i].weighed = true; letters[i].line.width = 1; }
             }
@@ -2630,7 +2633,7 @@ int main() {
             Tick();
             Further(s, 100);
             Tick();
-            none(s, kind == 2 ? 60 : 20, "a style's stroke is given back when the story shows it, and only then");
+            none(s, kind >= 2 ? 60 : 20, "a style's stroke is given back when the story shows it, and only then");
             const size_t rest = edits;
             Tick();
             Tick();
@@ -2638,15 +2641,16 @@ int main() {
             Edited(s.frames[1]);
             Tick();
             Tick();
-            none(s, kind == 2 ? 60 : 20, "also after another edit");
-            if (kind != 1) continue;
+            none(s, kind >= 2 ? 60 : 20, "also after another edit");
+            if (kind != 1 && kind != 3) continue;
             Resize(s.frames[0], 30);
             Tick();
             sw.textBehind = false;
             Tick();
             Tick();
             Check(letters[0].stroke, "given back to the letters that had it");
-            none(s, 20, "and when it has flowed into a frame whose correction is taken off");
+            none(s, kind == 3 ? 60 : 20, "and when it has flowed into a frame whose correction is taken off");
+            if (kind == 3) Check(std::all_of(letters.begin(), letters.end(), [](const Letter& l) { return l.line.width == 1 && l.weighed; }), "with the weight it had");
             sw.textBehind = true;
         }
         // 22: a file holds the colors of characters with five decimals, those of appearances in full.
