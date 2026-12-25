@@ -3545,6 +3545,25 @@ bool RoundedByEffect(const FixSuites& s, AIArtHandle art) {
     return false;
 }
 
+// Whether a path, a compound path, or a group has an open contour, hidden ones left out: also in a
+// group inside it, whose paths its stroke draws too.
+bool ShowsOpenContour(const FixSuites& s, AIArtHandle art, int depth = 0) {
+    short type = kUnknownArt;
+    ai::int32 hidden = 0;
+    if (depth > 8 || s.art.GetArtType(art, &type) || (depth && !s.art.GetArtUserAttr(art, kArtHidden, &hidden) && hidden)) return false;
+    if (type == kPathArt) {
+        ai::int16 count = 0;
+        AIBoolean closed = true;
+        return !s.path.GetPathSegmentCount(art, &count) && count > 1 && !s.path.GetPathClosed(art, &closed) && !closed;
+    }
+    AIArtHandle child = nullptr;
+    if (type == kCompoundPathArt || type == kGroupArt)
+        for (s.art.GetArtFirstChild(art, &child); child;)
+            if (ShowsOpenContour(s, child, depth + 1)) return true;
+            else if (s.art.GetArtSibling(child, &child)) break;
+    return false;
+}
+
 // The tip fills of a text frame or a story group (`group`: its Contents hold the frames, so the
 // letters go through Outline Type first, as the route's own stroke does). `userLimit`: the miter
 // limit the user gave the text (0: unknown, Illustrator's own 4 for type). `changed`: the style
@@ -3642,7 +3661,7 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         }
         // An open contour: Illustrator strokes no line along its open side and centers an Outside stroke
         // there, while Offset Path closes the contour and would draw that line (2026-12-25).
-        const bool open = std::any_of(cs.begin(), cs.end(), [](const ise_miter::Contour& c) { return !c.closed; });
+        const bool open = ShowsOpenContour(s, target);
         const double outer = cs.empty() ? limit
                                         : native_miter::ChooseLimitForOutline(cs, reach, limit, false, false, false, Switches().wholePoints,
                                                                                Switches().glyphTips).limit;

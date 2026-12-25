@@ -740,6 +740,16 @@ int main() {
         line->attributes |= kArtHidden;
         Correct({a, b}, true);
         Check(Tips(word).size() == 2, "a hidden line in the group, which the stroke does not draw, changes nothing");
+        Item* inner = Put(word, Group(false));
+        Item* c = Put(inner, Path({{160, 0}, {160, 70}, {230, 70}, {230, 0}}, filled()));
+        Correct({a, b}, true);
+        Check(Tips(word).size() == 2, "nor does a closed letter in a group inside it");
+        c->closed = false;
+        Correct({a, b}, true);
+        Check(Tips(word).empty(), "an open one there costs the outer group its tip fills");
+        c->closed = true;
+        Correct({a, b}, true);
+        Check(Tips(word).size() == 2, "which come back once it is closed");
         b->closed = false;
         Correct({a, b}, true);
         Check(Tips(word).empty(), "and none once a letter in it is open");
