@@ -3653,11 +3653,11 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 // would square a Round or Bevel corner), and letters that are filled (the fills cover the stroke's
 // inner half these do not draw). An Inside stroke paints nothing outside its shape, so it gets
 // none; nor does a stroke with an opacity or a blending mode of its own, since an opaque fill beneath
-// it would show through, nor a shape with an open contour, which Offset Path would close, nor art under
-// the Round Corners effect (RoundedByEffect). They follow every edit and draw the same without the
-// plugin. The effect carries kTipFillKey: 1 mitered, 2 round, 3 flat, 4 flat after Outline Type (on a
-// story group, where 1.2.0 wrote 3 without it; both look the same in Illustrator 30.8.3 and 31.0.1,
-// which hands the effect live text as outlines).
+// it would show through, nor a shape with an open contour, which Offset Path would close, or with a
+// hidden part, which it would draw, nor art under the Round Corners effect (RoundedByEffect). They
+// follow every edit and draw the same without the plugin. The effect carries kTipFillKey: 1 mitered,
+// 2 round, 3 flat, 4 flat after Outline Type (on a story group, where 1.2.0 wrote 3 without it; both
+// look the same in Illustrator 30.8.3 and 31.0.1, which hands the effect live text as outlines).
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
 const char* gTipGate = "ready";   // where TipFields last stopped (status, for tests)
 
@@ -3700,12 +3700,14 @@ bool RoundedByEffect(const FixSuites& s, AIArtHandle art) {
     return false;
 }
 
-// Whether a path, a compound path, or a group has an open contour, hidden ones left out: also in a
-// group inside it, whose paths its stroke draws too.
-bool ShowsOpenContour(const FixSuites& s, AIArtHandle art, int depth = 0) {
+// Whether a path, a compound path, or a group has an open contour, or holds anything hidden: also in a
+// group inside it, whose paths its stroke draws too. Its stroke leaves out what is hidden, but Offset
+// Path does not: the hidden part showed in the stroke's color (seen in Illustrator 30.8.3 and 31.0.1).
+bool OpenOrPartlyHidden(const FixSuites& s, AIArtHandle art, int depth = 0) {
     short type = kUnknownArt;
     ai::int32 hidden = 0;
-    if (depth > 8 || s.art.GetArtType(art, &type) || (depth && !s.art.GetArtUserAttr(art, kArtHidden, &hidden) && hidden)) return false;
+    if (depth && !s.art.GetArtUserAttr(art, kArtHidden, &hidden) && hidden) return true;
+    if (depth > 8 || s.art.GetArtType(art, &type)) return false;
     if (type == kPathArt) {
         ai::int16 count = 0;
         AIBoolean closed = true;
@@ -3714,7 +3716,7 @@ bool ShowsOpenContour(const FixSuites& s, AIArtHandle art, int depth = 0) {
     AIArtHandle child = nullptr;
     if (type == kCompoundPathArt || type == kGroupArt)
         for (s.art.GetArtFirstChild(art, &child); child;)
-            if (ShowsOpenContour(s, child, depth + 1)) return true;
+            if (OpenOrPartlyHidden(s, child, depth + 1)) return true;
             else if (s.art.GetArtSibling(child, &child)) break;
     return false;
 }
@@ -3804,19 +3806,16 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         short targetType = kUnknownArt;
         s.art.GetArtType(target, &targetType);
         if (targetType == kGroupArt) {
-            // Not a hidden one, which the group's stroke does not draw.
             for (AIArtHandle child = nullptr; !(child ? s.art.GetArtSibling(child, &child) : s.art.GetArtFirstChild(target, &child)) && child;) {
                 short t = kUnknownArt;
-                ai::int32 hidden = 0;
-                if (!s.art.GetArtType(child, &t) && (t == kPathArt || t == kCompoundPathArt) &&
-                    (s.art.GetArtUserAttr(child, kArtHidden, &hidden) || !hidden)) Contours(s, child, cs);
+                if (!s.art.GetArtType(child, &t) && (t == kPathArt || t == kCompoundPathArt)) Contours(s, child, cs);
             }
         } else {
             Contours(s, target, cs);
         }
         // An open contour: Illustrator strokes no line along its open side and centers an Outside stroke
         // there, while Offset Path closes the contour and would draw that line (2026-12-25).
-        const bool open = ShowsOpenContour(s, target);
+        const bool open = OpenOrPartlyHidden(s, target);
         const double outer = cs.empty() ? limit
                                         : native_miter::ChooseLimitForOutline(cs, reach, limit, false, false, false, Switches().wholePoints,
                                                                                Switches().glyphTips).limit;

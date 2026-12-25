@@ -970,11 +970,19 @@ int main() {
         Item* b = Put(word, Path({{80, 0}, {80, 70}, {150, 70}, {150, 0}}, filled()));
         Correct({a, b});
         Check(Tips(word).size() == 2, "a group's own stroke gets tip fills on the group");
+        // Offset Path draws what is hidden too, open or closed: a line in the group, a letter, one in a group inside it.
         Item* line = Put(word, Path({{0, -20}, {150, -20}}, filled()));
-        line->closed = false;
-        line->attributes |= kArtHidden;
-        Correct({a, b}, true);
-        Check(Tips(word).size() == 2, "a hidden line in the group, which the stroke does not draw, changes nothing");
+        Item* within = Put(Put(word, Group(false)), Path({{0, -60}, {0, -30}, {30, -30}, {30, -60}}, filled()));
+        for (Item* part : {line, b, within, within->parent}) {
+            line->closed = part != line;
+            part->attributes |= kArtHidden;
+            Correct({a}, true);
+            Check(Tips(word).empty(), "a hidden part of the group, which Offset Path would draw, costs it its tip fills");
+            line->closed = true;
+            part->attributes &= ~kArtHidden;
+            Correct({a}, true);
+            Check(Tips(word).size() == 2, "which come back once it shows again");
+        }
         Item* inner = Put(word, Group(false));
         Item* c = Put(inner, Path({{160, 0}, {160, 70}, {230, 70}, {230, 0}}, filled()));
         Correct({a, b}, true);
