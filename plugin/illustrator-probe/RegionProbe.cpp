@@ -6316,12 +6316,19 @@ bool Regroupable(const RouteSuites& rs, const AIBlendStyleSuite& blend, AIArtHan
 
 // Whether a story group is as the route left it, so that taking it apart loses nothing but a name:
 // its route's field is there, with nothing beside it but StrokeMaster's own fills and fields of no
-// color (Illustrator stores such a fill on every group), and it has no effect, opacity, or blending
-// mode of its own. In an automatic pass also: not taken back by hand.
+// color (Illustrator stores such a fill on every group), and it has no effect, opacity, blending mode,
+// opacity mask, isolation, or knockout of its own. In an automatic pass also: not taken back by hand.
 bool AsRouted(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite& blend, AIArtHandle g) {
     std::string sig;
     const RouteKind kind = ReadRouteRecord(rs.art, rs.dict, g, &sig);
     if ((kind != kRouteFill && kind != kRouteStroke) || blend.GetOpacity(g) != 1 || blend.GetBlendingMode(g) != kAINormalBlendingMode) return false;
+    const AIKnockout knockout = blend.GetKnockout(g);
+    if (blend.GetIsolated(g) || (knockout != kAIKnockoutOff && knockout != kAIKnockoutInherit)) return false;
+    // A mask is no part of the style; it would go with the group.
+    Suite<AIMaskSuite> masks(rs.basic, kAIMaskSuite, kAIMaskVersion);
+    AIMaskRef mask = nullptr;
+    if (masks.error || masks->GetMask(g, &mask)) return false;
+    if (mask) { masks->Release(mask); return false; }
     if (gAutomatic) {
         if (Released(rs.art, rs.dict, g)) return false;
         AIDictionaryRef d = nullptr;

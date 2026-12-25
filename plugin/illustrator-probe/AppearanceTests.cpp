@@ -47,9 +47,12 @@ struct Item {
     AIRealRect box{};
     ai::int32 attributes = 0;
     double opacity = 1;
+    bool isolated = false, masked = false, disposed = false;   // masked: it has an opacity mask
+    AIKnockout knockout = kAIKnockoutInherit;
 };
 struct Chars { Item* frame = nullptr; int stroke = -1; };   // a character feature set, read from a frame or to be written
 Item* page = nullptr;                   // the document's layer, which GetMatchingArt searches
+int refuseMove = 0;                     // ReorderArt refuses the move this counts down to
 
 SPBasicSuite basic{};
 AILiveEffectSuite live{};
@@ -67,6 +70,7 @@ ATE::TextRangeSuite ranges{};
 ATE::CharFeaturesSuite features{};
 ATE::TextFrameSuite frames{};
 AIBlendStyleSuite blend{};
+AIMaskSuite masks{};
 AIATEPaintSuite atePaint{};
 
 template<class T, class U> T As(U u) { return reinterpret_cast<T>(u); }
@@ -97,7 +101,7 @@ void SetUp() {
             {kAILiveEffectSuite, &live}, {kAIDictionarySuite, &dict}, {kAIArtStyleParserSuite, &parser}, {kAIPaintStyleSuite, &paintStyle},
             {kAIMatchingArtSuite, &matching}, {kAIMdMemorySuite, &memory}, {kAIArtSuite, &art}, {kAIPathSuite, &path}, {kAIPathStyleSuite, &paint},
             {kAITextFrameSuite, &text}, {kTextRangeSuite, &ranges}, {kCharFeaturesSuite, &features}, {kTextFrameSuite, &frames},
-            {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIATEPaintSuite, &atePaint}};
+            {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIMaskSuite, &masks}, {kAIATEPaintSuite, &atePaint}};
         *o = nullptr;
         for (const auto& s : suites) if (!std::strcmp(n, s.first)) { *o = s.second; return 0; }
         return -1;
@@ -156,8 +160,16 @@ void SetUp() {
     parser.DisposeParser = [](AIStyleParser) -> AIErr { return 0; };
     parser.ParseStyle = [](AIStyleParser p, AIArtStyleHandle s) -> AIErr { *S(p) = *Copy(As<Style*>(s)); return 0; };
     parser.CreateNewStyle = [](AIStyleParser p, AIArtStyleHandle* s) -> AIErr { *s = As<AIArtStyleHandle>(Copy(S(p))); return 0; };
-    parser.ContainsTransparency = [](AIStyleParser) -> AIBoolean { return false; };
-    parser.ContainsEffects = [](AIStyleParser) -> AIBoolean { return false; };
+    parser.ContainsTransparency = [](AIStyleParser p) -> AIBoolean {
+        for (const Field* f : S(p)->fields) if (!f->opaque) return true;
+        return false;
+    };
+    parser.ContainsEffects = [](AIStyleParser p) -> AIBoolean {
+        for (const Field* f : S(p)->fields) if (!f->effects.empty()) return true;
+        return !S(p)->post.empty();
+    };
+    parser.DisposePaintField = [](AIParserPaintField) -> AIErr { return 0; };
+    parser.DisposeParserLiveEffect = [](AIParserLiveEffect) -> AIErr { return 0; };
     parser.CountPreEffects = [](AIStyleParser) -> ai::int32 { return 0; };
     parser.CountPostEffects = [](AIStyleParser p) -> ai::int32 { return static_cast<ai::int32>(S(p)->post.size()); };
     parser.GetNthPostEffect = [](AIStyleParser p, ai::int32 n, AIParserLiveEffect* e) -> AIErr { *e = As<AIParserLiveEffect>(S(p)->post[n]); return 0; };
@@ -250,6 +262,10 @@ void SetUp() {
     };
     blend.GetOpacity = [](AIArtHandle a) -> AIReal { return static_cast<AIReal>(I(a)->opacity); };
     blend.GetBlendingMode = [](AIArtHandle) -> AIBlendingMode { return kAINormalBlendingMode; };
+    blend.GetIsolated = [](AIArtHandle a) -> AIBoolean { return I(a)->isolated; };
+    blend.GetKnockout = [](AIArtHandle a) -> AIKnockout { return I(a)->knockout; };
+    masks.GetMask = [](AIArtHandle a, AIMaskRef* m) -> AIErr { *m = I(a)->masked ? As<AIMaskRef>(a) : nullptr; return 0; };
+    masks.Release = [](AIMaskRef) -> ai::int32 { return 0; };
     parser.ContainsPaint = [](AIStyleParser p) -> AIBoolean {
         for (const Field* f : S(p)->fields) if ((f->isFill ? f->fill.color.kind : f->stroke.color.kind) != kNoneColor) return true;
         return false;
@@ -284,7 +300,7 @@ void SetUp() {
         walk(walk, page);
         return 0;
     };
-    art.ValidArt = [](AIArtHandle, AIBoolean) -> AIBoolean { return true; };
+    art.ValidArt = [](AIArtHandle a, AIBoolean) -> AIBoolean { return !I(a)->disposed; };
     art.GetArtUserAttr = [](AIArtHandle a, ai::int32 which, ai::int32* v) -> AIErr { *v = I(a)->attributes & which; return 0; };
     art.SetArtUserAttr = [](AIArtHandle a, ai::int32 which, ai::int32 v) -> AIErr {
         I(a)->attributes = (I(a)->attributes & ~which) | (v & which);
@@ -305,9 +321,12 @@ void SetUp() {
         auto& v = I(a)->parent->children;
         v.erase(std::find(v.begin(), v.end(), I(a)));
         I(a)->parent = nullptr;
+        const auto gone = [](const auto& self, Item* i) -> void { i->disposed = true; for (Item* c : i->children) self(self, c); };
+        gone(gone, I(a));
         return 0;
     };
     art.ReorderArt = [](AIArtHandle a, ai::int16 order, AIArtHandle prep) -> AIErr {
+        if (refuseMove > 0 && --refuseMove == 0) return 1;
         Item *x = I(a), *q = I(prep);
         if (x->parent) { auto& v = x->parent->children; v.erase(std::find(v.begin(), v.end(), x)); }
         x->parent = order == kPlaceInsideOnBottom ? q : q->parent;
@@ -801,6 +820,10 @@ int main() {
         kept("so does a frame with an opacity of its own, which no new group could take", [](Item*, Item* g) { g->children[0]->opacity = .5; }, false);
         kept("a group with an opacity of its own is left alone", [](Item* g, Item*) { g->opacity = .5; }, false);
         kept("so is one with an effect of its own", [](Item*, Item* g) { g->style->post.push_back(new Effect{"Adobe Drop Shadow", new Dict}); }, false);
+        for (bool automatic : {false, true})
+            kept("so is one with an opacity mask, which is no part of its appearance", [](Item*, Item* g) { g->masked = true; }, automatic);
+        kept("so is one set to isolate its blending", [](Item* g, Item*) { g->isolated = true; }, false);
+        kept("so is one set to knock out", [](Item*, Item* g) { g->knockout = kAIKnockoutOn; }, false);
         kept("so is one given another stroke in the Appearance panel", [](Item*, Item* g) { g->style->fields.push_back(StrokeField(12, 4)); }, false);
         kept("a changed switch leaves a group alone that was taken back by hand", [](Item* g, Item*) { MarkReleased(art, dict, Handle(g)); }, true);
         kept("and one whose miter limit was set by hand", [](Item*, Item* g) { FirstStroke(g)->stroke.miterLimit = 9; }, true);
