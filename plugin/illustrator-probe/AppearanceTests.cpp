@@ -2470,8 +2470,7 @@ int main() {
                 Tick();
                 Press({s});
                 Tick();
-                if (kind < 2) none(s, 0, "the heading cut, no letter of the rest gets a stroke, whatever becomes of the correction");
-                else if (!how) Check(!letters[59].stroke, "nor one in a frame that never was corrected");
+                none(s, 0, "the heading cut, no letter of the rest gets a stroke, whatever becomes of the correction");
             }
         // 19: the default stroke, black and 1 pt, which leaves nothing on its characters but the weight they are given.
         for (bool bare : {false, true})              // beside text that never had one
@@ -2512,6 +2511,7 @@ int main() {
             for (Letter& l : s.frames[0]->words->text) defaults(l);
             Tick();
             for (Letter& l : s.frames[0]->words->text) l.line.width = 1;
+            for (Item* i : {s.frames[0], s.frames[0]->parent}) if (i->dict) i->dict->v.erase(kOffWeighed);
             NoStroke(s.frames[0]->words->text[59]);
             sw.textBehind = false;
             Tick();

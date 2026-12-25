@@ -1463,9 +1463,14 @@ void MarkHandStroke(const RouteSuites& s, const std::vector<AIArtHandle>& frames
     }
 }
 
+// With the record of a stroke route: the default stroke was given kOffWeight on the characters it was switched off on
+// (SetRunStroke). Earlier versions left nothing there.
+constexpr char kOffWeighed[] = "StrokeMasterOffWeight";
 void WriteRouteRecord(const RouteSuites& s, AIArtHandle target, RouteKind kind, const std::string& sig) {
     AIDictionaryRef d = nullptr;
     if (s.art.GetDictionary(target, &d) || !d) return;
+    if (kind == kRouteStroke) s.dict.SetBooleanEntry(d, s.dict.Key(kOffWeighed), true);
+    else s.dict.DeleteEntry(d, s.dict.Key(kOffWeighed));
     if (kind == kRouteNone) { s.dict.DeleteEntry(d, s.dict.Key(kRouteKind)); s.dict.DeleteEntry(d, s.dict.Key(kRouteSig)); }
     else {
         s.dict.SetIntegerEntry(d, s.dict.Key(kRouteKind), kind);
@@ -1899,12 +1904,13 @@ ASErr Reroute(const RouteSuites& s, AIArtHandle target, bool& changed, bool& rel
 // The strokes that a stroke route switched off, on again in the frames it covers: those that their characters still have
 // (KeptStroke). Text without a stroke may have flowed in since; it got one of its own here, which SettleFlow then took for
 // one of the story's and gave to the rest of that text (2026-12-26). A default stroke that an earlier version switched off
-// looks like none: under a route of that stroke all characters get it, but for None, unless some are known to have one.
+// looks like none: under its route of that stroke (no kOffWeighed), all characters get it but those set to None, unless some
+// are known to have one.
 // Stops at a refusal; `given`: the characters changed until then.
 struct GivenBack { AIArtHandle frame; ATETextDOM::Int32 from, to; };
-bool GiveStrokesBack(const RouteSuites& s, const std::vector<AIArtHandle>& frames, const std::string& sig, std::vector<GivenBack>& given) {
+bool GiveStrokesBack(const RouteSuites& s, AIArtHandle target, const std::vector<AIArtHandle>& frames, const std::string& sig, std::vector<GivenBack>& given) {
     const std::string base = BaseSig(sig);
-    bool unmarked = base == "Sr0,0,0w1" || base == "Sf0,0,0,1w1";
+    bool unmarked = (base == "Sr0,0,0w1" || base == "Sf0,0,0,1w1") && !Flagged(s, target, kOffWeighed);
     if (unmarked)
         for (AIArtHandle f : frames) EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool) { if (!has.strokePaint && KeptStroke(s, run).any) unmarked = false; });
     for (AIArtHandle f : frames) {
@@ -2018,7 +2024,7 @@ ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
     std::vector<GivenBack> given;
     bool back = true;
     if (lifted) { while (done < frames.size() && giveBack(frames[done])) ++done; back = done == frames.size(); }
-    else if (kind == kRouteStroke) back = GiveStrokesBack(s, frames, sig, given);
+    else if (kind == kRouteStroke) back = GiveStrokesBack(s, target, frames, sig, given);
     if (!back || (e = s.styles.SetArtStyle(target, created)) != kNoErr) {
         if (lifted) while (done-- > 0) s.styles.SetArtStyle(frames[done], had[done]);
         else TakeStrokesAgain(s, given);
