@@ -3455,10 +3455,10 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 // would square a Round or Bevel corner), and letters that are filled (the fills cover the stroke's
 // inner half these do not draw). An Inside stroke paints nothing outside its shape, so it gets
 // none; nor does a stroke with an opacity or a blending mode of its own, since an opaque fill beneath
-// it would show through, nor a shape with an open contour, which Offset Path would close. They follow
-// every edit and draw the same without the plugin. The effect carries kTipFillKey: 1 mitered, 2 round,
-// 3 flat, 4 flat after Outline Type (on a story group, where 1.2.0 wrote 3 without it, and that fill
-// drew nothing).
+// it would show through, nor a shape with an open contour, which Offset Path would close, nor art under
+// the Round Corners effect (RoundedByEffect). They follow every edit and draw the same without the
+// plugin. The effect carries kTipFillKey: 1 mitered, 2 round, 3 flat, 4 flat after Outline Type (on a
+// story group, where 1.2.0 wrote 3 without it, and that fill drew nothing).
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
 const char* gTipGate = "ready";   // where TipFields last stopped (status, for tests)
 
@@ -3476,6 +3476,29 @@ ai::int32 TipFieldKind(const AIArtStyleParserSuite& parser, const AIDictionarySu
         }
     }
     return 0;
+}
+
+// Whether the Round Corners effect is on the art as a whole, or on a group or layer it is in. It runs
+// after the fields, so it rounds the tip fills' enlarged outline too, whose corners then show behind
+// the stroke's rounder ones (seen on letters in Illustrator 30.8.3 and 31.0.1). One that runs before
+// the fields is no obstacle: Offset Path gets its result.
+bool RoundedByEffect(const FixSuites& s, AIArtHandle art) {
+    for (AIArtHandle at = art; at; ) {
+        AIArtStyleHandle style = nullptr;
+        AIStyleParser p = nullptr;
+        if (!s.styles.GetArtStyle(at, &style) && style && !s.parser.NewParser(&p) && p) {
+            struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
+            if (!s.parser.ParseStyle(p, style))
+                for (ai::int32 i = 0, n = s.parser.CountPostEffects(p); i < n; ++i) {
+                    AIParserLiveEffect fx = nullptr;
+                    if (!s.parser.GetNthPostEffect(p, i, &fx) && EffectNamed(s.parser, fx, "Adobe Round Corners")) return true;
+                }
+        }
+        AIArtHandle up = nullptr;
+        if (s.art.GetArtParent(at, &up)) break;
+        at = up;
+    }
+    return false;
 }
 
 // The tip fills of a text frame or a story group (`group`: its Contents hold the frames, so the
@@ -3538,6 +3561,10 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     }
     if (want && (widestAlign == kAIStrokeAlignmentInside || !widestOpaque)) {
         gTipGate = widestOpaque ? "inside" : "blend";
+        want = false;
+    }
+    if (want && RoundedByEffect(s, target)) {
+        gTipGate = "round-corners";
         want = false;
     }
     // As far as the stroke reaches outside the shape: its whole width when aligned Outside.

@@ -29,7 +29,7 @@ struct Field {
     AIBoolean visible = true;
     bool opaque = true;                 // the field's own opacity 100% and blending mode Normal
 };
-struct Style { std::vector<Field*> fields; int contents = -1; };
+struct Style { std::vector<Field*> fields; int contents = -1; std::vector<Effect*> post; };   // post: effects on the whole object
 struct Item {
     short type = kUnknownArt;
     bool layer = false;
@@ -145,6 +145,8 @@ void SetUp() {
     parser.ContainsTransparency = [](AIStyleParser) -> AIBoolean { return false; };
     parser.ContainsEffects = [](AIStyleParser) -> AIBoolean { return false; };
     parser.CountPreEffects = [](AIStyleParser) -> ai::int32 { return 0; };
+    parser.CountPostEffects = [](AIStyleParser p) -> ai::int32 { return static_cast<ai::int32>(S(p)->post.size()); };
+    parser.GetNthPostEffect = [](AIStyleParser p, ai::int32 n, AIParserLiveEffect* e) -> AIErr { *e = As<AIParserLiveEffect>(S(p)->post[n]); return 0; };
     parser.CountPaintFields = [](AIStyleParser p) -> ai::int32 { return static_cast<ai::int32>(S(p)->fields.size()); };
     parser.GetNthPaintField = [](AIStyleParser p, ai::int32 n, AIParserPaintField* f) -> AIErr {
         if (n < 0 || n >= static_cast<ai::int32>(S(p)->fields.size())) return 1;
@@ -524,6 +526,24 @@ int main() {
         b->closed = false;
         Correct({a, b}, true);
         Check(Tips(word).empty(), "and none once a letter in it is open");
+    }
+    // The Round Corners effect on the object, or on a group it is in, rounds the enlarged shape less
+    // than the shape itself; a drop shadow changes no outline.
+    {
+        const auto effect = [](const char* name) { return new Effect{name, new Dict}; };
+        Item* ring = SquareRing(StrokeField(8, 4));
+        ring->style->post.push_back(effect("Adobe Drop Shadow"));
+        Correct({ring});
+        Check(Tips(ring).size() == 2, "a letter with a drop shadow gets tip fills");
+        ring->style->post.push_back(effect("Adobe Round Corners"));
+        Correct({ring}, true);
+        Check(Tips(ring).empty(), "a letter given Round Corners loses them");
+        Item* word = Put(Group(true), Group(false));
+        Item* a = Put(word, Path({{0, 0}, {0, 70}, {70, 70}, {70, 0}}, StrokeOverFill(StrokeField(8, 4))));
+        Item* b = Put(word, Path({{30, 40}, {30, 110}, {100, 110}, {100, 40}}, StrokeOverFill(StrokeField(8, 4))));
+        word->style->post.push_back(effect("Adobe Round Corners"));
+        Correct({a, b});
+        Check(Tips(a).empty() && Tips(b).empty(), "nor do letters whose group has the effect");
     }
     // An Outside stroke reaches out by its whole width, and so do its tips.
     {
