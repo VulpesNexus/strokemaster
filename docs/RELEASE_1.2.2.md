@@ -19,7 +19,9 @@ Take the archive for the Illustrator version in use; with both installed, each g
 - Shapes that only share a layer are no longer treated as the letters of one word.
 - Closed paths of two points are corrected, and no longer keep the rest of a letter from being corrected.
 - Turning off *Strokes added through the Appearance panel* puts the strokes back.
-- Automatic correction no longer groups threaded stories that lie apart. With *Across other text objects* on, *Correct Selection* or a changed switch joins the stories that overlap, also when each already has a group of its own, but leaves out any group or text that was given an opacity, an effect, or paint of its own, and any group with an opacity mask.
+- Automatic correction no longer groups threaded stories that lie apart. With *Across other text objects* on, *Correct Selection* or a changed switch joins the stories that overlap, also when each already has a group of its own, but leaves out any group or text that is locked or was given an opacity, an effect, or paint of its own, and any group that is hidden or has an opacity mask.
+- One text object that cannot be grouped no longer keeps all the others selected with it from being grouped. As before, *Correct Selection* also groups selected text that lies apart and has no group yet.
+- A story's group is no longer taken apart for a new frame that cannot share it.
 - A stroke added in the *Appearance* panel gets a miter limit that suits its alignment.
 
 **Changed:** on outlined text with an Outside stroke, *Trim glyph tips* now rounds the tips at the stroke's full width.
@@ -31,7 +33,7 @@ Documents corrected with 1.2.0 are repaired the next time the art is edited with
 - The automated suites that need no Adobe program pass, among them the five Illustrator suites in both editions.
 - Illustrator 2026: @RESULT-ILLUSTRATOR-2026@
 - Illustrator 2027: @RESULT-ILLUSTRATOR-2027@
-- Three corrections were made after the last test round in Illustrator, and have been checked by the automated suites only: those for the *Round Corners* effect, for open contours, and for joining stories that already have groups. *Close holes*, which is off by default, has not been tried on art with that effect or with open contours.
+- The corrections for the *Round Corners* effect, for open contours, and for joining and keeping the groups of stories were made after the last test round in Illustrator, and have been checked by the automated suites only. *Close holes*, which is off by default, has not been tried on art with that effect or with open contours.
 
 These are unsigned native Windows plugins, not Marketplace installers. Other host versions and macOS are not certified.
 
