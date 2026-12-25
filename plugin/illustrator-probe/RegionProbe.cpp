@@ -4205,7 +4205,11 @@ void HandStroke(SPBasicSuite* basic, const FixSuites& s, const AIDictionarySuite
     std::string sig;
     AIStrokeStyle stroke{};
     bool removed = false;
-    if (type == kTextFrameArt && ClippingMask(s.art, item)) Unroute(rs, item, removed);
+    if (type == kTextFrameArt && ClippingMask(s.art, item) && !Unroute(rs, item, removed) && removed) {
+        bool changed = false;   // nor the fills under that stroke, which show on a mask
+        TipFields(basic, s, item, false, false, FrameScale(s, item), 0, changed);
+        CloseHolesField(basic, s, item, false, FrameScale(s, item), changed);
+    }
     if (type != kGroupArt || ReadRouteRecord(s.art, dict, item, &sig) != kRouteStroke || sig.empty() || RouteStroke(rs, item, sig, stroke)) return;
     const auto frames = RouteFrames(s.art, item);
     MarkHandStroke(rs, frames, true);
@@ -4338,7 +4342,11 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
         }
         FixRecord judged = prior;
         if (refix && hasPrior && type == kTextFrameArt) StoryLimits(basic, s, items[i], judged);
-        if (refix && hasPrior && !realigned && Overridden(basic, s, items[i], judged, rerouted)) {
+        // A text whose route was just taken off because it was made a clipping mask: Illustrator then takes the paint off its
+        // characters, their miter limits with it. That is no change by hand, and the fills of the glyph tips have to go,
+        // which show on a mask as letters in the stroke's color (seen in 30.8.3, 2026-12-26).
+        const bool masked = type == kTextFrameArt && rerouted && ClippingMask(s.art, items[i]);
+        if (refix && hasPrior && !realigned && !masked && Overridden(basic, s, items[i], judged, rerouted)) {
             // A limit set in the Stroke panel on text whose characters are unstroked lands on the
             // characters, where it draws nothing: it is carried to the strokes below Characters
             // (the route's, or the object's own), which then are the user's (retest
