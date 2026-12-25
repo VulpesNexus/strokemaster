@@ -6321,12 +6321,12 @@ bool Invisible(SPBasicSuite* basic, const AIArtSuite& art, const AIPathStyleSuit
 // Whether StoryFill would take art into a story group: a text frame without an opacity, a blending
 // mode, an effect, or further paint of its own. What StrokeMaster added to a frame corrected by itself
 // does not count, since groupStories takes it off first. Not locked: the SDK allows no change to
-// locked art.
+// locked art. Not a clipping mask: it would leave the group it clips.
 bool Groupable(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite& blend, AIArtHandle frame) {
     short type = kUnknownArt;
     ai::int32 attr = 0;
     if (rs.art.GetArtType(frame, &type) || type != kTextFrameArt || blend.GetOpacity(frame) != 1 ||
-        blend.GetBlendingMode(frame) != kAINormalBlendingMode || rs.art.GetArtUserAttr(frame, kArtLocked, &attr) || attr)
+        blend.GetBlendingMode(frame) != kAINormalBlendingMode || rs.art.GetArtUserAttr(frame, kArtLocked | kArtIsClipMask, &attr) || attr)
         return false;
     AIArtStyleHandle style = nullptr;
     AIStyleParser p = nullptr;
@@ -6711,7 +6711,11 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
     auto groupStories = [&](const std::vector<AIArtHandle>& set, bool separate) -> bool {
         AIArtHandle parent = nullptr;
         if (A.GetArtParent(set[0], &parent) || !parent) return false;
-        for (AIArtHandle f : set) { AIArtHandle p2 = nullptr; if (A.GetArtParent(f, &p2) || p2 != parent) return false; }
+        for (AIArtHandle f : set) {
+            AIArtHandle p2 = nullptr;
+            ai::int32 mask = 0;   // a clipping group would lose it
+            if (A.GetArtParent(f, &p2) || p2 != parent || A.GetArtUserAttr(f, kArtIsClipMask, &mask) || mask) return false;
+        }
         std::set<AIArtHandle> chosen(set.begin(), set.end());
         auto sibs = children(parent);
         int first = -1, last = -1;

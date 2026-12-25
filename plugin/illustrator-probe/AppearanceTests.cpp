@@ -976,6 +976,24 @@ int main() {
             Press(s);
             Check(Together(s[0], s[1]) && (s[0].frames[0]->attributes & kArtHidden), "a hidden frame is joined and stays hidden");
         }
+        // Text as the mask of a clipping group: the group would lose it.
+        for (int count : {1, 2}) {
+            page = Group(true);
+            Item *layer = page, *clip = Put(page, Group(false));
+            page = clip;
+            std::vector<Story> s{Threaded(1, 0)};
+            page = layer;
+            Press(s, true);
+            page = clip;
+            s.push_back(Threaded(2, 30, .5, count));   // on top, as a mask is
+            page = layer;
+            Item *mask = clip->children[0], *g = s[0].frames[0]->parent;
+            mask->attributes |= kArtIsClipMask;
+            for (int press = 0; press < 2; ++press) {
+                Press(s);
+                Check(mask->parent == clip && clip->children[0] == mask && s[0].frames[0]->parent == g, "a stroked text that is a clipping group's mask stays where it is");
+            }
+        }
         // Illustrator refuses one change of the characters, or of an appearance, each in turn, while two
         // groups are joined or taken apart: no text loses its stroke.
         for (bool panel : {false, true})   // strokes from the Appearance panel
