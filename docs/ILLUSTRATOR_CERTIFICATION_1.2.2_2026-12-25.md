@@ -2,7 +2,7 @@
 
 The two Illustrator plugins of version 1.2.2 (build label *region-prep-52*), run by script in Illustrator 2026 (30.8.3, plugin `fc70f423`) and Illustrator 2027 (31.0.1, plugin `ef6c1179`), on a hidden desktop with synthetic documents. Nobody looked at them by hand in either program. The [runner](ILLUSTRATOR_TEXT_ROUTE_2026-10-30.md#certification-runner) has grown to 33 jobs since it was described.
 
-**This record is about *region-prep-52*, which was not released.** The faults [found on the way](#found-on-the-way) are corrected in *region-prep-53* and in the build that follows it, *region-prep-55*, both also version 1.2.2. Neither has been certified.
+**This record is about *region-prep-52*, which was not released.** The faults [found on the way](#found-on-the-way) are corrected in *region-prep-53* and in the builds that follow it, *region-prep-55* and *region-prep-56*, all version 1.2.2. None of them has been certified.
 
 ## Result
 
@@ -42,7 +42,7 @@ The test plan of the version, run the same day with the same build, found one mo
 
 4. **Threaded stories that overlap could not be joined once each had a group of its own.** *Correct Selection* and the *Across other text objects* switch left the groups apart, and the upper story's strokes covered the lower story's letters. Since *region-prep-52*, automatic correction gives every threaded story its own group, so every such pair was affected; in 1.2.0, only stories corrected one by one were.
 
-*region-prep-53* corrects all four: there are no tip fills on open contours or under the *Round Corners* effect, and overlapping stories are joined, [with exceptions](WHAT_TO_KNOW.md#illustrator) such as a group or a text that was given an opacity of its own. Its automated suites, which run against an imitation of Illustrator, check each correction, and all four were seen to work in Illustrator 2026 and 2027 later the same day. The round found further faults, which *region-prep-55* corrects ([release notes](RELEASE_1.2.2.md)); that build has not run in Illustrator yet. The baseline above keeps the raised values of census 12 and 13, and the comparison only reports rises, so a certification of the later build has to look at these rows itself.
+*region-prep-53* corrects all four: there are no tip fills on open contours or under the *Round Corners* effect, and overlapping stories are joined, [with exceptions](WHAT_TO_KNOW.md#illustrator) such as a group or a text that was given an opacity of its own. Its automated suites, which run against an imitation of Illustrator, check each correction, and all four were seen to work in Illustrator 2026 and 2027 later the same day. The round found further faults, which *region-prep-55* was to correct. In Illustrator, its main correction did nothing: text that flows into a further frame still lost its stroke, because Illustrator reports no color for a stroke that is switched off, and the imitation did. *region-prep-56* reads that stroke from what is set on the characters, and the imitation reports it as Illustrator does ([release notes](RELEASE_1.2.2.md)). The baseline above keeps the raised values of census 12 and 13, and the comparison only reports rises, so a certification of the later build has to look at these rows itself.
 
 ## Not covered
 
