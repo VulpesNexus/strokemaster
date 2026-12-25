@@ -59,10 +59,29 @@ struct Item {
 // keeps its paint wherever it flows, and the last frame's range holds the text that no frame shows.
 struct Letter {
     bool stroke = true, fillFirst = true;
-    bool colored = true;                // a stroke color was set on it; without one it has the document's, black
     AIFillStyle fill{};
-    AIStrokeStyle line{};
+    AIStrokeStyle line{};               // the stroke it has while its stroke is on
+    bool styled = false;                // that stroke comes from a character or paragraph style
+    bool none = false;                  // its color was set to None, by a script
+    bool weighed = false;               // a weight of its own beside a style's stroke: None in a panel leaves one of 1 pt
 };
+// What Illustrator reports of a letter's stroke, as read in 30.8.3 and 31.0.1 on 2026-12-26. While it is on: all of it. While it
+// is off: no color, and the path style has none either and a weight of 1, whatever the stroke was; only the weight attribute
+// stays. What is set on the letter itself is only what differs from the document's default, a black stroke of 1 pt: the color, also
+// while the stroke is off (None is a color there, of the kind none), and the weight, where 1.005 is still 1, but 1.01 is not. Of a
+// stroke that a style gives, nothing is.
+AIColor NoColor() { AIColor c{}; c.kind = kNoneColor; return c; }
+bool Black(const AIColor& c) { return c.kind == kThreeColor && !c.c.rgb.red && !c.c.rgb.green && !c.c.rgb.blue; }
+bool OwnColor(const Letter& l) { return l.none || (!l.styled && !Black(l.line.color)); }
+bool OwnWidth(const Letter& l) { return l.weighed || (!l.styled && l.line.width != 1); }
+AIReal Weight(double w) { return static_cast<AIReal>(std::fabs(w - 1) < .0075 ? 1 : w); }
+AIStrokeStyle PathStroke(const Letter& l) {
+    AIStrokeStyle k = l.line;
+    if (!l.stroke || l.none) k.color = NoColor();
+    if (!l.stroke) k.width = 1;
+    return k;
+}
+struct Paint { bool assigned = false; AIColor color{}; };   // an ATE paint; Illustrator dies when an unassigned one is converted
 struct Words { std::vector<Letter> text; std::vector<Item*> frames; };
 struct Span { Item* frame = nullptr; int from = 0, to = 0; };   // a text range
 Span Extent(Item* i) {
@@ -78,12 +97,12 @@ Span Extent(Item* i) {
 }
 std::vector<Letter> Letters(const Span& s) {
     if (s.frame->words) return {s.frame->words->text.begin() + s.from, s.frame->words->text.begin() + s.to};
-    return std::vector<Letter>(static_cast<size_t>(s.to - s.from), Letter{s.frame->charStroke, true, true, s.frame->charFill, s.frame->charStrokeStyle});
+    return std::vector<Letter>(static_cast<size_t>(s.to - s.from), Letter{s.frame->charStroke, true, s.frame->charFill, s.frame->charStrokeStyle});
 }
 bool Alike(const Letter& a, const Letter& b) {
-    return a.stroke == b.stroke && a.colored == b.colored && a.fillFirst == b.fillFirst && !std::memcmp(&a.fill, &b.fill, sizeof a.fill) && !std::memcmp(&a.line, &b.line, sizeof a.line);
+    return a.stroke == b.stroke && a.styled == b.styled && a.none == b.none && a.weighed == b.weighed && a.fillFirst == b.fillFirst && !std::memcmp(&a.fill, &b.fill, sizeof a.fill) && !std::memcmp(&a.line, &b.line, sizeof a.line);
 }
-struct Chars { std::vector<Letter> read; int stroke = -1, fillFirst = -1; double limit = 0; bool local = false; };   // a character feature set, read from a range or to be written
+struct Chars { std::vector<Letter> read; int stroke = -1, fillFirst = -1; double limit = 0, width = 0; bool local = false; };   // a character feature set, read from a range or to be written
 struct Runs { std::vector<Span> each; size_t at = 0; };
 Item* page = nullptr;                   // the document's layer, which GetMatchingArt searches
 size_t edits = 1;                       // Illustrator's global time stamp: one more with every change of art
@@ -110,6 +129,7 @@ ATE::TextRangeSuite ranges{};
 ATE::CharFeaturesSuite features{};
 ATE::TextFrameSuite frames{};
 ATE::TextRunsIteratorSuite runs{};
+ATE::ApplicationPaintSuite paints{};
 AIBlendStyleSuite blend{};
 AIMaskSuite masks{};
 AIATEPaintSuite atePaint{};
@@ -144,7 +164,7 @@ void SetUp() {
             {kAILiveEffectSuite, &live}, {kAIDictionarySuite, &dict}, {kAIArtStyleParserSuite, &parser}, {kAIPaintStyleSuite, &paintStyle},
             {kAIMatchingArtSuite, &matching}, {kAIMdMemorySuite, &memory}, {kAIArtSuite, &art}, {kAIPathSuite, &path}, {kAIPathStyleSuite, &paint},
             {kAITextFrameSuite, &text}, {kTextRangeSuite, &ranges}, {kCharFeaturesSuite, &features}, {kTextFrameSuite, &frames},
-            {kTextRunsIteratorSuite, &runs}, {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIMaskSuite, &masks}, {kAIATEPaintSuite, &atePaint},
+            {kTextRunsIteratorSuite, &runs}, {kApplicationPaintSuite, &paints}, {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIMaskSuite, &masks}, {kAIATEPaintSuite, &atePaint},
             {kAIDocumentSuite, &document}, {kAIUndoSuite, &undo}};
         *o = nullptr;
         for (const auto& s : suites) if (!std::strcmp(n, s.first)) { *o = s.second; return 0; }
@@ -349,6 +369,7 @@ void SetUp() {
         if (!s.frame->words) {   // alike throughout, so what is set on one of its characters is set on all
             if (to.stroke >= 0) s.frame->charStroke = to.stroke != 0;
             if (to.limit > 0) s.frame->charStrokeStyle.miterLimit = static_cast<AIReal>(to.limit);
+            if (to.width > 0) s.frame->charStrokeStyle.width = Weight(to.width);
             return {};
         }
         for (int i = s.from; i < s.to; ++i) {
@@ -356,6 +377,7 @@ void SetUp() {
             if (to.stroke >= 0) l.stroke = to.stroke != 0;
             if (to.fillFirst >= 0) l.fillFirst = to.fillFirst != 0;
             if (to.limit > 0) l.line.miterLimit = static_cast<AIReal>(to.limit);
+            if (to.width > 0) l.line.width = Weight(to.width);
         }
         return {};
     };
@@ -386,14 +408,39 @@ void SetUp() {
     features.SetMiterLimit = [](ATE::CharFeaturesRef f, ATETextDOM::Float limit) -> ATE::ATEErr { As<Chars*>(f)->limit = limit; return {}; };
     features.GetStroke = [](ATE::CharFeaturesRef f, ATE::ATEBool8* assigned, ATE::ATEBool8* on) -> ATE::ATEErr {
         const auto& all = As<Chars*>(f)->read;
-        *assigned = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Letter& l) { return l.stroke == all[0].stroke; });
-        *on = !all.empty() && all[0].stroke;
+        const bool local = As<Chars*>(f)->local;
+        // On the letters themselves: on, or off against a style that has one.
+        *assigned = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Letter& l) { return l.stroke == all[0].stroke && (!local || l.stroke != l.styled); });
+        *on = *assigned && all[0].stroke;
         return {};
     };
+    features.SetLineWidth = [](ATE::CharFeaturesRef f, ATETextDOM::Float width) -> ATE::ATEErr { As<Chars*>(f)->width = width; return {}; };
     features.GetLineWidth = [](ATE::CharFeaturesRef f, ATE::ATEBool8* assigned, ATETextDOM::Float* width) -> ATE::ATEErr {
-        *assigned = !As<Chars*>(f)->read.empty();
-        *width = *assigned ? As<Chars*>(f)->read[0].line.width : 0;
+        const auto& all = As<Chars*>(f)->read;
+        const bool local = As<Chars*>(f)->local;
+        *assigned = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Letter& l) { return l.line.width == all[0].line.width && (!local || OwnWidth(l)); });
+        *width = *assigned ? all[0].line.width : 0;
         return {};
+    };
+    // Never null, and to be released: a reference proves nothing.
+    features.GetStrokeColor = [](ATE::CharFeaturesRef f, ATE::ATEBool8* assigned, ATE::ApplicationPaintRef* color) -> ATE::ATEErr {
+        const auto& all = As<Chars*>(f)->read;
+        const bool local = As<Chars*>(f)->local;
+        const auto has = [&](const Letter& l) { return local ? (l.none ? NoColor() : l.line.color) : PathStroke(l).color; };
+        auto* found = new Paint;
+        found->assigned = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Letter& l) {
+            const AIColor one = has(l), first = has(all[0]);
+            return !std::memcmp(&one, &first, sizeof one) && (local ? OwnColor(l) : l.stroke); });
+        if (found->assigned) found->color = has(all[0]);
+        *assigned = found->assigned;
+        *color = As<ATE::ApplicationPaintRef>(found);
+        return {};
+    };
+    paints.Release = [](ATE::ApplicationPaintRef p) { delete As<Paint*>(p); };
+    atePaint.GetAIColor = [](ATE::ApplicationPaintRef p, AIColor* o) -> AIErr {
+        Check(p && As<Paint*>(p)->assigned, "no color is asked of a paint that is not assigned: Illustrator dies there");
+        *o = As<Paint*>(p)->color;
+        return 0;
     };
     features.GetLineJoin = [](ATE::CharFeaturesRef, ATE::ATEBool8* assigned, ATE::LineJoinType* join) -> ATE::ATEErr { *assigned = true; *join = ATE::kMiterJoin; return {}; };
     features.GetFillFirst = [](ATE::CharFeaturesRef f, ATE::ATEBool8* assigned, ATE::ATEBool8* first) -> ATE::ATEErr {
@@ -405,19 +452,21 @@ void SetUp() {
     features.GetFill = [](ATE::CharFeaturesRef, ATE::ATEBool8* assigned, ATE::ATEBool8* on) -> ATE::ATEErr { *assigned = *on = true; return {}; };
     atePaint.GetAIPathStyleAndMap = [](ATE::CharFeaturesRef f, AIPathStyle* o, AIPathStyleMap* m) -> AIErr {
         const auto& all = As<Chars*>(f)->read;
+        const bool local = As<Chars*>(f)->local;
         *o = AIPathStyle{};
         std::memset(m, 1, sizeof *m);   // the same for every character
         if (all.empty()) return 0;
+        const AIStrokeStyle first = PathStroke(all[0]);
         o->fillPaint = true;
         o->fill = all[0].fill;
         o->strokePaint = all[0].stroke;
-        o->stroke = all[0].line;
+        o->stroke = first;
         for (const Letter& l : all) {
-            if (l.stroke != all[0].stroke) m->strokePaint = false;
+            const AIStrokeStyle one = PathStroke(l);
+            if (l.stroke != all[0].stroke || (local && (!l.stroke || l.styled))) m->strokePaint = false;
             if (std::memcmp(&l.fill.color, &all[0].fill.color, sizeof l.fill.color)) std::memset(&m->fill.color, 0, sizeof m->fill.color);
-            if (std::memcmp(&l.line.color, &all[0].line.color, sizeof l.line.color)) std::memset(&m->stroke.color, 0, sizeof m->stroke.color);
-            if (l.line.width != all[0].line.width) m->stroke.width = false;
-            if (As<Chars*>(f)->local && !l.colored) std::memset(&m->stroke.color, 0, sizeof m->stroke.color);
+            if (!l.stroke || std::memcmp(&one.color, &first.color, sizeof one.color) || (local && !OwnColor(l))) std::memset(&m->stroke.color, 0, sizeof m->stroke.color);
+            if (one.width != first.width || (local && !OwnWidth(l))) m->stroke.width = false;
         }
         return 0;
     };
@@ -637,7 +686,7 @@ void Tick() { SPMessageData message{}; message.basic = &basic; Refix(message, Pl
 Story Flowing(int index, double x, int letters, const std::vector<int>& rooms, double gray = .5) {
     Story s = Threaded(index, x, gray, static_cast<int>(rooms.size()));
     auto* w = new Words;
-    w->text.assign(static_cast<size_t>(letters), Letter{true, true, true, s.frames[0]->charFill, s.frames[0]->charStrokeStyle});
+    w->text.assign(static_cast<size_t>(letters), Letter{true, true, s.frames[0]->charFill, s.frames[0]->charStrokeStyle});
     w->frames = s.frames;
     for (size_t i = 0; i < rooms.size(); ++i) { s.frames[i]->words = w; s.frames[i]->room = rooms[i]; Edited(s.frames[i]); }
     return s;
@@ -683,11 +732,12 @@ std::string Painted(const Item* f) {
     for (int n : found) out += std::to_string(n);
     return out;
 }
-// A stroke set to None, as Illustrator writes it: the letters keep the weight, but their color becomes gray black
-// (read in a document saved by an earlier test, 2026-12-25). A route switches the stroke off and leaves the color.
-void NoStroke(Letter& l) { l.stroke = false; l.line.color = AIColor{}; l.line.color.kind = kGrayColor; }
-// Text as Illustrator makes it, before any stroke: off, and what it would have is the document's own, black and 1 pt.
-void NeverStroked(Letter& l) { l.stroke = l.colored = false; l.line = StrokeField(1, 4)->stroke; l.line.color = AIColor{}; l.line.color.kind = kThreeColor; }
+// A stroke set to None by a script, as Illustrator writes it: the letters keep the weight, and their color is None. A route
+// switches the stroke off and leaves the color.
+void NoStroke(Letter& l) { l.stroke = false; l.none = true; }
+// Text as Illustrator makes it, before any stroke, and text set to None in a panel: off, and what it would have is the document's
+// own, black and 1 pt.
+void NeverStroked(Letter& l) { l.stroke = l.none = l.styled = l.weighed = false; l.line = StrokeField(1, 4)->stroke; l.line.color = AIColor{}; l.line.color.kind = kThreeColor; }
 std::string Painted(const Story& s) { std::string out; for (const Item* f : s.frames) out += (out.empty() ? "" : " ") + Painted(f); return out; }
 // The stroke that an object's appearance has, changed in the Appearance panel.
 void StrokeByHand(Item* i, const std::function<void(AIStrokeStyle&)>& change) {
@@ -700,6 +750,30 @@ void StrokeOffByHand(Item* i) {
     auto& own = i->style->fields;
     own.erase(std::remove_if(own.begin(), own.end(), [](const Field* f) { return !f->isFill; }), own.end());
     Edited(i);
+}
+// What a run's features say of its stroke, "assigned/value" of the stroke, its color, and its weight, and then its path style, as
+// the measurements were noted.
+std::string Reported(const Letter& l, bool local) {
+    auto* f = new Chars{{l}};
+    f->local = local;
+    const auto ref = As<ATE::CharFeaturesRef>(f);
+    ATE::ATEBool8 as = false, on = false, ac = false, aw = false;
+    ATETextDOM::Float w = 0;
+    ATE::ApplicationPaintRef p = nullptr;
+    AIColor c = NoColor();
+    AIPathStyle ps{};
+    AIPathStyleMap map{};
+    features.GetStroke(ref, &as, &on);
+    features.GetStrokeColor(ref, &ac, &p);
+    features.GetLineWidth(ref, &aw, &w);
+    if (ac) atePaint.GetAIColor(p, &c);
+    paints.Release(p);
+    atePaint.GetAIPathStyleAndMap(ref, &ps, &map);
+    features.Release(ref);
+    char b[200];
+    std::snprintf(b, sizeof b, "%d/%d %s %d/%g", as, on, ac ? ColorSig(&basic, c).c_str() : "-", aw, static_cast<double>(w));
+    if (!local) std::snprintf(b + std::strlen(b), 80, " %s %s %g", ps.strokePaint ? "on" : "off", ColorSig(&basic, ps.stroke.color).c_str(), static_cast<double>(ps.stroke.width));
+    return b;
 }
 bool Together(const Story& a, const Story& b) { return a.frames[0]->parent != page && a.frames[0]->parent == b.frames[0]->parent; }
 // The page as text, top first: "3 [2 2] [1 1]" is a frame of story 3 over two groups; a shape is "x".
@@ -741,6 +815,40 @@ bool Near(double a, double b, double by = 1e-3) { return std::fabs(a - b) <= by;
 int main() {
     _putenv_s("STROKEMASTER_SETTINGS", "no-such-file");   // the defaults, never this machine's switches
     SetUp();
+    // The imitation says of a character's stroke what Illustrator 30.8.3 and 31.0.1 said on 2026-12-26.
+    {
+        const auto state = [](const char* what, const Letter& l, const char* unique, const char* local) {
+            const std::string u = Reported(l, false), o = Reported(l, true);
+            if (u != unique || o != local) std::cerr << u << " and " << o << ", not " << unique << " and " << local << '\n';
+            Check(u == unique && o == local, what);
+        };
+        const auto letter = [](const char* kind, float width, bool on, bool styled = false, bool none = false) {
+            Letter l;
+            l.stroke = on; l.styled = styled; l.none = none;
+            l.line.width = width;
+            l.line.color.kind = kThreeColor;
+            if (*kind == 'y') { l.line.color.c.rgb.red = 1; l.line.color.c.rgb.green = .75f; }
+            return l;
+        };
+        Letter never;
+        NeverStroked(never);
+        state("text that never had a stroke, or was set to None in a panel", never, "1/0 - 1/1 off x 1", "0/0 - 0/0");
+        state("a stroke", letter("yellow", 7, true), "1/1 r1,0.75,0 1/7 on r1,0.75,0 7", "1/1 r1,0.75,0 1/7");
+        state("a stroke switched off", letter("yellow", 7, false), "1/0 - 1/7 off x 1", "0/0 r1,0.75,0 1/7");
+        state("a stroke of 1 pt switched off", letter("yellow", 1, false), "1/0 - 1/1 off x 1", "0/0 r1,0.75,0 0/0");
+        state("None by a script", letter("yellow", 7, false, false, true), "1/0 - 1/7 off x 1", "0/0 x 1/7");
+        state("a black stroke", letter("black", 7, true), "1/1 r0,0,0 1/7 on r0,0,0 7", "1/1 - 1/7");
+        state("a black stroke switched off", letter("black", 7, false), "1/0 - 1/7 off x 1", "0/0 - 1/7");
+        state("the default stroke", letter("black", 1, true), "1/1 r0,0,0 1/1 on r0,0,0 1", "1/1 - 0/0");
+        state("the default stroke switched off", letter("black", 1, false), "1/0 - 1/1 off x 1", "0/0 - 0/0");
+        state("a style's stroke", letter("yellow", 7, true, true), "1/1 r1,0.75,0 1/7 on r1,0.75,0 7", "0/0 - 0/0");
+        state("a style's stroke switched off", letter("yellow", 7, false, true), "1/0 - 1/7 off x 1", "1/0 - 0/0");
+        state("a black stroke of 1.01 pt switched off", letter("black", 1.01f, false), "1/0 - 1/1.01 off x 1", "0/0 - 1/1.01");
+        Letter panel = letter("yellow", 1, false, true);
+        panel.weighed = true;
+        state("a style's stroke, None in a panel", panel, "1/0 - 1/1 off x 1", "1/0 - 1/1");
+        state("a style's stroke, None by a script", letter("yellow", 7, false, true, true), "1/0 - 1/7 off x 1", "1/0 x 0/0");
+    }
     // What is right and must stay so.
     {
         Item* ring = SquareRing(StrokeField(8, 4));
@@ -2214,7 +2322,7 @@ int main() {
                 auto& letters = s.frames[0]->words->text;
                 const size_t stroked = how == 2 ? 30 : 20;
                 for (size_t i = 0; i < 60; ++i) {
-                    if (i < stroked) { if (kind == 2) { NeverStroked(letters[i]); letters[i].stroke = letters[i].colored = true; letters[i].line.width = 7; } }
+                    if (i < stroked) { if (kind == 2) { NeverStroked(letters[i]); letters[i].stroke = true; letters[i].line.width = 7; } }
                     else if (kind) NeverStroked(letters[i]); else NoStroke(letters[i]);
                 }
                 if (how == 2) s.frames[0]->opacity = .5;
@@ -2273,7 +2381,7 @@ int main() {
         for (int how = 0; how < 4; ++how) {   // a frame threaded on, or the group ungrouped; and the switch off and on again
             start();
             Story s = Flowing(1, 0, 60, how % 2 ? std::vector<int>{10, 100} : std::vector<int>{10});
-            for (Letter& l : s.frames[0]->words->text) l.colored = false;
+            for (Letter& l : s.frames[0]->words->text) l.styled = true;
             Tick();
             Tick();
             if (how % 2) TakeApart(s.frames[0]->parent); else Further(s, 100);
