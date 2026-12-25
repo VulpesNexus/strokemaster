@@ -4053,6 +4053,24 @@ std::string GroupLimits(const FixSuites& s, AIArtHandle g) {
     return out;
 }
 
+// What is still followed of art that is released, whose correction stays as it is. A story group whose stroke was taken off
+// or changed: its frames are marked so, and it does not come back when the group is ungrouped. A text made a clipping
+// mask: its stroke goes back to its characters, because it does not show where it is (ClippingMask).
+void HandStroke(SPBasicSuite* basic, const FixSuites& s, const AIDictionarySuite& dict, AIArtHandle item) {
+    Suite<AIATEPaintSuite> atePaint(basic, kAIATEPaintSuite, kAIATEPaintVersion);
+    short type = kUnknownArt;
+    if (atePaint.error || s.art.GetArtType(item, &type)) return;
+    const RouteSuites rs{basic, s.art, s.styles, s.parser, s.text, s.range, s.features, *atePaint.operator&(), dict};
+    std::string sig;
+    AIStrokeStyle stroke{};
+    bool removed = false;
+    if (type == kTextFrameArt && ClippingMask(s.art, item)) Unroute(rs, item, removed);
+    if (type != kGroupArt || ReadRouteRecord(s.art, dict, item, &sig) != kRouteStroke || sig.empty() || RouteStroke(rs, item, sig, stroke)) return;
+    const auto frames = RouteFrames(s.art, item);
+    MarkHandStroke(rs, frames, true);
+    for (AIArtHandle f : frames) SetGroupStroke(s.art, dict, f, "");
+}
+
 ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtHandle>& items, NativeFixStats& st,
                bool refix = false, std::vector<AIArtHandle>* done = nullptr) {
     Suite<AIDictionarySuite> dict(basic, kAIDictionarySuite, kAIDictionaryVersion);
@@ -4073,6 +4091,7 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
         // a story group too, before its route follows an edit (a released group was rerouted: the
         // third review of 2026-11-01).
         if ((refix || gAutomatic) && Released(s.art, *dict.operator&(), items[i])) {
+            HandStroke(basic, s, *dict.operator&(), items[i]);
             if (done) done->push_back(items[i]);
             continue;
         }

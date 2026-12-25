@@ -7,6 +7,7 @@
 // dictionaries in memory). No Illustrator, and nothing is drawn: how the result looks needs the host.
 #include "RegionProbe.cpp"
 #include <cstdlib>
+#include <functional>
 #include <iostream>
 #include <map>
 using namespace region_probe;
@@ -688,6 +689,18 @@ void NoStroke(Letter& l) { l.stroke = false; l.line.color = AIColor{}; l.line.co
 // Text as Illustrator makes it, before any stroke: off, and what it would have is the document's own, black and 1 pt.
 void NeverStroked(Letter& l) { l.stroke = l.colored = false; l.line = StrokeField(1, 4)->stroke; l.line.color = AIColor{}; l.line.color.kind = kThreeColor; }
 std::string Painted(const Story& s) { std::string out; for (const Item* f : s.frames) out += (out.empty() ? "" : " ") + Painted(f); return out; }
+// The stroke that an object's appearance has, changed in the Appearance panel.
+void StrokeByHand(Item* i, const std::function<void(AIStrokeStyle&)>& change) {
+    i->style = Copy(i->style);
+    for (Field* f : i->style->fields) if (!f->isFill) change(f->stroke);
+    Edited(i);
+}
+void StrokeOffByHand(Item* i) {
+    i->style = Copy(i->style);
+    auto& own = i->style->fields;
+    own.erase(std::remove_if(own.begin(), own.end(), [](const Field* f) { return !f->isFill; }), own.end());
+    Edited(i);
+}
 bool Together(const Story& a, const Story& b) { return a.frames[0]->parent != page && a.frames[0]->parent == b.frames[0]->parent; }
 // The page as text, top first: "3 [2 2] [1 1]" is a frame of story 3 over two groups; a shape is "x".
 std::string Tree(const Item* i = page) {
@@ -2239,6 +2252,38 @@ int main() {
             Tick();
             Tick();
             is(s, "1 1 1", "", "and letters of the other color that flow into it");
+        }
+        // 14: the stroke of a group that counts as changed by hand already, taken off or recolored, and then the group.
+        for (bool recolored : {false, true}) {
+            start();
+            Story s = Flowing(1, 0, 60, {10, 100});
+            Tick();
+            Tick();
+            Item* g = s.frames[0]->parent;
+            StrokeByHand(g, [](AIStrokeStyle& k) { k.miterLimit = 9; });
+            Tick();
+            Check(Released(art, dict, Handle(g)) && FirstStroke(g), "a group whose miter limit was set by hand is left alone");
+            if (recolored) StrokeByHand(g, [](AIStrokeStyle& k) { k.color.c.g.gray = static_cast<AIReal>(.1); }); else StrokeOffByHand(g);
+            Tick();
+            TakeApart(g);
+            Tick();
+            same(s, "0 0", "1 1", "its stroke, changed or taken off after that, does not come back either");
+        }
+        // 15: a text whose miter limit was set by hand, made a clipping mask afterward.
+        {
+            start();
+            Story s = Flowing(1, 0, 60, {100});
+            Tick();
+            Tick();
+            StrokeByHand(s.frames[0], [](AIStrokeStyle& k) { k.miterLimit = 9; });
+            Tick();
+            Check(Released(art, dict, Handle(s.frames[0])) == sw.textMiter, "a text whose miter limit was set by hand is left alone");
+            art.ReorderArt(Handle(s.frames[0]), kPlaceInsideOnBottom, Handle(Put(page, Group(false))));
+            s.frames[0]->attributes |= kArtIsClipMask;
+            Edited(s.frames[0]);
+            Tick();
+            const Item* f = s.frames[0];
+            Check(Letters(Extent(s.frames[0]))[0].stroke && Painted(f) == "1" && Released(art, dict, Handle(s.frames[0])) == sw.textMiter, "but as a mask it has its stroke where it shows");
         }
         sw = was;
     }
