@@ -1919,6 +1919,22 @@ int main() {
             if (how == 3) { s.frames[0]->attributes |= kArtHidden; Edited(s.frames[0]); Tick(); }
             is(s, "1 1", "1 1", "a group that already holds a hidden frame goes at the next pass");
         }
+        // A frame that no group can take, threaded on to a text of two stroke colors: the timer has done with it at once.
+        {
+            start();
+            Story s = Flowing(1, 0, 60, {15, 5});
+            for (size_t i = 0; i < 60; ++i) {
+                if (i / 5 % 2) s.frames[0]->words->text[i].line.color.c.g.gray = static_cast<AIReal>(.8);
+                if (i % 3) s.frames[0]->words->text[i].fill.color.c.g.gray = static_cast<AIReal>(.7);
+            }
+            Tick();
+            Further(s, 100)->opacity = .5;
+            Tick();
+            const size_t was = edits;
+            Tick();
+            Tick();
+            Check(edits == was, "what a pass of the timer changed is no edit for the next");
+        }
         // The first edit of a group just made, whose stroke is taken off by hand.
         {
             start();
@@ -1956,8 +1972,8 @@ int main() {
                     Check(all.find_first_not_of("1 ") == std::string::npos, "text taken out of its group has its stroke");
                 }
             }
-        // A frame of a group copied and pasted: a story of its own, with what the plugin keeps with the frame. The button gives it the stroke.
-        {
+        // A frame of a group copied and pasted: a story of its own, with what the plugin keeps with the frame.
+        for (bool pressed : {false, true}) {
             start();
             Story s = Flowing(1, 0, 20, {10, 10});
             Tick();
@@ -1970,8 +1986,9 @@ int main() {
             page->children.insert(page->children.begin(), copy);
             const Story pasted{{copy}};
             is(pasted, "0", "2 [1 1]", "a frame copied out of a group shows its fill only");
-            Press({pasted});
-            is(pasted, "1", "2 [1 1]", "until the button corrects it");
+            Tick();
+            if (pressed) Press({pasted}); else { Edited(copy); Tick(); }
+            is(pasted, "1", "2 [1 1]", "until the button corrects it, or the timer once it is edited");
         }
         // The group's stroke taken off by hand, and then the group: its text stays without one.
         {
