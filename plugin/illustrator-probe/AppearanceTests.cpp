@@ -714,6 +714,11 @@ int main() {
         Item* b = Put(word, Path({{80, 0}, {80, 70}, {150, 70}, {150, 0}}, filled()));
         Correct({a, b});
         Check(Tips(word).size() == 2, "a group's own stroke gets tip fills on the group");
+        Item* line = Put(word, Path({{0, -20}, {150, -20}}, filled()));
+        line->closed = false;
+        line->attributes |= kArtHidden;
+        Correct({a, b}, true);
+        Check(Tips(word).size() == 2, "a hidden line in the group, which the stroke does not draw, changes nothing");
         b->closed = false;
         Correct({a, b}, true);
         Check(Tips(word).empty(), "and none once a letter in it is open");

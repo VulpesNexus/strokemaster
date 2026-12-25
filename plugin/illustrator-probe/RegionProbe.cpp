@@ -3591,9 +3591,12 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         short targetType = kUnknownArt;
         s.art.GetArtType(target, &targetType);
         if (targetType == kGroupArt) {
+            // Not a hidden one, which the group's stroke does not draw.
             for (AIArtHandle child = nullptr; !(child ? s.art.GetArtSibling(child, &child) : s.art.GetArtFirstChild(target, &child)) && child;) {
                 short t = kUnknownArt;
-                if (!s.art.GetArtType(child, &t) && (t == kPathArt || t == kCompoundPathArt)) Contours(s, child, cs);
+                ai::int32 hidden = 0;
+                if (!s.art.GetArtType(child, &t) && (t == kPathArt || t == kCompoundPathArt) &&
+                    (s.art.GetArtUserAttr(child, kArtHidden, &hidden) || !hidden)) Contours(s, child, cs);
             }
         } else {
             Contours(s, target, cs);
