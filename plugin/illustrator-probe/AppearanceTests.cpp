@@ -1007,6 +1007,32 @@ int main() {
         Correct({a, b}, true);
         Check(Tips(word).empty(), "and none once a letter in it is open");
     }
+    // Close holes on a group of letters is an effect on the group, which is given its hidden letters too.
+    for (bool own : {false, true}) {   // the stroke: each letter's own, or the group's
+        Switches().closeHoles = true;
+        page = Group(true);
+        AIArtHandle made = nullptr;
+        art.NewArt(kGroupArt, kPlaceInsideOnBottom, Handle(page), &made);
+        Item* word = I(made);
+        const auto style = [&] { auto* s = StrokeOverFill(StrokeField(8, 4)); if (!own) s->fields.erase(s->fields.begin()); return s; };
+        if (!own) word->style->fields.push_back(StrokeField(8, 4));
+        Item* a = Put(word, Path({{0, 0}, {0, 70}, {70, 70}, {70, 0}}, style()));
+        Item* b = Put(word, Path({{80, 0}, {80, 70}, {150, 70}, {150, 0}}, style()));
+        Item* c = Put(word, Path({{160, 0}, {160, 70}, {230, 70}, {230, 0}}, style()));
+        Correct({a, b, c});
+        Tick();
+        for (int turn = 0; turn < 2; ++turn) {
+            Check(Holes(word) == 1 && !Holes(a) && !Holes(b), "letters in a group get one fill for their holes, on the group");
+            Hide(b, true);
+            Tick();
+            Correct({a, c}, true);
+            Check(!Holes(word) && Holes(a) == (own ? 1 : 0) && Holes(c) == (own ? 1 : 0), "with one of them hidden, each only its own");
+            Hide(b, false);
+            Tick();
+            Correct({a, c}, true);
+        }
+        Switches().closeHoles = false;
+    }
     // The Round Corners effect on the object, or on a group it is in, rounds the enlarged shape less
     // than the shape itself; a drop shadow changes no outline.
     {

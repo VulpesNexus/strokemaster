@@ -4189,6 +4189,9 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                 // Create Outlines): Close holes and the tips on the group (retest BB5).
                 const bool grouped = !letters && inGroup && ReadRouteRecord(s.art, *dict.operator&(), up) == kRouteNone &&
                                      HasPaintingStroke(s.styles, s.parser, up);
+                // With a hidden part, whose holes it would fill too, the group gets no hole fill, and letters
+                // with strokes of their own close their own holes.
+                const bool partly = (letters || grouped) && OpenOrPartlyHidden(s, up, false);
                 bool holes = false;
                 // Version 1.2.0 took a layer for such a group and could leave Close holes' fill and tip fills on it.
                 if (parented && upLayer && holeGroups.insert(up).second) {
@@ -4197,13 +4200,13 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                     if (!TipFields(basic, s, up, false, false, 1, 0, left, true, true) && left) ++st.tips;
                 }
                 if ((want || gReconcile) &&
-                    !CloseHolesField(basic, s, items[i], want && !letters && !grouped, 1, holes, ReadAlignment(basic, s, items[i])) && holes)
+                    !CloseHolesField(basic, s, items[i], want && (!letters || partly) && !grouped, 1, holes, ReadAlignment(basic, s, items[i])) && holes)
                     ++st.holes;
                 const bool firstOfGroup = (letters || grouped) && holeGroups.insert(up).second;
                 if (letters && firstOfGroup && (want || gReconcile) &&
-                    !CloseHolesField(basic, s, up, want, 1, holes, kAIStrokeAlignmentCenter, &group) && holes)
+                    !CloseHolesField(basic, s, up, want && !partly, 1, holes, kAIStrokeAlignmentCenter, &group) && holes)
                     ++st.holes;
-                if (grouped && firstOfGroup && (want || gReconcile) && !CloseHolesField(basic, s, up, want, 1, holes) && holes)
+                if (grouped && firstOfGroup && (want || gReconcile) && !CloseHolesField(basic, s, up, want && !partly, 1, holes) && holes)
                     ++st.holes;
                 // Compound paths and groups of stroked paths are treated as outlined text
                 // for rounded tips. Illustrator provides no reliable original-text identity;
