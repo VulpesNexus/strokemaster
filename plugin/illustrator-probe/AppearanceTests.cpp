@@ -927,6 +927,29 @@ int main() {
             Press({s[0], s[1], corrected});
             Check(Together(s[0], corrected) && Together(s[0], s[1]) && !corrected.frames[0]->style, "and still joins the group it overlaps");
         }
+        // Illustrator refuses one of the moves of a join, each in turn.
+        for (int move = 1, hit = 1; hit; ++move) {
+            auto s = two();
+            MoveTo(s[1], 30);
+            const std::vector<Item*> before{s[1].frames[1], s[1].frames[0], s[0].frames[1], s[0].frames[0]};
+            refuseMove = move;
+            const CorrectStats c = Press(s);
+            hit = refuseMove == 0;
+            refuseMove = 0;
+            std::vector<Item*> after;
+            bool stroked = true, empty = false;
+            const auto walk = [&](const auto& self, Item* i) -> void {
+                for (Item* k : i->children) {
+                    if (k->type == kTextFrameArt) after.push_back(k);
+                    if (k->type == kTextFrameArt && !k->charStroke && !(k->style && FirstStroke(k)) && !(i->style && FirstStroke(i))) stroked = false;
+                    empty = empty || (k->type == kGroupArt && k->children.empty());
+                    self(self, k);
+                }
+            };
+            walk(walk, page);
+            Check(after == before && stroked && !empty, "a refused move costs no frame, no stroke, and no order");
+            if (move <= 4) Check(!std::strcmp(c.gate, "corrected-partial") && c.refused > 0, "and the answer says so when it was one out of a group");
+        }
         if (holes) {
             auto s = two(.8);   // another stroke color
             MoveTo(s[1], 30);

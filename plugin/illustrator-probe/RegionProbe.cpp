@@ -6437,6 +6437,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
     std::map<ai::int32, std::vector<AIArtHandle>> byStory;
     std::vector<AIArtHandle> routedGroups;
     std::vector<std::vector<AIArtHandle>> joins;   // stories to be grouped together, taken out of the groups they had
+    bool partial = false;
     // The children of a parent, top first.
     auto children = [&](AIArtHandle parent) {
         std::vector<AIArtHandle> out;
@@ -6476,13 +6477,19 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             const RouteKind route = ChooseRoute(together);
             return (route == kRouteFill || route == kRouteStroke) && GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter);
         };
-        // Taken apart: its children back where it was, in their order. Returns its frames.
+        // Taken apart: its children back where it was, in their order. Returns its frames. When Illustrator
+        // refuses to move one, it and those below it stay in the group, so the order is kept.
         auto takeApart = [&](AIArtHandle g) {
             std::vector<AIArtHandle> out;
             const auto kids = children(g);
-            for (AIArtHandle ch : kids) A.ReorderArt(ch, kPlaceAbove, g);
+            bool moved = true;
+            for (AIArtHandle ch : kids) if (moved) moved = !A.ReorderArt(ch, kPlaceAbove, g);
             AIArtHandle left = nullptr;
-            if (!A.GetArtFirstChild(g, &left) && !left) A.DisposeArt(g);
+            if (!moved || A.GetArtFirstChild(g, &left) || left || A.DisposeArt(g)) {
+                partial = true;
+                ++c.refused;
+                c.refusal = "correct.take-apart";
+            }
             ++c.dissolved;
             for (AIArtHandle ch : kids) { short t = kUnknownArt; if (!A.GetArtType(ch, &t) && t == kTextFrameArt) out.push_back(ch); }
             return out;
@@ -6779,7 +6786,6 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         }
     c.frames = static_cast<int>(lone.size());
     c.paths = static_cast<int>(paths.size());
-    bool partial = false;
     if (sw.textBehind && !lone.empty()) {
         correct_detail::SelectOnly(M, A, lone);
         partial |= NativeRoute(message, state, &lone) != kNoErr;
