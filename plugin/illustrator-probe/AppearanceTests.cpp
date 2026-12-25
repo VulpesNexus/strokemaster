@@ -2398,6 +2398,46 @@ int main() {
             Tick();
             same(s, "0 0", "1 1", "its stroke, changed or taken off after that, does not come back either");
         }
+        // And what the plugin drew beneath it: the fills of the glyph tips, and Close holes'. They cover the whole outline, so left as
+        // they were, they show the old stroke in full.
+        for (bool whole : {false, true})
+            for (int limit = 0; limit < 3; ++limit)   // 1: counted as changed by hand already, for its miter limit; 2: that changed with it
+                for (int how = 0; how < 4; ++how) {   // taken off; recolored; made thinner, twice; dashed
+                    start();
+                    Story s = Flowing(1, 0, 60, whole ? std::vector<int>{10, 100} : std::vector<int>{100});
+                    Tick();
+                    Tick();
+                    Item* i = whole ? s.frames[0]->parent : s.frames[0];
+                    Check(Tips(i).size() == (route == 3 ? 0u : 2u) && Holes(i) == (route == 1 ? 1 : 0), "a corrected text has its fills beneath its stroke");
+                    if (limit) StrokeByHand(i, [](AIStrokeStyle& k) { k.miterLimit = 9; });
+                    if (limit == 1) Tick();
+                    const auto fits = [&](size_t tips, int holes) {
+                        const Field* k = i->style ? FirstStroke(i) : nullptr;
+                        const auto ours = i->style ? Tips(i) : std::vector<Field*>{};
+                        bool all = ours.size() == tips && (i->style ? Holes(i) : 0) == holes;
+                        for (const Field* f : ours) all = all && k && f->fill.color.c.g.gray == k->stroke.color.c.g.gray && Near(Param(f, "ofst")->real, k->stroke.width / 2);
+                        for (const Field* f : i->style ? i->style->fields : std::vector<Field*>{})
+                            if (const Value* reach = Param(f, kCloseHolesReach)) all = all && k && f->fill.color.c.g.gray == k->stroke.color.c.g.gray && Near(reach->real, k->stroke.width / 2);
+                        return all;
+                    };
+                    if (how == 0) StrokeOffByHand(i);
+                    if (how == 1) StrokeByHand(i, [](AIStrokeStyle& k) { k.color.c.g.gray = static_cast<AIReal>(.1); });
+                    if (how == 2) StrokeByHand(i, [](AIStrokeStyle& k) { k.width = 5; });
+                    if (how == 3) StrokeByHand(i, [](AIStrokeStyle& k) { k.dash.length = 1; k.dash.array[0] = 3; });
+                    const size_t tips = route == 3 || how == 0 || how == 3 ? 0 : 2;
+                    const int holes = route == 1 && how ? 1 : 0;
+                    Tick();
+                    Check(fits(tips, holes), "a stroke changed or taken off by hand leaves none of the old one beneath it");
+                    if (how == 2) { StrokeByHand(i, [](AIStrokeStyle& k) { k.width = 2; }); Tick(); Check(fits(tips, holes), "also when it is changed again"); }
+                    const size_t rest = edits;
+                    Tick();
+                    Tick();
+                    Check(edits == rest, "and the timer comes to rest");
+                    Press({s});
+                    Tick();
+                    Check(fits(tips, holes), "nor does Correct Selection bring it back");
+                    is(s, how ? (whole ? "1 1" : "1") : (whole ? "0 0" : "0"), whole ? "[1 1]" : "1", "with the stroke as it was left");
+                }
         // 15: a stroke that a character or paragraph style gives, which is not set on the characters themselves.
         for (int how = 0; how < 4; ++how) {   // a frame threaded on, or the group ungrouped; and the switch off and on again
             start();

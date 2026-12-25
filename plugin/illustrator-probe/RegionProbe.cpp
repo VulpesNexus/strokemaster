@@ -4195,6 +4195,32 @@ std::string GroupLimits(const FixSuites& s, AIArtHandle g) {
     return out;
 }
 
+// The fills drawn beneath a stroke (TipFields, CloseHolesField) cover its whole outline, so on text that is released, and on a
+// story group, they still go with that stroke: a group whose stroke was taken off or made thinner by hand looked as if nothing
+// had changed (seen in Illustrator 30.8.3, 2026-12-26). Only fills that are there are changed, and they keep their miter limit.
+void FollowHandStroke(SPBasicSuite* basic, const FixSuites& s, const AIDictionarySuite& dict, AIArtHandle item, bool group) {
+    AIArtStyleHandle style = nullptr;
+    AIStyleParser p = nullptr;
+    if (s.styles.GetArtStyle(item, &style) || !style || s.parser.NewParser(&p) || !p) return;
+    bool tips = false, holes = false, changed = false;
+    AIReal limit = 0;
+    if (!s.parser.ParseStyle(p, style))
+        for (ai::int32 i = 0, n = s.parser.CountPaintFields(p); i < n; ++i) {
+            AIParserPaintField f = nullptr;
+            AIReal m = 0;
+            if (s.parser.GetNthPaintField(p, i, &f) || !f) continue;
+            const ai::int32 kind = TipFieldKind(s.parser, dict, f, nullptr, &m);
+            if (kind && kind != 2) limit = m;   // the round one has none of its own
+            tips = tips || kind;
+            holes = holes || HoleField(s.parser, f);
+        }
+    s.parser.DisposeParser(p);
+    const auto frames = RouteFrames(s.art, item);
+    const double scale = frames.empty() ? 1 : FrameScale(s, frames[0]);
+    if (tips) TipFields(basic, s, item, true, group, scale, limit, changed);
+    if (holes) CloseHolesField(basic, s, item, true, scale, changed);
+}
+
 // What is still followed of art that is released, whose correction stays as it is. A story group whose stroke was taken off
 // or changed: its frames are marked so, and it does not come back when the group is ungrouped. A text made a clipping
 // mask: its stroke goes back to its characters, because it does not show where it is (ClippingMask).
@@ -4211,6 +4237,7 @@ void HandStroke(SPBasicSuite* basic, const FixSuites& s, const AIDictionarySuite
         TipFields(basic, s, item, false, false, FrameScale(s, item), 0, changed);
         CloseHolesField(basic, s, item, false, FrameScale(s, item), changed);
     }
+    if (type == kTextFrameArt || (type == kGroupArt && !RouteFrames(s.art, item).empty())) FollowHandStroke(basic, s, dict, item, type == kGroupArt);
     if (type != kGroupArt || ReadRouteRecord(s.art, dict, item, &sig) != kRouteStroke || sig.empty() || RouteStroke(rs, item, sig, stroke)) return;
     const auto frames = RouteFrames(s.art, item);
     MarkHandStroke(rs, frames, true);
@@ -4265,7 +4292,11 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                 else e = Reroute(rs, items[i], changed, released);
                 if (e) { ++failed; if (!first) first = e; Trace("fix.reroute", e, ""); if (type == kGroupArt) continue; }
                 if (changed) { ++st.rerouted; rerouted = true; }
-                if (released) { ++st.routeReleased; MarkReleased(s.art, *dict.operator&(), items[i]); }
+                if (released) {
+                    ++st.routeReleased;
+                    MarkReleased(s.art, *dict.operator&(), items[i]);
+                    if (type == kGroupArt) FollowHandStroke(basic, s, *dict.operator&(), items[i], true);   // a frame's: below
+                }
             }
         }
         if (type == kGroupArt) {
@@ -4282,7 +4313,11 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                 const char* had = nullptr;
                 const bool handSet = strokeRoute && !rerouted && hasDict && !dict->GetStringEntry(gd, dict->Key(kGroupLimits), &had) && had &&
                                      std::string(had) != GroupLimits(s, items[i]);
-                if (handSet) { MarkReleased(s.art, *dict.operator&(), items[i]); ++st.released; }
+                if (handSet) {
+                    MarkReleased(s.art, *dict.operator&(), items[i]);
+                    FollowHandStroke(basic, s, *dict.operator&(), items[i], true);
+                    ++st.released;
+                }
                 if (handSet || Released(s.art, *dict.operator&(), items[i])) { if (done) done->push_back(items[i]); continue; }
             } else if (hasDict) {
                 dict->DeleteEntry(gd, dict->Key(kReleasedMark));   // Correct Selection takes it back
@@ -4368,6 +4403,7 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
             }
             Unmark(s.art, *dict.operator&(), items[i]);
             MarkReleased(s.art, *dict.operator&(), items[i]);
+            if (type == kTextFrameArt) FollowHandStroke(basic, s, *dict.operator&(), items[i], false);
             ++st.released;
             continue;
         }
@@ -5113,8 +5149,10 @@ ASErr Refix(SPMessageData& message, State& state) {
             // Never corrected: new art, or art edited since the last scan, is corrected
             // automatically, as InDesign corrects whatever it draws (chosen on 2026-10-30). The
             // first scan of a document sees nothing as new, so opening one changes nothing in it
-            // (Also documents as they open is Reapply's).
-            if (!undoing && type != kGroupArt && r.global != 0 && stampOf(a) > r.global) fresh.push_back(a);
+            // (Also documents as they open is Reapply's). Text and groups taken back are only looked at (HandStroke).
+            if (undoing || r.global == 0 || stampOf(a) <= r.global) continue;
+            if ((type == kTextFrameArt || type == kGroupArt) && Released(*art.operator&(), *dict.operator&(), a)) addDue(a);
+            else if (type != kGroupArt) fresh.push_back(a);
             continue;
         }
         const size_t stamp = stampOf(a);
