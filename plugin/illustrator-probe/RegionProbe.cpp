@@ -1361,6 +1361,30 @@ AIParserPaintField FindRouteField(const RouteSuites& s, AIStyleParser p, RouteKi
 
 bool InRoutedStory(const RouteSuites& s, AIArtHandle frame);   // below
 
+// The stroke that a stroke route wrote on this frame or story group.
+bool RouteStroke(const RouteSuites& s, AIArtHandle routed, const std::string& sig, AIStrokeStyle& out) {
+    AIArtStyleHandle style = nullptr;
+    AIStyleParser parser = nullptr;
+    if (s.styles.GetArtStyle(routed, &style) || !style || s.parser.NewParser(&parser) || !parser) return false;
+    struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, parser};
+    if (s.parser.ParseStyle(parser, style)) return false;
+    AIParserPaintField field = FindRouteField(s, parser, kRouteStroke, sig);
+    AIArtStylePaintData data;
+    return field && !s.parser.GetStroke(field, &out, &data);
+}
+
+// The paint of one frame added to that of others.
+void AddPaint(CharPaint& out, const CharPaint& one) {
+    if (!one.any) return;
+    out.any = true;
+    out.noStroke = out.noStroke && one.noStroke;
+    if (!one.oneFill || (out.haveFill && (!SameSolid(one.fill.color, out.fill.color) || !one.fill.overprint != !out.fill.overprint)))
+        out.oneFill = false;
+    else if (!out.haveFill) { out.fill = one.fill; out.haveFill = true; }
+    if (!one.oneStroke || (out.haveStroke && !SameStroke(one.stroke, out.stroke))) out.oneStroke = false;
+    else if (!out.haveStroke) { out.stroke = one.stroke; out.haveStroke = true; }
+}
+
 // Predict the paint after removing the routes of frames, or of the story groups they are in,
 // without mutating them. Stroke routes have disabled native strokes, so read their verified owned field.
 ASErr ReadGroupingPaint(const RouteSuites& s, const std::vector<AIArtHandle>& frames, CharPaint& out) {
@@ -1373,24 +1397,11 @@ ASErr ReadGroupingPaint(const RouteSuites& s, const std::vector<AIArtHandle>& fr
         AIArtHandle routed = frame;
         if (InRoutedStory(s, frame) && (s.art.GetArtParent(frame, &routed) || !routed)) return kBadParameterErr;
         if (one.noStroke && ReadRouteRecord(s.art, s.dict, routed, &sig) == kRouteStroke) {
-            AIArtStyleHandle style = nullptr;
-            AIStyleParser parser = nullptr;
-            if (s.styles.GetArtStyle(routed, &style) || !style || s.parser.NewParser(&parser) || !parser) return kBadParameterErr;
-            struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, parser};
-            if (s.parser.ParseStyle(parser, style)) return kBadParameterErr;
-            AIParserPaintField field = FindRouteField(s, parser, kRouteStroke, sig);
-            AIArtStylePaintData data;
-            if (!field || s.parser.GetStroke(field, &one.stroke, &data)) return kBadParameterErr;
+            if (!RouteStroke(s, routed, sig, one.stroke)) return kBadParameterErr;
             one.noStroke = false;
             one.oneStroke = one.haveStroke = true;
         }
-        out.any = true;
-        out.noStroke = out.noStroke && one.noStroke;
-        if (!one.oneFill || (out.haveFill && (!SameSolid(one.fill.color, out.fill.color) || !one.fill.overprint != !out.fill.overprint)))
-            out.oneFill = false;
-        else if (!out.haveFill) { out.fill = one.fill; out.haveFill = true; }
-        if (!one.oneStroke || (out.haveStroke && !SameStroke(one.stroke, out.stroke))) out.oneStroke = false;
-        else if (!out.haveStroke) { out.stroke = one.stroke; out.haveStroke = true; }
+        AddPaint(out, one);
     }
     out.oneFill = out.oneFill && out.haveFill;
     out.oneStroke = out.oneStroke && out.haveStroke;
@@ -1701,6 +1712,25 @@ ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
     return kNoErr;
 }
 
+// A frame's one stroke that paints, from the Appearance panel, without an effect on it; false when
+// it has none, or several.
+bool OwnStroke(const RouteSuites& s, AIArtHandle frame, AIStrokeStyle& out) {
+    AIArtStyleHandle fs = nullptr;
+    AIStyleParser fp = nullptr;
+    if (s.styles.GetArtStyle(frame, &fs) || !fs || s.parser.NewParser(&fp) || !fp) return false;
+    struct DisposeFrame { const AIArtStyleParserSuite& api; AIStyleParser p; ~DisposeFrame() { api.DisposeParser(p); } } disposeFrame{s.parser, fp};
+    if (s.parser.ParseStyle(fp, fs)) return false;
+    int count = 0;
+    for (ai::int32 i = 0, n = s.parser.CountPaintFields(fp); i < n; ++i) {
+        AIParserPaintField fld = nullptr;
+        AIArtStylePaintData data;
+        if (s.parser.GetNthPaintField(fp, i, &fld) || !fld || !PaintingStroke(s.parser, fld)) continue;
+        if (s.parser.CountEffectsOfPaintField(fld) > 0 || s.parser.GetStroke(fld, &out, &data)) return false;
+        ++count;
+    }
+    return count == 1;
+}
+
 // Threaded text whose frames carry their stroke in the Appearance panel, not on their characters
 // (retest S4, 2026-10-31: neither automatic correction nor Correct Selection grouped
 // it, the story route reading only the characters' strokes): when every frame has one stroke that
@@ -1711,21 +1741,8 @@ ASErr LiftFrameStrokes(const RouteSuites& s, AIArtHandle group, const std::vecto
     AIStrokeStyle first{};
     bool have = false;
     for (AIArtHandle f : frames) {
-        AIArtStyleHandle fs = nullptr;
-        AIStyleParser fp = nullptr;
-        if (s.styles.GetArtStyle(f, &fs) || !fs || s.parser.NewParser(&fp) || !fp) return kBadParameterErr;
-        struct DisposeFrame { const AIArtStyleParserSuite& api; AIStyleParser p; ~DisposeFrame() { api.DisposeParser(p); } } disposeFrame{s.parser, fp};
-        if (s.parser.ParseStyle(fp, fs)) return kBadParameterErr;
-        int count = 0;
         AIStrokeStyle mine{};
-        for (ai::int32 i = 0, n = s.parser.CountPaintFields(fp); i < n; ++i) {
-            AIParserPaintField fld = nullptr;
-            AIArtStylePaintData data;
-            if (s.parser.GetNthPaintField(fp, i, &fld) || !fld || !PaintingStroke(s.parser, fld)) continue;
-            if (s.parser.CountEffectsOfPaintField(fld) > 0 || s.parser.GetStroke(fld, &mine, &data)) return kBadParameterErr;
-            ++count;
-        }
-        if (count != 1 || (have && !SameStroke(first, mine))) return kBadParameterErr;
+        if (!OwnStroke(s, f, mine) || (have && !SameStroke(first, mine))) return kBadParameterErr;
         if (!have) { first = mine; have = true; }
     }
     if (!have) return kBadParameterErr;
@@ -6505,12 +6522,37 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             for (AIArtHandle f : all) ++had[storyOf(f)];
             return std::all_of(had.begin(), had.end(), [&](const auto& h) { return storyTotal[h.first] == h.second; });
         };
-        // Whether one fill or one stroke can cover all of these frames, as a group's own field needs.
+        // A frame's paint as StoryFill would find it with the present routes off: its characters', and
+        // its one stroke from the Appearance panel. Read once.
+        struct FramePaint { bool read = false, lifted = false, own = false; CharPaint chars; AIStrokeStyle stroke{}; };
+        std::map<AIArtHandle, FramePaint> paints;
+        const auto paintOf = [&](AIArtHandle f) -> const FramePaint& {
+            const auto at = paints.find(f);
+            if (at != paints.end()) return at->second;
+            FramePaint& p = paints[f];
+            AIArtHandle g = nullptr;
+            std::string sig;
+            if (InRoutedStory(rs, f) && !A.GetArtParent(f, &g)) ReadRouteRecord(A, *dictionary.operator&(), g, &sig);
+            p.lifted = sig.find(kLiftedSig) != std::string::npos;
+            p.read = !(p.lifted ? ReadCharPaint(rs, {f}, p.chars) : ReadGroupingPaint(rs, {f}, p.chars));
+            p.own = p.lifted ? RouteStroke(rs, g, sig, p.stroke) : OwnStroke(rs, f, p.stroke);
+            return p;
+        };
+        // Whether one fill or one stroke can cover all of these frames, as a group's own field needs:
+        // the test StoryFill makes, before anything is taken apart.
         const auto oneField = [&](const std::vector<AIArtHandle>& all) {
             CharPaint together;
-            if (ReadGroupingPaint(rs, all, together)) return false;
+            bool lifted = false, own = sw.appearanceStrokes;
+            for (AIArtHandle f : all) {
+                const FramePaint& p = paintOf(f);
+                if (!p.read) return false;
+                AddPaint(together, p.chars);
+                lifted = lifted || p.lifted;
+                own = own && p.own && SameStroke(p.stroke, paintOf(all[0]).stroke);
+            }
             const RouteKind route = ChooseRoute(together);
-            return (route == kRouteFill || route == kRouteStroke) && GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter);
+            if (route == kRouteNone) return own;
+            return !lifted && route != kRouteFillFirst && GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter);
         };
         // Taken apart: its children back where it was, in their order. Returns its frames. When Illustrator
         // refuses to move one, it and those below it stay in the group, so the order is kept.
@@ -6658,8 +6700,9 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             // Grown: frames of its stories outside it would join it, that is, share its parent with
             // nothing visible between. A frame that visible artwork keeps apart is a run of its own,
             // and the group stays as it is (it was taken apart and rebuilt on every correction,
-            // losing its own opacity or name: the review of 2026-11-01). So does one that the new group
-            // could not take in whole, or that has something set by hand to lose (2026-12-25).
+            // losing its own opacity or name: the review of 2026-11-01). So does one that has something
+            // set by hand to lose, or whose new frames no group could take with it: their paint differs,
+            // or their story has yet another frame that cannot come along (2026-12-25).
             std::vector<AIArtHandle> more;
             std::set<AIArtHandle> outside;
             for (AIArtHandle f : rest) if (ids.count(storyOf(f))) outside.insert(f);
@@ -6673,8 +6716,15 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                         if (!correct_detail::Invisible(message.basic, A, *paint.operator&(), *text.operator&(), *range.operator&(), sibs[k])) break;
                     }
             }
+            // A single story may go on beside the group behind visible artwork, in runs of their own.
+            std::vector<AIArtHandle> found = all;
+            for (AIArtHandle f : outside) {
+                AIArtHandle p = nullptr;
+                ai::int32 mask = 0;
+                if (!A.GetArtParent(f, &p) && p == gParent && !A.GetArtUserAttr(f, kArtIsClipMask, &mask) && !mask) found.push_back(f);
+            }
             all.insert(all.end(), more.begin(), more.end());
-            const bool grown = !more.empty() && !blend.error && all.size() <= 64 && (ids.size() < 2 || whole(all)) && (lifted || oneField(all)) &&
+            const bool grown = !more.empty() && !blend.error && all.size() <= 64 && whole(ids.size() < 2 ? found : all) && oneField(all) &&
                                movable(g) && std::all_of(more.begin(), more.end(), groupable);
             // One that is locked or hidden stays whatever the switches say: taken apart, it would
             // lose the lock, and what it hides would show.

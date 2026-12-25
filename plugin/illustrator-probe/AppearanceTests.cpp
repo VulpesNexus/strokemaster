@@ -879,6 +879,77 @@ int main() {
             grownKept("a group with an opacity mask is kept, whatever frame its story gets", joined, [](Item* g, Item*) { g->masked = true; });
             grownKept("so is one with an opacity", joined, [](Item* g, Item*) { g->opacity = .5; });
         }
+        // Strokes from the Appearance panel: the new frame has none, one on its characters, one of another color, or the group's.
+        for (bool joined : {false, true})
+            for (int kind = 0; kind < 4; ++kind)
+                for (int how = 0; how < 3; ++how) {
+                    const auto give = [](Item* f, double gray) { f->charStroke = false; f->style->fields = {StrokeField(7, 4)}; f->style->fields[0]->stroke.color.c.g.gray = static_cast<AIReal>(gray); f->style->contents = 1; };
+                    page = Group(true);
+                    std::vector<Story> s{Threaded(1, 0)};
+                    if (joined) s.push_back(Threaded(2, 30));
+                    for (const Story& each : s) for (Item* f : each.frames) give(f, .5);
+                    sw.appearanceStrokes = true;
+                    Press(s);
+                    Item *g = s[0].frames[0]->parent, *f = Threaded(1, 0, .5, 1).frames[0];
+                    if (kind == 0) f->charStroke = false;
+                    if (kind >= 2) give(f, kind == 2 ? .8 : .5);
+                    s[0].frames.push_back(f);
+                    for (int again = 0; again < 2; ++again) {
+                        if (how == 0) Press(s); else if (how == 1) SwitchChanged(); else Auto({f});
+                        if (kind < 3) Check(s[0].frames[0]->parent == g && !g->disposed && f->parent == page && Stroked(f) == (kind > 0),
+                                            "a frame whose stroke differs from the group's leaves the group as it is");
+                        // A changed switch finds art made since the last scan only; the imitation has no time stamps.
+                        else if (how != 1) Check(f->parent != page && s[0].frames[0]->parent == f->parent && (!joined || Together(s[0], s[1])),
+                                                 "and one with the same stroke joins it");
+                    }
+                    sw.appearanceStrokes = was.appearanceStrokes;
+                }
+        // A new frame beside the group, while the story has yet another frame that cannot come along.
+        for (int how = 0; how < 5; ++how) {
+            page = Group(true);
+            Item *top = page, *one = Put(top, Group(true)), *other = Put(top, Group(true));
+            page = one;
+            Story s = Threaded(1, 0);
+            page = top;
+            Press({s}, true);
+            Item* g = s.frames[0]->parent;
+            page = how == 0 ? other : one;
+            Item* further = Threaded(1, 200, .5, 1).frames[0];
+            if (how == 1) further->attributes |= kArtLocked;
+            if (how == 2) further->attributes |= kArtHidden;
+            if (how == 4) further->attributes |= kArtIsClipMask;
+            page = one;
+            Item* f = Threaded(1, 0, .5, 1).frames[0];
+            std::swap(one->children[0], one->children[how == 0 ? 0 : 1]);   // the new one next to the group
+            page = top;
+            s.frames.push_back(f);
+            if (how == 0 || how == 4) s.frames.push_back(further);
+            for (int again = 0; again < 2; ++again) {
+                Press({s});
+                if (how != 3) Auto({f});   // 3: it was just not selected
+                Check(s.frames[0]->parent == g && s.frames[1]->parent == g && !g->disposed && f->parent == one && Stroked(f),
+                      "a story of which another frame cannot come along keeps its group");
+            }
+        }
+        // Two runs of one story, visible artwork between them, and a frame more beside one of them.
+        for (bool grouped : {false, true}) {
+            page = Group(true);
+            Story s = Threaded(1, 0), run = Threaded(1, 200, .5, grouped ? 2 : 1);
+            Item* x = Path({{0, 0}, {9, 0}, {9, 9}}, StrokeOverFill(StrokeField(1, 4)));
+            x->parent = page;
+            page->children.insert(page->children.begin() + (grouped ? 2 : 1), x);
+            for (Item* f : run.frames) s.frames.push_back(f);
+            Press({s});
+            Check(Tree() == (grouped ? "[1 1] x [1 1]" : "1 x [1 1]"), "a story with artwork between its frames has a group for each run");
+            Item* f = Threaded(1, 0, .5, 1).frames[0];
+            page->children.erase(page->children.begin());
+            page->children.insert(page->children.begin() + 2, f);
+            s.frames.push_back(f);
+            for (int again = 0; again < 2; ++again) {
+                Press({s});
+                Check(Tree() == (grouped ? "[1 1] x 1 [1 1]" : "1 x [1 1 1]"), "a frame more joins its run, unless the other run has a group");
+            }
+        }
         // Kept as they are: the same groups, not taken apart and made again.
         const auto kept = [&](const char* what, const auto& change, bool automatic) {
             auto s = two();
