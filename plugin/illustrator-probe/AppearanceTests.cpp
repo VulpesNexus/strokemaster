@@ -827,6 +827,57 @@ int main() {
         kept("so is one given another stroke in the Appearance panel", [](Item*, Item* g) { g->style->fields.push_back(StrokeField(12, 4)); }, false);
         kept("a changed switch leaves a group alone that was taken back by hand", [](Item* g, Item*) { MarkReleased(art, dict, Handle(g)); }, true);
         kept("and one whose miter limit was set by hand", [](Item*, Item* g) { FirstStroke(g)->stroke.miterLimit = 9; }, true);
+        // A loose text that no group can take: it neither joins nor costs the groups beneath it their place.
+        const std::pair<const char*, void (*)(Item*)> own[] = {
+            {"an opacity", [](Item* f) { f->opacity = .5; }},
+            {"an effect", [](Item* f) { f->style->post.push_back(new Effect{"Adobe Drop Shadow", new Dict}); }},
+            {"three strokes", [](Item* f) { f->style->fields = {StrokeField(1, 4), StrokeField(2, 4), StrokeField(3, 4)}; }}};
+        for (const auto& [name, change] : own)
+            for (bool automatic : {false, true}) {
+                const std::string with = std::string("a loose text with ") + name + " of its own over two groups";
+                auto s = two();
+                MoveTo(s[1], 200);
+                Story loose = Threaded(3, 100, .5, 1);   // over both, which do not touch
+                change(loose.frames[0]);
+                Press({loose});
+                Item *g0 = s[0].frames[0]->parent, *g1 = s[1].frames[0]->parent;
+                for (int press = 0; press < 2; ++press) {
+                    if (automatic) SwitchChanged(); else Press({s[0], s[1], loose});
+                    Check(s[0].frames[0]->parent == g0 && s[1].frames[0]->parent == g1 && loose.frames[0]->parent == page,
+                          (with + ": the groups stay").c_str());
+                }
+                MoveTo(s[1], 30);
+                if (automatic) SwitchChanged(); else Press({s[0], s[1], loose});
+                Check(Together(s[0], s[1]) && loose.frames[0]->parent == page, (with + " that overlap: they are joined without it").c_str());
+                Item* g = s[0].frames[0]->parent;
+                if (automatic) SwitchChanged(); else Press({s[0], s[1], loose});
+                Check(s[0].frames[0]->parent == g, "and the next pass leaves that group as it is");
+            }
+        // Nor does a group that has to stay, or a story of which a frame was not selected.
+        {
+            page = Group(true);
+            std::vector<Story> s{Threaded(1, 0), Threaded(2, 500), Threaded(3, 1000)};
+            Press(s, true);
+            MoveTo(s[1], 30);
+            MoveTo(s[2], 60);
+            Item* g = s[0].frames[0]->parent;
+            g->opacity = .5;
+            Press(s);
+            Check(s[0].frames[0]->parent == g && Together(s[1], s[2]), "a group with an opacity stays, and the two others are joined");
+            s = two();
+            MoveTo(s[1], 30);
+            Story part = Threaded(3, 40);
+            Press({s[0], s[1], Story{{part.frames[1]}}});
+            Check(Together(s[0], s[1]) && part.frames[1]->parent == page, "part of a story does not keep two others apart");
+            // A loose text corrected by itself has StrokeMaster's own stroke and fills, which do not count.
+            s = two();
+            MoveTo(s[1], 30);
+            Story corrected = Threaded(3, 40, .5, 1);
+            Press({corrected}, true);
+            Check(FirstStroke(corrected.frames[0]) && Holes(corrected.frames[0]) == (holes ? 1 : 0), "a text in one frame is corrected by itself");
+            Press({s[0], s[1], corrected});
+            Check(Together(s[0], corrected) && Together(s[0], s[1]) && !corrected.frames[0]->style, "and still joins the group it overlaps");
+        }
         if (holes) {
             auto s = two(.8);   // another stroke color
             MoveTo(s[1], 30);

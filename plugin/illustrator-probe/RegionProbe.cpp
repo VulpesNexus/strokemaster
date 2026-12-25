@@ -6293,24 +6293,37 @@ bool Invisible(SPBasicSuite* basic, const AIArtSuite& art, const AIPathStyleSuit
     return false;
 }
 
-// Whether StoryFill would take a story group's contents into a new group: text frames alone, each
-// without an opacity, a blending mode, an effect, or further paint of its own. Such a thing added since
-// does the group no harm, but once taken apart, its story could not be grouped again.
-bool Regroupable(const RouteSuites& rs, const AIBlendStyleSuite& blend, AIArtHandle g) {
-    AIArtHandle child = nullptr;
-    for (rs.art.GetArtFirstChild(g, &child); child;) {
-        short type = kUnknownArt;
-        if (rs.art.GetArtType(child, &type) || type != kTextFrameArt || blend.GetOpacity(child) != 1 ||
-            blend.GetBlendingMode(child) != kAINormalBlendingMode)
-            return false;
-        AIArtStyleHandle style = nullptr;
-        AIStyleParser p = nullptr;
-        if (rs.styles.GetArtStyle(child, &style) || rs.parser.NewParser(&p) || !p) return false;
-        struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{rs.parser, p};
-        if (style && rs.parser.ParseStyle(p, style)) return false;
-        if (rs.parser.ContainsEffects(p) || rs.parser.CountPaintFields(p) > 2 || rs.parser.ContainsTransparency(p)) return false;
-        if (rs.art.GetArtSibling(child, &child)) return false;
+// Whether StoryFill would take art into a story group: a text frame without an opacity, a blending
+// mode, an effect, or further paint of its own. What StrokeMaster added to a frame corrected by itself
+// does not count, since groupStories takes it off first.
+bool Groupable(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite& blend, AIArtHandle frame) {
+    short type = kUnknownArt;
+    if (rs.art.GetArtType(frame, &type) || type != kTextFrameArt || blend.GetOpacity(frame) != 1 ||
+        blend.GetBlendingMode(frame) != kAINormalBlendingMode)
+        return false;
+    AIArtStyleHandle style = nullptr;
+    AIStyleParser p = nullptr;
+    if (rs.styles.GetArtStyle(frame, &style) || rs.parser.NewParser(&p) || !p) return false;
+    struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{rs.parser, p};
+    if (style && rs.parser.ParseStyle(p, style)) return false;
+    std::string sig;
+    const RouteKind kind = ReadRouteRecord(rs.art, rs.dict, frame, &sig);
+    const AIParserPaintField route = kind == kRouteFill || kind == kRouteStroke ? FindRouteField(rs, p, kind, sig) : nullptr;
+    const auto users = UsersFields(rs.basic, s, p);
+    for (ai::int32 i = rs.parser.CountPaintFields(p); i-- > 0;) {
+        AIParserPaintField f = nullptr;
+        if (rs.parser.GetNthPaintField(p, i, &f) || !f) return false;
+        if ((f == route || std::find(users.begin(), users.end(), f) == users.end()) && rs.parser.RemovePaintField(p, f, true)) return false;
     }
+    return !rs.parser.ContainsEffects(p) && rs.parser.CountPaintFields(p) <= 2 && !rs.parser.ContainsTransparency(p);
+}
+
+// The same of all that a story group holds. A thing added to it since does the group no harm, but once
+// taken apart, its stories could not be grouped again.
+bool Regroupable(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite& blend, AIArtHandle g) {
+    AIArtHandle child = nullptr;
+    for (rs.art.GetArtFirstChild(g, &child); child;)
+        if (!Groupable(rs, s, blend, child) || rs.art.GetArtSibling(child, &child)) return false;
     return true;
 }
 
@@ -6443,6 +6456,26 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             }
             rest.push_back(f);
         }
+        Suite<AIBlendStyleSuite> blend(message.basic, kAIBlendStyleSuite, kAIBlendStyleVersion);
+        const auto storyOf = [&](AIArtHandle f) { ai::int32 index = -1; return text->GetStoryIndex(f, &index) ? -1 : index; };
+        // Whether a frame fits in a group, and whether a group can be taken apart for a new one.
+        const auto groupable = [&](AIArtHandle f) { return correct_detail::Groupable(rs, fs, *blend.operator&(), f); };
+        const auto movable = [&](AIArtHandle g) {
+            return correct_detail::AsRouted(rs, fs, *blend.operator&(), g) && correct_detail::Regroupable(rs, fs, *blend.operator&(), g);
+        };
+        // Whether these frames are whole stories.
+        const auto whole = [&](const std::vector<AIArtHandle>& all) {
+            std::map<ai::int32, int> had;
+            for (AIArtHandle f : all) ++had[storyOf(f)];
+            return std::all_of(had.begin(), had.end(), [&](const auto& h) { return storyTotal[h.first] == h.second; });
+        };
+        // Whether one fill or one stroke can cover all of these frames, as a group's own field needs.
+        const auto oneField = [&](const std::vector<AIArtHandle>& all) {
+            CharPaint together;
+            if (ReadGroupingPaint(rs, all, together)) return false;
+            const RouteKind route = ChooseRoute(together);
+            return (route == kRouteFill || route == kRouteStroke) && GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter);
+        };
         // Taken apart: its children back where it was, in their order. Returns its frames.
         auto takeApart = [&](AIArtHandle g) {
             std::vector<AIArtHandle> out;
@@ -6457,42 +6490,69 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         // Across other text objects: stories that overlap (visible bounds) while one of them at least
         // has a group already. Automatic correction gives every threaded story its own, and the group
         // kept them apart ever after (2026-12-25). Those groups are taken apart, and the stories grouped
-        // below like stories never corrected; but only when that grouping can take them and no paint,
-        // effect, or opacity set by hand would be lost with a group.
-        Suite<AIBlendStyleSuite> blend(message.basic, kAIBlendStyleSuite, kAIBlendStyleVersion);
+        // below like stories never corrected; but only when that grouping can take them and nothing set
+        // by hand would be lost with a group. A group or a loose text that cannot be joined is left out,
+        // so it neither costs the others their groups nor keeps them apart.
         if (sw.textBehind && sw.textStory && sw.textStories && !gNoSeparate && !routedGroups.empty() && !blend.error) {
-            struct Unit { AIArtHandle group; std::vector<AIArtHandle> frames; AIRealRect box; size_t set; };
+            struct Unit { AIArtHandle group, parent; std::vector<AIArtHandle> frames; AIRealRect box; size_t set; bool fits; };
             std::vector<Unit> units;
             for (AIArtHandle g : routedGroups) {
                 AIRealRect r{};
-                if (!A.GetArtBounds(g, &r)) units.push_back({g, RouteFrames(A, g), r, units.size()});
+                AIArtHandle parent = nullptr;
+                if (A.GetArtBounds(g, &r) || A.GetArtParent(g, &parent)) continue;
+                units.push_back({g, parent, RouteFrames(A, g), r, units.size(), false});
             }
-            std::map<ai::int32, size_t> loose;
+            std::map<std::pair<AIArtHandle, ai::int32>, size_t> loose;
             for (AIArtHandle f : rest) {
-                ai::int32 index = -1;
+                const ai::int32 index = storyOf(f);
                 AIRealRect r{};
-                if (text->GetStoryIndex(f, &index) || index < 0 || A.GetArtBounds(f, &r)) continue;
-                const auto at = loose.find(index);
-                if (at == loose.end()) { loose[index] = units.size(); units.push_back({nullptr, {f}, r, units.size()}); continue; }
+                AIArtHandle parent = nullptr;
+                if (index < 0 || A.GetArtBounds(f, &r) || A.GetArtParent(f, &parent)) continue;
+                const auto at = loose.find({parent, index});
+                if (at == loose.end()) {
+                    loose[{parent, index}] = units.size();
+                    units.push_back({nullptr, parent, {f}, r, units.size(), false});
+                    continue;
+                }
                 Unit& u = units[at->second];
                 u.frames.push_back(f);
                 u.box.left = (std::min)(u.box.left, r.left); u.box.right = (std::max)(u.box.right, r.right);
                 u.box.bottom = (std::min)(u.box.bottom, r.bottom); u.box.top = (std::max)(u.box.top, r.top);
             }
+            std::vector<std::pair<size_t, size_t>> pairs;   // of units that overlap
             for (size_t i = 0; i < units.size(); ++i)
                 for (size_t j = i + 1; j < units.size(); ++j) {
                     const AIRealRect &a = units[i].box, &b = units[j].box;
-                    const size_t from = units[j].set, to = units[i].set;
-                    if (from != to && (std::min)(a.right, b.right) > (std::max)(a.left, b.left) && (std::min)(a.top, b.top) > (std::max)(a.bottom, b.bottom))
-                        for (Unit& u : units) if (u.set == from) u.set = to;
+                    if (units[i].parent == units[j].parent && (std::min)(a.right, b.right) > (std::max)(a.left, b.left) &&
+                        (std::min)(a.top, b.top) > (std::max)(a.bottom, b.bottom)) {
+                        pairs.push_back({i, j});
+                        units[i].fits = units[j].fits = true;
+                    }
                 }
+            for (Unit& u : units)
+                if (u.fits) u.fits = u.group ? movable(u.group) : std::all_of(u.frames.begin(), u.frames.end(), groupable);
+            // Nor can a story be joined of which a part is elsewhere.
+            for (bool again = true; again;) {
+                again = false;
+                std::map<ai::int32, int> had;
+                for (const Unit& u : units) if (u.fits) for (AIArtHandle f : u.frames) ++had[storyOf(f)];
+                const auto part = [&](AIArtHandle f) { const ai::int32 id = storyOf(f); return had[id] != storyTotal[id]; };
+                for (Unit& u : units)
+                    if (u.fits && std::any_of(u.frames.begin(), u.frames.end(), part)) {
+                        u.fits = false;
+                        again = true;
+                    }
+            }
+            for (const auto& [i, j] : pairs) {
+                const size_t from = units[j].set, to = units[i].set;
+                if (units[i].fits && units[j].fits && from != to) for (Unit& u : units) if (u.set == from) u.set = to;
+            }
             std::map<size_t, std::vector<const Unit*>> sets;
-            for (const Unit& u : units) sets[u.set].push_back(&u);
+            for (const Unit& u : units) if (u.fits) sets[u.set].push_back(&u);
             for (const auto& entry : sets) {
                 const auto& set = entry.second;
                 std::vector<AIArtHandle> all, tops;   // every frame, and what lies beside one another: groups and loose frames
                 size_t grouped = 0, lifted = 0;
-                bool plain = true;
                 for (const Unit* u : set) {
                     all.insert(all.end(), u->frames.begin(), u->frames.end());
                     if (!u->group) { tops.insert(tops.end(), u->frames.begin(), u->frames.end()); continue; }
@@ -6501,31 +6561,22 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                     std::string sig;
                     ReadRouteRecord(A, *dictionary.operator&(), u->group, &sig);
                     if (sig.find(kLiftedSig) != std::string::npos) ++lifted;
-                    plain = plain && correct_detail::AsRouted(rs, fs, *blend.operator&(), u->group) &&
-                            correct_detail::Regroupable(rs, *blend.operator&(), u->group);
                 }
-                if (!grouped || set.size() < 2 || !plain || all.size() > 64 || (lifted && (lifted != set.size() || !sw.appearanceStrokes))) continue;
+                if (!grouped || set.size() < 2 || all.size() > 64 || (lifted && (lifted != set.size() || !sw.appearanceStrokes))) continue;
                 // Whole stories, two at least.
-                std::map<ai::int32, int> had;
-                for (AIArtHandle f : all) { ai::int32 index = -1; if (!text->GetStoryIndex(f, &index)) ++had[index]; }
-                bool fits = had.size() >= 2;
-                for (const auto& h : had) fits = fits && storyTotal[h.first] == h.second;
+                std::set<ai::int32> ids;
+                for (AIArtHandle f : all) ids.insert(storyOf(f));
+                if (ids.size() < 2 || !whole(all) || !set[0]->parent) continue;
                 // Beside one another, with nothing visible between them.
-                AIArtHandle parent = nullptr;
-                if (!fits || A.GetArtParent(tops[0], &parent) || !parent) continue;
-                const auto sibs = children(parent);
+                const auto sibs = children(set[0]->parent);
                 size_t first = sibs.size(), last = 0, found = 0;
                 for (size_t i = 0; i < sibs.size(); ++i)
                     if (std::find(tops.begin(), tops.end(), sibs[i]) != tops.end()) { first = (std::min)(first, i); last = i; ++found; }
-                fits = found == tops.size();
+                bool fits = found == tops.size();
                 for (size_t i = first; fits && i <= last; ++i)
                     fits = std::find(tops.begin(), tops.end(), sibs[i]) != tops.end() ||
                            correct_detail::Invisible(message.basic, A, *paint.operator&(), *text.operator&(), *range.operator&(), sibs[i]);
-                // One fill or one stroke over all of them, as the group's own field needs.
-                CharPaint together;
-                if (!fits || ReadGroupingPaint(rs, all, together)) continue;
-                const RouteKind route = ChooseRoute(together);
-                if ((route != kRouteFill && route != kRouteStroke) || !GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter)) continue;
+                if (!fits || !oneField(all)) continue;
                 std::vector<AIArtHandle> loosened;
                 for (const Unit* u : set) {
                     bool removed = false;
