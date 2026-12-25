@@ -659,6 +659,8 @@ void Resize(Item* f, int room) {
 }
 // Hidden, or shown again, in the Layers panel, which counts as an edit of the object (the SDK's note on its time stamps).
 void Hide(Item* i, bool on) { i->attributes = on ? i->attributes | kArtHidden : i->attributes & ~kArtHidden; Edited(i); }
+// Object > Ungroup: what the group itself drew goes with it.
+void TakeApart(Item* g) { for (Item* i : std::vector<Item*>(g->children)) art.ReorderArt(Handle(i), kPlaceAbove, Handle(g)); art.DisposeArt(Handle(g)); }
 void Deleted(Story& s, Item* f) {
     auto& v = f->words->frames;
     const size_t at = static_cast<size_t>(std::find(v.begin(), v.end(), f) - v.begin());
@@ -1930,6 +1932,62 @@ int main() {
             Edited(g);
             Tick();
             Check(Released(art, dict, Handle(g)) && ReadRouteRecord(art, dict, Handle(g)) == kRouteNone, "the timer sees that, and leaves the group alone from then on");
+        }
+        // Text taken out of its group: ungrouped, moved out, copied, or made a clipping mask. What the group drew stays behind.
+        for (bool pressed : {false, true})
+            for (int kind = 0; kind < 5; ++kind) {   // a threaded text ungrouped; its frame moved out; two texts joined and ungrouped; one of them moved out; one made a mask
+                if (kind > 1 && route != 2) continue;
+                start();
+                std::vector<Story> s{Flowing(1, 0, 60, kind < 2 ? std::vector<int>{10, 100} : std::vector<int>{100})};
+                if (kind > 1) s.push_back(Flowing(2, 30, 60, {100}));
+                Tick();
+                Press(s);
+                Tick();
+                Item *f = s[0].frames.back(), *g = f->parent;
+                Check(g != page && Together(s[0], s.back()), "the frames are in one group");
+                if (kind == 0 || kind == 2) TakeApart(g);
+                else if (kind < 4) art.ReorderArt(Handle(f), kPlaceAbove, Handle(g));
+                else { art.ReorderArt(Handle(f), kPlaceInsideOnBottom, Handle(Put(page, Group(false)))); f->attributes |= kArtIsClipMask; }
+                for (int again = 0; again < 2; ++again) {
+                    if (pressed) Press(s); else Tick();
+                    std::string all;
+                    for (const Story& each : s) all += Painted(each) + ' ';
+                    if (all.find_first_not_of("1 ") != std::string::npos) std::cerr << all << "in " << Tree() << ", kind " << kind << ", switches " << route << '\n';
+                    Check(all.find_first_not_of("1 ") == std::string::npos, "text taken out of its group has its stroke");
+                }
+            }
+        // A frame of a group copied and pasted: a story of its own, with what the plugin keeps with the frame. The button gives it the stroke.
+        {
+            start();
+            Story s = Flowing(1, 0, 20, {10, 10});
+            Tick();
+            Item* copy = new Item(*s.frames[0]);
+            copy->dict = new Dict(*s.frames[0]->dict);
+            copy->story = 2;
+            copy->room = 100;
+            copy->words = new Words{Letters(Extent(s.frames[0])), {copy}};
+            copy->parent = page;
+            page->children.insert(page->children.begin(), copy);
+            const Story pasted{{copy}};
+            is(pasted, "0", "2 [1 1]", "a frame copied out of a group shows its fill only");
+            Press({pasted});
+            is(pasted, "1", "2 [1 1]", "until the button corrects it");
+        }
+        // The group's stroke taken off by hand, and then the group: its text stays without one.
+        {
+            start();
+            Story s = Flowing(1, 0, 60, {10, 100});
+            Tick();
+            Tick();
+            Item* g = s.frames[0]->parent;
+            g->style = Copy(g->style);
+            auto& own = g->style->fields;
+            own.erase(std::remove_if(own.begin(), own.end(), [](const Field* k) { return !k->isFill; }), own.end());
+            Edited(g);
+            Tick();
+            TakeApart(g);
+            Tick();
+            is(s, "0 0", "1 1", "a group's stroke taken off by hand does not come back");
         }
         // Text without its stroke flows back into a frame whose letters kept theirs, and what had a route is gone.
         for (bool pressed : {false, true}) {

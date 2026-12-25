@@ -1362,6 +1362,25 @@ std::string BaseSig(const std::string& sig) {
     return at == std::string::npos ? sig : sig.substr(0, at);
 }
 
+// On each frame of a story group: the stroke that its characters gave up for the group's, as the route signs
+// it. Ungrouped by hand, moved out, or made a clipping mask, the text would be left without either (2026-12-25).
+constexpr char kGroupStroke[] = "StrokeMasterGroupStroke";
+std::string GroupStroke(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle frame) {
+    AIDictionaryRef d = nullptr;
+    if (!art.HasDictionary(frame) || art.GetDictionary(frame, &d) || !d) return {};
+    const char* text = nullptr;
+    const std::string sig = !dict.GetStringEntry(d, dict.Key(kGroupStroke), &text) && text ? text : "";
+    dict.Release(d);
+    return sig;
+}
+void SetGroupStroke(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle frame, const std::string& sig) {   // empty: none
+    AIDictionaryRef d = nullptr;
+    if (GroupStroke(art, dict, frame) == sig || art.GetDictionary(frame, &d) || !d) return;
+    if (sig.empty()) dict.DeleteEntry(d, dict.Key(kGroupStroke));
+    else dict.SetStringEntry(d, dict.Key(kGroupStroke), sig.c_str());
+    dict.Release(d);
+}
+
 // The field the route wrote, found by its side of Contents and its signature; nullptr when the
 // user has changed or removed it.
 AIParserPaintField FindRouteField(const RouteSuites& s, AIStyleParser p, RouteKind kind, const std::string& sig) {
@@ -1542,7 +1561,8 @@ bool InRoutedStory(const RouteSuites& s, AIArtHandle frame) {
 // a frame that the route does not cover, threaded on since, for one, that text showed its fill only, and nothing gave
 // the stroke back (2026-12-25). So, for each of `frames`:
 //   not covered: characters whose stroke is off, but still set and one that the story shows elsewhere, under a route or
-//                on characters, get it back, and the frame is corrected like any other from here;
+//                on characters, or that of the group the frame was in (kGroupStroke), get it back, and the frame is
+//                corrected like any other from here;
 //   covered:     characters that bring the route's own stroke with them give it up, or it would be drawn twice.
 // Every other character is left as it is: one that never had a stroke has no stroke color set, and None, set by hand,
 // leaves another one (gray black). So are frames that are released, locked, or hidden, and one whose route's stroke was
@@ -1651,14 +1671,17 @@ std::vector<AIArtHandle> SettleFlow(const RouteSuites& s, const std::vector<AIAr
             // FillFirst as the frame has it: off where the characters keep their strokes; on again where a stroke route
             // had turned it off.
             const bool behindFills = ReadRouteRecord(s.art, s.dict, f) == kRouteFillFirst;
+            const std::string group = GroupStroke(s.art, s.dict, f);
             bool any = false;
             runs(f, [&](TextRangeRef run, const AIPathStyle& has, bool behind) {
                 if (has.strokePaint) return;
                 const auto from = one(has.stroke);
-                if (from != shown.end() && colored(run))
-                    any |= turn(run, true, behindFills ? 0 : behind && from->route && FillFirstOffMarked(s, from->route) ? 1 : -1);
+                if ((from != shown.end() || (!group.empty() && StrokeSig(s.basic, has.stroke) == group)) && colored(run))
+                    any |= turn(run, true, behindFills ? 0 : behind && from != shown.end() && from->route && FillFirstOffMarked(s, from->route) ? 1 : -1);
             });
-            if (any) given.push_back(f);
+            if (!any) continue;
+            given.push_back(f);
+            SetGroupStroke(s.art, s.dict, f, "");
         }
     }
     return given;
@@ -1871,6 +1894,7 @@ ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
         // the second review).
         if (FillFirstOffMarked(s, target)) for (AIArtHandle f : frames) SetFrameChars(s, f, true, true);
         MarkFillFirstOff(s, target, false);
+        for (AIArtHandle f : frames) SetGroupStroke(s.art, s.dict, f, "");
     }
     WriteRouteRecord(s, target, kRouteNone, "");
     removed = true;
@@ -4029,7 +4053,10 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
             }
         }
         if (type == kGroupArt) {
-            const bool strokeRoute = ReadRouteRecord(s.art, *dict.operator&(), items[i]) == kRouteStroke;
+            std::string sig;
+            const bool strokeRoute = ReadRouteRecord(s.art, *dict.operator&(), items[i], &sig) == kRouteStroke;
+            for (AIArtHandle f : RouteFrames(s.art, items[i]))
+                SetGroupStroke(s.art, *dict.operator&(), f, strokeRoute && sig.find(kLiftedSig) == std::string::npos ? sig : "");
             // Its route stroke's limits, as the fix left them: changed by hand, the group is the
             // user's, as a marked item is; only Correct Selection takes it back.
             AIDictionaryRef gd = nullptr;
