@@ -2,6 +2,8 @@
 
 The two Illustrator plugins of version 1.2.2 (build label *region-prep-52*), run by script in Illustrator 2026 (30.8.3, plugin `fc70f423`) and Illustrator 2027 (31.0.1, plugin `ef6c1179`), on a hidden desktop with synthetic documents. Nobody looked at them by hand in either program. The [runner](ILLUSTRATOR_TEXT_ROUTE_2026-10-30.md#certification-runner) has grown to 33 jobs since it was described.
 
+**This record is about *region-prep-52*, which was not released.** The faults [found on the way](#found-on-the-way) are corrected in *region-prep-53*, also version 1.2.2. That build has not been certified, and has not run in Illustrator yet.
+
 ## Result
 
 - **Both years agree.** Every measured value is the same in Illustrator 2026 and 2027, and the 171 exported PDFs of the jobs other than the census render alike at 300 dpi.
@@ -35,6 +37,12 @@ These come from comparing the pictures. The census has no measure for the second
 1. **The *Round Corners* effect loses its shape on letters, compound paths, and grouped shapes.** The tip fills are offset from the corners as they were before the effect, so squarer corners in the stroke's color show behind the rounded ones. 1.2.0 does the same, and does it on a lone shape too, which 1.2.2 leaves alone.
 2. **An open contour of a letter or a compound path gets a line along its open side,** where Illustrator draws no stroke. Open filled paths in a group get small round ends. 1.2.0 does the same.
 3. **Census 29, open contours that carry an Outside stroke, is drawn twice as wide outside as before.** Illustrator draws such a stroke centered, but since 1.2.2 the tip fills reach out by its whole width. This one is new. Only the census has produced it, in every run and in both years: in four smaller documents Illustrator dropped the alignment of an open contour, and the width was right.
+
+The test plan of the version, run the same day with the same build, found one more:
+
+4. **Threaded stories that overlap could not be joined once each had a group of its own.** *Correct Selection* and the *Across other text objects* switch left the groups apart, and the upper story's strokes covered the lower story's letters. Since *region-prep-52*, automatic correction gives every threaded story its own group, so every such pair was affected; in 1.2.0, only stories corrected one by one were.
+
+*region-prep-53* corrects all four: there are no tip fills on open contours or under the *Round Corners* effect, and overlapping stories are joined. Its automated suites, which run against an imitation of Illustrator, check each correction; how the results look in Illustrator has not been checked yet. The baseline above keeps the raised values of census 12 and 13, and the comparison only reports rises, so a certification of *region-prep-53* has to look at these rows itself.
 
 ## Not covered
 
