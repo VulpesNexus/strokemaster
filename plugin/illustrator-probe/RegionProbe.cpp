@@ -4203,9 +4203,9 @@ std::string GroupLimits(const FixSuites& s, AIArtHandle g) {
     return out;
 }
 
-// The fills drawn beneath a stroke (TipFields, CloseHolesField) cover its whole outline, so on text that is released, and on a
-// story group, they still go with that stroke: a group whose stroke was taken off or made thinner by hand looked as if nothing
-// had changed (seen in Illustrator 30.8.3, 2026-12-26). Only fills that are there are changed, and they keep their miter limit.
+// The fills drawn beneath a stroke (TipFields, CloseHolesField) cover its whole outline, so they still go with that stroke on
+// text and story groups that are otherwise left alone: a group whose stroke was taken off by hand looked as if nothing had
+// changed (seen in Illustrator 30.8.3, 2026-12-26). Only fills that are there are changed, and they keep their miter limit.
 void FollowHandStroke(SPBasicSuite* basic, const FixSuites& s, const AIDictionarySuite& dict, AIArtHandle item, bool group) {
     AIArtStyleHandle style = nullptr;
     AIStyleParser p = nullptr;
@@ -4682,10 +4682,11 @@ std::vector<AIArtHandle> ReleaseOverridden(SPBasicSuite* basic, const FixSuites&
             if (Overridden(basic, s, a, prior)) {
                 Unmark(s.art, *dict.operator&(), a);
                 MarkReleased(s.art, *dict.operator&(), a);
-                if (type == kTextFrameArt) FollowHandStroke(basic, s, *dict.operator&(), a, false);
             }
         }
-        if (Released(s.art, *dict.operator&(), a)) continue;
+        const bool released = Released(s.art, *dict.operator&(), a);
+        if (type == kTextFrameArt && (released || !HasPaintingStroke(s.styles, s.parser, a))) FollowHandStroke(basic, s, *dict.operator&(), a, false);
+        if (released) continue;
         keep.push_back(a);
     }
     return keep;
@@ -5158,10 +5159,10 @@ ASErr Refix(SPMessageData& message, State& state) {
             // Never corrected: new art, or art edited since the last scan, is corrected
             // automatically, as InDesign corrects whatever it draws (chosen on 2026-10-30). The
             // first scan of a document sees nothing as new, so opening one changes nothing in it
-            // (Also documents as they open is Reapply's). Text and groups taken back are only looked at (HandStroke).
+            // (Also documents as they open is Reapply's). A group taken back is only looked at (HandStroke).
             if (undoing || r.global == 0 || stampOf(a) <= r.global) continue;
-            if ((type == kTextFrameArt || type == kGroupArt) && Released(*art.operator&(), *dict.operator&(), a)) addDue(a);
-            else if (type != kGroupArt) fresh.push_back(a);
+            if (type != kGroupArt) fresh.push_back(a);
+            else if (Released(*art.operator&(), *dict.operator&(), a)) addDue(a);
             continue;
         }
         const size_t stamp = stampOf(a);
@@ -5175,11 +5176,8 @@ ASErr Refix(SPMessageData& message, State& state) {
         }
         // A frame of threaded text corrected on its own (before it was threaded, or before
         // threading was grouped): grouped with its story's other frames, as Correct Selection
-        // does it (retest T1, 2026-10-31: only the button grouped them). Not one that was taken back, or whose stroke was taken off
-        // by hand: that is for the re-fix to see.
-        const bool byHand = type == kTextFrameArt && (Released(*art.operator&(), *dict.operator&(), a) ||
-            (ReadRouteRecord(*art.operator&(), *dict.operator&(), a) == kRouteStroke && !HasPaintingStroke(*styles.operator&(), *parser.operator&(), a)));
-        if (!storyFrame && !byHand && type == kTextFrameArt && Switches().textBehind && Switches().textStory && threaded(a) && !ClippingMask(*art.operator&(), a)) {
+        // does it (retest T1, 2026-10-31: only the button grouped them).
+        if (!storyFrame && type == kTextFrameArt && Switches().textBehind && Switches().textStory && threaded(a) && !ClippingMask(*art.operator&(), a)) {
             regroup.push_back(a);
             next.push_back({a, stamp});
             continue;
