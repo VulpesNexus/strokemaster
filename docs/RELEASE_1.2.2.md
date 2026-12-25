@@ -22,6 +22,12 @@ Take the archive for the Illustrator version in use; with both installed, each g
 - Automatic correction no longer groups threaded stories that lie apart. With *Across other text objects* on, *Correct Selection* or a changed switch joins the stories that overlap, whatever order they are stacked in and also when each already has a group of its own, but leaves out any group or text that is locked or was given an opacity, an effect, or paint of its own, any text that is a clipping mask, and any group that is hidden or has an opacity mask.
 - One text object that cannot be grouped no longer keeps all the others selected with it from being grouped. As before, *Correct Selection* also groups selected text that lies apart and has no group yet. More than 64 frames, which 1.2.0 left ungrouped, now go into several groups.
 - A story's group is no longer taken apart for a new frame that cannot share it.
+- Text that flows out of a corrected frame or group into another frame of its story keeps its stroke. Until now, a frame threaded on to a corrected text with more text than its frames could hold showed that text with its fill only, and nothing gave the stroke back. Text that has already lost its stroke gets it back the next time the story is edited with *Correct automatically* on, or with *Correct Selection*, as long as a frame of the story still shows that stroke.
+- Threaded text whose group is ungrouped by hand, or that is taken out of its group, keeps its stroke, too.
+- In a group that carries the stroke itself, *Correct Selection* no longer makes a hidden line or letter show in the stroke's color. A group that StrokeMaster made for text is taken apart while one of its frames is hidden.
+- The stroke of text that is a clipping mask no longer disappears.
+- The first edit of corrected art after a changed switch, or of a group just made, is followed like any other.
+- With *Flat tips* on, the first correction of threaded text gives the tips the same miter limit as the next.
 - A stroke added in the *Appearance* panel gets a miter limit that suits its alignment.
 
 **Changed:** on outlined text with an Outside stroke, *Trim glyph tips* now rounds the tips at the stroke's full width.
@@ -33,7 +39,8 @@ Documents corrected with 1.2.0 are repaired the next time the art is edited with
 - The automated suites that need no Adobe program pass, among them the five Illustrator suites in both editions.
 - Illustrator 2026: @RESULT-ILLUSTRATOR-2026@
 - Illustrator 2027: @RESULT-ILLUSTRATOR-2027@
-- The corrections for the *Round Corners* effect, for open contours, and for joining and keeping the groups of stories were made after the last test round in Illustrator, and have been checked by the automated suites only. *Close holes*, which is off by default, has not been tried on art with that effect or with open contours.
+- The corrections for the *Round Corners* effect, for open contours, and for joining the groups of stories were checked by script in Illustrator 2026 and 2027 with an earlier build of 1.2.2. The corrections for text that flows into another frame or is taken out of its group, for hidden parts of a group, for clipping masks, for flat tips, and for the first edit after a changed switch or of a new group were made after that, and have been checked by the automated suites only.
+- *Close holes*, which is off by default, still shows its fill beside the stroke on art with that effect or with open contours.
 
 These are unsigned native Windows plugins, not Marketplace installers. Other host versions and macOS are not certified.
 
