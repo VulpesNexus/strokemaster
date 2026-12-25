@@ -1132,6 +1132,124 @@ int main() {
             s = turns(many, 30);
             settles("but not 63", s, "[" + Tree() + "]");
         }
+        // Stories in a row, each over the next only: joined whatever order they are stacked in. In 2 5 3 1 4, what
+        // links two of them lies outside all that is stacked between them.
+        const auto row = [&](const std::vector<int>& stacked, int count, double step = 150) {
+            page = Group(true);
+            std::vector<Story> s;
+            for (int story = 1; story <= static_cast<int>(stacked.size()); ++story) s.push_back(Threaded(story, step * (story - 1), .5, count));
+            page->children.clear();
+            for (int story : stacked) page->children.insert(page->children.end(), s[story - 1].frames.rbegin(), s[story - 1].frames.rend());
+            return s;
+        };
+        const auto one = [] { return page->children.size() == 1; };
+        for (int count : {1, 2}) {
+            const std::vector<int> five{2, 5, 3, 1, 4};
+            const std::string joined = count == 1 ? "[2 5 3 1 4]" : "[2 2 5 5 3 3 1 1 4 4]";
+            settles("five stories in a row, stacked 2 5 3 1 4, are joined at the first press", row(five, count), joined);
+            auto s = row(five, count);
+            std::vector<Item*> all = page->children;
+            Auto(all);
+            settles("also after automatic correction", s, joined);
+            sw.textStories = false;
+            SwitchChanged();
+            Check(!one() && std::all_of(all.begin(), all.end(), [](Item* f) { return Stroked(f); }), "the switch off takes their group apart");
+            sw.textStories = true;
+            settles("and on again joins them again", s, joined, true);
+            s = row(five, count);
+            Auto(page->children);
+            settles("so does a changed switch after automatic correction", s, joined, true);
+            row(five, count);
+            SwitchChanged(true);
+            Check(Tree() == joined, "and opening the document");
+            SwitchChanged(true);
+            Check(Tree() == joined, "which leaves them so the next time");
+        }
+        for (int count : {1, 2})
+            for (int n = 3; n <= (count == 1 ? 6 : 5); ++n) {
+                std::vector<int> stacked;
+                for (int i = 1; i <= n; ++i) stacked.push_back(i);
+                bool all = true;
+                do {
+                    row(stacked, count);
+                    SwitchChanged(true);
+                    all = all && one();
+                    row(stacked, count);
+                    Auto(page->children);
+                    SwitchChanged();
+                    all = all && one();
+                } while (std::next_permutation(stacked.begin(), stacked.end()));
+                Check(all, "three to six stories in a row are one group in every stacking");
+            }
+        // Longer rows, stacked at random but always the same way. More than 64 frames go into several groups.
+        const auto shuffled = [](int n) {
+            std::vector<int> stacked;
+            for (int i = 1; i <= n; ++i) stacked.push_back(i);
+            unsigned long long next = 7;
+            for (int i = n - 1; i > 0; --i) { next = next * 48271 % 2147483647; std::swap(stacked[i], stacked[next % (i + 1)]); }
+            return stacked;
+        };
+        const auto sizes = [] {
+            std::string out;
+            for (const Item* c : page->children) out += (out.empty() ? "" : " ") + std::to_string(c->type == kGroupArt ? c->children.size() : 1);
+            return out;
+        };
+        for (const auto& [n, count, as] : {std::tuple{30, 1, "30"}, std::tuple{30, 2, "60"}, std::tuple{64, 1, "64"}, std::tuple{70, 1, "64 6"}, std::tuple{70, 2, "64 64 12"}}) {
+            for (bool pressed : {false, true}) {
+                auto s = row(shuffled(n), count);
+                const std::vector<Item*> before = page->children;
+                Auto(before);
+                for (int again = 0; again < 3; ++again) {
+                    if (pressed && again < 2) Press(s); else SwitchChanged();
+                    if (sizes() != as) std::cerr << sizes() << " after pass " << again + 1 << ", not " << as << '\n';
+                    Check(sizes() == as, "a long row stacked at random is one group, or as few as 64 frames each allow");
+                }
+                std::vector<Item*> after;
+                for (Item* c : page->children) { if (c->type == kGroupArt) after.insert(after.end(), c->children.begin(), c->children.end()); else after.push_back(c); }
+                Check(after == before, "with every frame in the order it had");
+            }
+        }
+        {
+            // What something else keeps apart: the rest of the neighborhood is joined without it.
+            auto s = row({2, 5, 3, 1, 4}, 2);
+            s[4].frames[0]->opacity = .5;
+            settles("one of the five that no group can take divides them where it lies", s, "2 2 5 5 3 3 1 1 4 4", true);
+            s = row({5, 2, 3, 1, 4}, 2);
+            s[4].frames[0]->opacity = .5;
+            Press(s, true);
+            settles("and on top of them it leaves the others to be joined", s, "5 5 [2 2 3 3 1 1 4 4]", true);
+            s = row({2, 5, 3, 1, 4}, 1);
+            on(shapeOf(), 3);
+            settles("a shape between them: those above it are joined, those below it are not linked", s, "2 5 3 x 1 4", true);
+        }
+        {
+            page = Group(true);
+            std::vector<Story> s{Threaded(3, 0)};
+            Press(s, true);
+            s.push_back(Threaded(4, 30, .5, 1));
+            on(shapeOf(), 0);
+            s.push_back(Threaded(2, 60, .5, 1));
+            s.push_back(Threaded(1, 90, .5, 1));
+            settles("a shape between two pairs: each is joined, a group with the text above it as well", s, "[1 2] x [4 3 3]");
+        }
+        {
+            page = Group(true);
+            std::vector<Story> s;
+            for (int story : {6, 5, 4, 3, 2, 1}) s.push_back(Threaded(story, 15. * story, story == 5 || story == 6 ? .8 : .5, 1));
+            s[5].frames[0]->blank = true;
+            on(shapeOf(), 2);
+            settles("an empty frame goes with one of two colors, and the texts of both are joined", s, "[1 2] x [3 4] [5 6]");
+        }
+        // A story of which an earlier correction grouped some frames only counts as the same story never corrected.
+        for (int how : {0, 1, 2}) {   // pressed, opened (which starts with automatic correction), or opened after it
+            page = Group(true);
+            std::vector<Story> s{Threaded(1, 0, .5, 3), Threaded(2, 300, .5, 1)};
+            s[0].frames[2]->box.left = 600; s[0].frames[2]->box.right = 785;
+            std::swap(page->children[0], page->children[1]);
+            if (how == 2) { Auto(page->children); Check(Tree() == "1 2 [1 1]", "a text between the frames of a story leaves one of them alone"); }
+            if (how) SwitchChanged(true); else Press(s);
+            Check(Tree() == "[1 2 1 1]", "a text amid the frames of a story is joined with it, whatever was corrected before");
+        }
         // Stories never corrected, and far away a text that cannot share their group.
         for (int count : {1, 2})
             for (int kind = 0; kind < 4; ++kind) {

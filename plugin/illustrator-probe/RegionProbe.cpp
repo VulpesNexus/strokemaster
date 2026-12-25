@@ -6588,22 +6588,26 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             p.own = p.lifted ? RouteStroke(rs, g, sig, p.stroke) : OwnStroke(rs, f, p.stroke);
             return p;
         };
-        // Whether one fill or one stroke can cover all of these frames, as a group's own field needs:
-        // the test StoryFill makes, before anything is taken apart. `more`: whether that can still be so
-        // once others join them.
-        const auto oneField = [&](const std::vector<AIArtHandle>& all, bool more = false) {
-            CharPaint together;
-            bool lifted = false, own = sw.appearanceStrokes;
-            for (AIArtHandle f : all) {
-                const FramePaint& p = paintOf(f);
-                if (!p.read) return false;
-                AddPaint(together, p.chars);
-                lifted = lifted || p.lifted;
-                own = own && p.own && SameStroke(p.stroke, paintOf(all[0]).stroke);
-            }
-            const RouteKind route = ChooseRoute(together);
-            if (route == kRouteNone) return own || more;
-            return !lifted && route != kRouteFillFirst && GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter);
+        // The paint of several frames together.
+        const auto both = [](FramePaint a, const FramePaint& b) {
+            a.read = a.read && b.read;
+            a.lifted = a.lifted || b.lifted;
+            a.own = a.own && b.own && SameStroke(a.stroke, b.stroke);
+            if (a.chars.any) AddPaint(a.chars, b.chars); else a.chars = b.chars;
+            return a;
+        };
+        const auto paintOfAll = [&](const std::vector<AIArtHandle>& all) {
+            FramePaint p = paintOf(all[0]);
+            for (size_t i = 1; i < all.size(); ++i) p = both(p, paintOf(all[i]));
+            return p;
+        };
+        // Whether one fill or one stroke can cover all of it, as a group's own field needs: the test
+        // StoryFill makes, before anything is taken apart.
+        const auto oneField = [&](const FramePaint& p) {
+            const RouteKind route = ChooseRoute(p.chars);
+            if (!p.read) return false;
+            if (route == kRouteNone) return sw.appearanceStrokes && p.own;
+            return !p.lifted && route != kRouteFillFirst && GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter);
         };
         // Taken apart: its children back where it was, in their order. Returns its frames. When Illustrator
         // refuses to move one, it and those below it stay in the group, so the order is kept.
@@ -6644,9 +6648,10 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                 AIArtHandle parent = nullptr;               // none: not one parent, or a story with a part elsewhere
                 std::vector<AIArtHandle> groups, loose, frames;   // frames: the groups' and the loose ones
                 std::set<ai::int32> stories;
-                std::vector<AIRealRect> boxes;              // one, once the set is to be one group
+                std::vector<AIRealRect> boxes;              // of its pieces; then one around them all
                 int fits = -1;                              // whether each piece could be regrouped; -1: not looked at yet
-                bool together = false;
+                bool together = false, painted = false;     // painted: `paint`, of all its frames, has been read
+                FramePaint paint;
             };
             std::vector<Set> sets;
             for (AIArtHandle g : routedGroups) {
@@ -6688,13 +6693,8 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                 a.frames.insert(a.frames.end(), b.frames.begin(), b.frames.end());
                 a.stories.insert(b.stories.begin(), b.stories.end());
                 a.boxes.insert(a.boxes.end(), b.boxes.begin(), b.boxes.end());
+                a.painted = false;
                 b = Set{};
-            };
-            const auto fits = [&](Set& s) {
-                if (s.fits < 0)
-                    s.fits = s.parent && s.frames.size() <= 64 && std::all_of(s.groups.begin(), s.groups.end(), movable) &&
-                             std::all_of(s.loose.begin(), s.loose.end(), groupable);
-                return s.fits == 1;
             };
             // What lies beside one another in a parent, top first, and what of it draws nothing. A piece: a
             // group or a loose frame of a set.
@@ -6705,17 +6705,29 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                     row.invisible[i] = correct_detail::Invisible(message.basic, A, *paint.operator&(), *text.operator&(), *range.operator&(), row.items[i]);
                 return row.invisible[i] == 1;
             };
-            std::map<AIArtHandle, size_t> owner;   // the set that each piece is in
-            // These sets, and each other one that shows between their pieces and fits: what one group of them
-            // would have to take. None when something else shows between them, or beyond 64 frames.
-            const auto between = [&](std::vector<size_t> with, const auto& fit) -> std::vector<size_t> {
-                const AIArtHandle parent = sets[with[0]].parent;
+            const auto rowOf = [&](AIArtHandle parent) -> Row& {
                 Row& row = rows[parent];
                 if (row.items.empty()) {
                     row.items = children(parent);
                     row.invisible.assign(row.items.size(), -1);
                     for (size_t i = 0; i < row.items.size(); ++i) row.at[row.items[i]] = i;
                 }
+                return row;
+            };
+            const auto fits = [&](Set& s) {
+                if (s.fits < 0) {
+                    const auto there = [&](AIArtHandle a) { return rowOf(s.parent).at.count(a) != 0; };
+                    s.fits = s.parent && s.frames.size() <= 64 && std::all_of(s.groups.begin(), s.groups.end(), there) &&
+                             std::all_of(s.loose.begin(), s.loose.end(), there) && std::all_of(s.groups.begin(), s.groups.end(), movable) &&
+                             std::all_of(s.loose.begin(), s.loose.end(), groupable);
+                }
+                return s.fits == 1;
+            };
+            std::map<AIArtHandle, size_t> owner;   // the set that each piece is in
+            // These sets, and each other one that shows between their pieces and may come along: what one group
+            // of them would have to take. None when something else shows between them, or beyond 64 frames.
+            const auto between = [&](std::vector<size_t> with, const auto& may) -> std::vector<size_t> {
+                Row& row = rowOf(sets[with[0]].parent);
                 std::set<size_t> own;
                 size_t count = 0;
                 const auto take = [&](const Set& s) {
@@ -6734,7 +6746,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                     const size_t i = next < *own.rbegin() ? next++ : --top;
                     if (own.count(i) || unseen(row, i)) continue;
                     const auto at = owner.find(row.items[i]);
-                    if (at == owner.end() || !fit(sets[at->second]) || !take(sets[at->second])) return {};
+                    if (at == owner.end() || !may(at->second) || !take(sets[at->second])) return {};
                     with.push_back(at->second);
                 }
                 return with;
@@ -6752,10 +6764,10 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                 Set& s = sets[i];
                 if (!whole(s.frames)) s.parent = nullptr;
                 for (const auto* pieces : {&s.groups, &s.loose}) for (AIArtHandle a : *pieces) owner[a] = i;
+                s.boxes = {cover(s.boxes)};   // whichever of its frames an earlier correction put into a group
                 if (s.groups.size() + s.loose.size() < 2 || s.groups.empty() || !fits(s) ||
-                    between({i}, [](const Set&) { return false; }).empty() || !oneField(s.frames)) continue;
+                    between({i}, [](size_t) { return false; }).empty() || !oneField(paintOfAll(s.frames))) continue;
                 s.together = true;   // a story group and further frames of its stories
-                s.boxes = {cover(s.boxes)};
             }
             const auto overlap = [](const Set& a, const Set& b) {
                 for (const AIRealRect& p : a.boxes)
@@ -6763,40 +6775,114 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                         if ((std::min)(p.right, q.right) > (std::max)(p.left, q.left) && (std::min)(p.top, q.top) > (std::max)(p.bottom, q.bottom)) return true;
                 return false;
             };
-            // Joins every pair that can be: those that overlap, or (`apart`) those without a group. Stories
-            // stacked in turn (1 2 3 1 2 3) lie between one another, and are joined with the pair or not at all.
+            // Joins all that can be: those that overlap, one by the next, or (`apart`) those without a group,
+            // wherever they lie. Looked for from the whole down: all that share a stroke (after that, a fill), less
+            // what something else shows between, until nothing has to go. Looked for from a pair up, what links the
+            // two could lie outside the search, and five stories in a row stayed apart for their stacking (2026-12-25).
             const auto pass = [&](bool apart) {
                 bool any = false;
                 const auto fit = [&](Set& s) { return (!apart || s.groups.empty()) && fits(s); };
-                // Asked first of two at a time: on a page of many texts in different colors, most end here.
-                const auto alike = [&](const Set& a, const Set& b) {
-                    std::vector<AIArtHandle> both = a.frames;
-                    both.insert(both.end(), b.frames.begin(), b.frames.end());
-                    return oneField(both, true);
+                const auto paintFor = [&](size_t k) -> const FramePaint& {
+                    Set& s = sets[k];
+                    if (!s.painted) { s.paint = paintOfAll(s.frames); s.painted = true; }
+                    return s.paint;
                 };
-                for (size_t i = 0; i < sets.size(); ++i)
-                    for (size_t j = i + 1; j < sets.size(); ++j) {
-                        Set &a = sets[i], &b = sets[j];
-                        if (!a.parent || a.parent != b.parent || a.frames.size() + b.frames.size() > 64 || !(apart || overlap(a, b)) || !fit(a) || !fit(b) || !alike(a, b)) continue;
-                        const auto with = between({i, j}, [&](Set& s) { return fit(s) && alike(a, s); });
-                        if (with.empty()) continue;
-                        std::vector<size_t> reached{i};   // those that overlap, one by the next: all of them, unless `apart`
-                        for (size_t n = 0; !apart && n < reached.size(); ++n)
-                            for (size_t k : with)
-                                if (!std::count(reached.begin(), reached.end(), k) && overlap(sets[reached[n]], sets[k])) reached.push_back(k);
-                        if (!apart && reached.size() < with.size()) continue;
-                        std::vector<AIArtHandle> all;
-                        for (size_t k : with) all.insert(all.end(), sets[k].frames.begin(), sets[k].frames.end());
-                        if (!oneField(all)) continue;
-                        for (size_t k : with) {
-                            if (k == i) continue;
-                            for (const auto* pieces : {&sets[k].groups, &sets[k].loose}) for (AIArtHandle p : *pieces) owner[p] = i;
-                            absorb(a, sets[k]);
-                        }
-                        a.together = true;
-                        a.boxes = {cover(a.boxes)};
-                        any = true;
+                const auto join = [&](const std::vector<size_t>& with) {
+                    if (with.size() < 2) return;
+                    FramePaint p = paintFor(with[0]);
+                    for (size_t n = 1; n < with.size(); ++n) p = both(p, paintFor(with[n]));
+                    if (!oneField(p)) return;
+                    Set& a = sets[with[0]];
+                    for (size_t n = 1; n < with.size(); ++n) {
+                        Set& b = sets[with[n]];
+                        for (const auto* pieces : {&b.groups, &b.loose}) for (AIArtHandle piece : *pieces) owner[piece] = with[0];
+                        absorb(a, b);
                     }
+                    a.together = true;
+                    a.boxes = {cover(a.boxes)};
+                    any = true;
+                };
+                // The first of these sets and those linked with it that may come along, taken out of `from`.
+                const auto linked = [&](std::vector<size_t>& from, const auto& may) {
+                    std::vector<size_t> out{from[0]};
+                    from.erase(from.begin());
+                    for (size_t n = 0; n < out.size(); ++n)
+                        from.erase(std::remove_if(from.begin(), from.end(), [&](size_t k) {
+                            if (!(apart || overlap(sets[out[n]], sets[k])) || !may(k)) return false;
+                            out.push_back(k);
+                            return true;
+                        }), from.end());
+                    return out;
+                };
+                // The sets that the places in the row belong to, top first.
+                const auto places = [&](const std::vector<size_t>& with) {
+                    const Row& row = rowOf(sets[with[0]].parent);
+                    std::map<size_t, size_t> at;
+                    for (size_t k : with) for (const auto* pieces : {&sets[k].groups, &sets[k].loose}) for (AIArtHandle a : *pieces) at[row.at.at(a)] = k;
+                    return at;
+                };
+                // Joins sets that nothing else lies between. More than 64 frames: from the top down, each time as
+                // many as go into one group.
+                const auto place = [&](const std::vector<size_t>& with) {
+                    size_t count = 0;
+                    for (size_t k : with) count += sets[k].frames.size();
+                    if (count <= 64) { join(with); return; }
+                    std::set<size_t> open(with.begin(), with.end());
+                    const auto may = [&](size_t k) { return open.count(k) != 0; };
+                    std::vector<size_t> part;
+                    const auto close = [&] { for (size_t k : part) open.erase(k); join(part); part.clear(); };
+                    for (const auto& [here, k] : places(with)) {
+                        if (!open.count(k) || std::count(part.begin(), part.end(), k)) continue;
+                        auto more = part;
+                        more.push_back(k);
+                        more = between(more, may);
+                        if (more.empty() && !part.empty()) { close(); more = between({k}, may); }
+                        if (more.empty()) open.erase(k);   // alone with what lies between its frames, it is too much
+                        part = more;
+                    }
+                    close();
+                };
+                for (bool byFill : {false, true}) {
+                    if (byFill && !GroupRouteSupportsFields(kRouteFill, sw.closeHoles, sw.textMiter)) break;
+                    std::vector<size_t> left, empty;   // empty: stories without text, which can go with any others
+                    for (size_t i = 0; i < sets.size(); ++i) if (sets[i].parent) (paintFor(i).chars.any ? left : empty).push_back(i);
+                    while (!left.empty()) {
+                        for (size_t k : empty) if (sets[k].parent && !paintFor(k).chars.any) left.push_back(k);   // not joined yet
+                        const size_t i = left[0];
+                        const auto with = linked(left, [&](size_t k) {
+                            if (sets[k].parent != sets[i].parent || !fit(sets[i]) || !fit(sets[k])) return false;
+                            const FramePaint p = both(paintFor(i), paintFor(k));
+                            return byFill ? p.read && !p.lifted && p.chars.oneFill : oneField(p) && ChooseRoute(p.chars) != kRouteFill;
+                        });
+                        left.erase(std::remove_if(left.begin(), left.end(), [&](size_t k) { return !paintFor(k).chars.any; }), left.end());
+                        std::vector<std::vector<size_t>> parts{with};
+                        while (!parts.empty()) {
+                            std::vector<size_t> part = std::move(parts.back());
+                            parts.pop_back();
+                            while (part.size() > 1) {
+                                const auto chain = linked(part, [](size_t) { return true; });
+                                if (chain.size() < 2) continue;
+                                // Divided where something else shows; what has pieces on both sides of it is left out.
+                                Row& row = rowOf(sets[chain[0]].parent);
+                                std::vector<std::vector<size_t>> sides(1);
+                                std::map<size_t, size_t> side;
+                                std::set<size_t> out;
+                                size_t next = row.items.size();
+                                for (const auto& [here, k] : places(chain)) {
+                                    for (; next < here; ++next) if (!unseen(row, next)) { sides.emplace_back(); break; }
+                                    next = here + 1;
+                                    const auto [at, first] = side.insert({k, sides.size()});
+                                    if (first) sides.back().push_back(k); else if (at->second != sides.size()) out.insert(k);
+                                }
+                                if (sides.size() == 1) { place(chain); continue; }
+                                for (auto& each : sides) {
+                                    each.erase(std::remove_if(each.begin(), each.end(), [&](size_t k) { return out.count(k) != 0; }), each.end());
+                                    parts.push_back(std::move(each));
+                                }
+                            }
+                        }
+                    }
+                }
                 return any;
             };
             do { while (pass(false)) {} } while (!gAutomatic && pass(true));
@@ -6858,7 +6944,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                 if (!A.GetArtParent(f, &p) && p == gParent && !A.GetArtUserAttr(f, kArtIsClipMask, &mask) && !mask) found.push_back(f);
             }
             all.insert(all.end(), more.begin(), more.end());
-            const bool grown = !more.empty() && !blend.error && all.size() <= 64 && whole(ids.size() < 2 ? found : all) && oneField(all) &&
+            const bool grown = !more.empty() && !blend.error && all.size() <= 64 && whole(ids.size() < 2 ? found : all) && oneField(paintOfAll(all)) &&
                                movable(g) && std::all_of(more.begin(), more.end(), groupable);
             // One that is locked or hidden stays whatever the switches say: taken apart, it would
             // lose the lock, and what it hides would show.
