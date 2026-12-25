@@ -19,8 +19,8 @@ Take the archive for the Illustrator version in use; with both installed, each g
 - Shapes that only share a layer are no longer treated as the letters of one word.
 - Closed paths of two points are corrected, and no longer keep the rest of a letter from being corrected.
 - Turning off *Strokes added through the Appearance panel* puts the strokes back.
-- Automatic correction no longer groups threaded stories that lie apart. With *Across other text objects* on, *Correct Selection* or a changed switch joins the stories that overlap, also when each already has a group of its own, but leaves out any group or text that is locked or was given an opacity, an effect, or paint of its own, and any group that is hidden or has an opacity mask.
-- One text object that cannot be grouped no longer keeps all the others selected with it from being grouped. As before, *Correct Selection* also groups selected text that lies apart and has no group yet.
+- Automatic correction no longer groups threaded stories that lie apart. With *Across other text objects* on, *Correct Selection* or a changed switch joins the stories that overlap, also when each already has a group of its own, but leaves out any group or text that is locked or was given an opacity, an effect, or paint of its own, any text that is a clipping mask, and any group that is hidden or has an opacity mask.
+- One text object that cannot be grouped no longer keeps all the others selected with it from being grouped. As before, *Correct Selection* also groups selected text that lies apart and has no group yet; more than 64 frames, which 1.2.0 left ungrouped, now go into several groups.
 - A story's group is no longer taken apart for a new frame that cannot share it.
 - A stroke added in the *Appearance* panel gets a miter limit that suits its alignment.
 
