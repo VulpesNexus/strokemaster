@@ -4923,8 +4923,10 @@ ASErr Refix(SPMessageData& message, State& state) {
     if (!regroup.empty()) {
         const size_t made = AutoCorrect(message, state, s, regroup);
         r.regrouped += made;
-        for (auto& x : next) if (art->ValidArt(x.art, true)) x.stamp = stampOf(x.art);
     }
+    // What the pass changed is no edit.
+    if (!fresh.empty() || !regroup.empty())
+        for (auto& x : next) if (art->ValidArt(x.art, true)) x.stamp = stampOf(x.art);
     // AutoCorrect may have taken apart and disposed of a story group that is due (a frame threaded
     // onto its story): only art that still exists is fixed (the review of 2026-11-01).
     due.erase(std::remove_if(due.begin(), due.end(), [&](AIArtHandle a) { return !art->ValidArt(a, true); }), due.end());
@@ -4957,7 +4959,8 @@ ASErr Refix(SPMessageData& message, State& state) {
     for (const auto& e : next) { if (r.count >= RefixState::kSeen) break; r.seen[r.count++] = e; }
     if (next.size() > static_cast<size_t>(RefixState::kSeen)) ++r.overflow;
     std::sort(r.seen, r.seen + r.count, [](const RefixState::Seen& x, const RefixState::Seen& y) { return std::less<AIArtHandle>()(x.art, y.art); });
-    r.waiting = false;
+    // Once more after new art: the groups made of it are first seen then, so that the first edit of one is followed.
+    r.waiting = !fresh.empty() || !regroup.empty();
     if (undoing) ++r.deferred;
     r.global = art->GetGlobalTimeStamp();
     return kNoErr;

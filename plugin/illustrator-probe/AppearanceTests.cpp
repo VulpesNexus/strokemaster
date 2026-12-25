@@ -1917,6 +1917,20 @@ int main() {
             if (how == 3) { s.frames[0]->attributes |= kArtHidden; Edited(s.frames[0]); Tick(); }
             is(s, "1 1", "1 1", "a group that already holds a hidden frame goes at the next pass");
         }
+        // The first edit of a group just made, whose stroke is taken off by hand.
+        {
+            start();
+            Story s = Flowing(1, 0, 60, {10, 100});
+            Tick();
+            Tick();
+            Item* g = s.frames[0]->parent;
+            g->style = Copy(g->style);
+            auto& own = g->style->fields;
+            own.erase(std::remove_if(own.begin(), own.end(), [](const Field* k) { return !k->isFill; }), own.end());
+            Edited(g);
+            Tick();
+            Check(Released(art, dict, Handle(g)) && ReadRouteRecord(art, dict, Handle(g)) == kRouteNone, "the timer sees that, and leaves the group alone from then on");
+        }
         // Text without its stroke flows back into a frame whose letters kept theirs, and what had a route is gone.
         for (bool pressed : {false, true}) {
             start();
