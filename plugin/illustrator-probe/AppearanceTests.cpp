@@ -2455,8 +2455,21 @@ int main() {
             Check(std::all_of(s.frames[0]->words->text.begin(), s.frames[0]->words->text.end(), [](const Letter& l) { return l.stroke; }), "and goes back to the letters when its switch is turned off");
             sw.textBehind = true;
         }
-        // 16: a text whose miter limit was set by hand, made a clipping mask afterward.
-        {
+        for (bool whole : {false, true}) {   // the fills keep their miter limit, which is the text's own without Trim glyph tips
+            sw.glyphTips = false;
+            start();
+            Story s = Flowing(1, 0, 60, whole ? std::vector<int>{10, 100} : std::vector<int>{100});
+            Tick();
+            Tick();
+            Item* i = whole ? s.frames[0]->parent : s.frames[0];
+            StrokeByHand(i, [](AIStrokeStyle& k) { k.miterLimit = 9; k.width = 5; });
+            Tick();
+            const auto tips = Tips(i);
+            Check(tips.size() == (route == 3 ? 0u : 1u) && (tips.empty() || (Near(Param(tips[0], "mlim")->real, 4) && Near(Param(tips[0], "ofst")->real, 2.5))), "a fill that follows its stroke keeps its miter limit");
+            sw.glyphTips = true;
+        }
+        // 16: a text whose miter limit was set by hand, made a clipping mask afterward; with another stroke in its appearance, too.
+        for (bool more : {false, true}) {
             start();
             Story s = Flowing(1, 0, 60, {100});
             Tick();
@@ -2464,12 +2477,13 @@ int main() {
             StrokeByHand(s.frames[0], [](AIStrokeStyle& k) { k.miterLimit = 9; });
             Tick();
             Check(Released(art, dict, Handle(s.frames[0])) == sw.textMiter, "a text whose miter limit was set by hand is left alone");
+            if (more) { s.frames[0]->style = Copy(s.frames[0]->style); s.frames[0]->style->fields.push_back(StrokeField(3, 4)); }
             art.ReorderArt(Handle(s.frames[0]), kPlaceInsideOnBottom, Handle(Put(page, Group(false))));
             s.frames[0]->attributes |= kArtIsClipMask;
             Edited(s.frames[0]);
             Tick();
             const Item* f = s.frames[0];
-            Check(Letters(Extent(s.frames[0]))[0].stroke && Painted(f) == "1" && Released(art, dict, Handle(s.frames[0])) == sw.textMiter, "but as a mask it has its stroke where it shows");
+            Check(Letters(Extent(s.frames[0]))[0].stroke && (more || Painted(f) == "1") && Released(art, dict, Handle(s.frames[0])) == sw.textMiter, "but as a mask it has its stroke where it shows");
             Check(!f->style || (Tips(f).empty() && !Holes(f)), "and nothing of the plugin's where it does not");
         }
         // And as Illustrator makes one (Object > Clipping Mask > Make): it takes the fill and the stroke off the characters itself.
