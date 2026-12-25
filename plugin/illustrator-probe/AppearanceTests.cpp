@@ -2401,11 +2401,13 @@ int main() {
         }
         // And what the plugin drew beneath it: the fills of the glyph tips, and Close holes'. They cover the whole outline, so left as
         // they were, they show the old stroke in full.
-        for (bool whole : {false, true})
+        for (int what = 0; what < 3; ++what)        // one frame; the group of two; a threaded frame that no group can take
             for (int limit = 0; limit < 3; ++limit)   // 1: counted as changed by hand already, for its miter limit; 2: that changed with it
                 for (int how = 0; how < 4; ++how) {   // taken off; recolored; made thinner, twice; dashed
                     start();
-                    Story s = Flowing(1, 0, 60, whole ? std::vector<int>{10, 100} : std::vector<int>{100});
+                    const bool whole = what == 1;
+                    Story s = Flowing(1, 0, 60, what ? std::vector<int>{10, 100} : std::vector<int>{100});
+                    if (what == 2) s.frames[1]->opacity = .5;
                     Tick();
                     Tick();
                     Item* i = whole ? s.frames[0]->parent : s.frames[0];
@@ -2437,7 +2439,7 @@ int main() {
                     Press({s});
                     Tick();
                     Check(fits(tips, holes), "nor does Correct Selection bring it back");
-                    is(s, how ? (whole ? "1 1" : "1") : (whole ? "0 0" : "0"), whole ? "[1 1]" : "1", "with the stroke as it was left");
+                    is(s, how ? (what ? "1 1" : "1") : (whole ? "0 0" : what ? "0 1" : "0"), whole ? "[1 1]" : what ? "1 1" : "1", "with the stroke as it was left");
                 }
         // 15: a stroke that a character or paragraph style gives, which is not set on the characters themselves.
         for (int how = 0; how < 4; ++how) {   // a frame threaded on, or the group ungrouped; and the switch off and on again

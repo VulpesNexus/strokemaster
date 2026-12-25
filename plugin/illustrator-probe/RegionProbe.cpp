@@ -4682,6 +4682,7 @@ std::vector<AIArtHandle> ReleaseOverridden(SPBasicSuite* basic, const FixSuites&
             if (Overridden(basic, s, a, prior)) {
                 Unmark(s.art, *dict.operator&(), a);
                 MarkReleased(s.art, *dict.operator&(), a);
+                if (type == kTextFrameArt) FollowHandStroke(basic, s, *dict.operator&(), a, false);
             }
         }
         if (Released(s.art, *dict.operator&(), a)) continue;
@@ -5174,8 +5175,11 @@ ASErr Refix(SPMessageData& message, State& state) {
         }
         // A frame of threaded text corrected on its own (before it was threaded, or before
         // threading was grouped): grouped with its story's other frames, as Correct Selection
-        // does it (retest T1, 2026-10-31: only the button grouped them).
-        if (!storyFrame && type == kTextFrameArt && Switches().textBehind && Switches().textStory && threaded(a) && !ClippingMask(*art.operator&(), a)) {
+        // does it (retest T1, 2026-10-31: only the button grouped them). Not one that was taken back, or whose stroke was taken off
+        // by hand: that is for the re-fix to see.
+        const bool byHand = type == kTextFrameArt && (Released(*art.operator&(), *dict.operator&(), a) ||
+            (ReadRouteRecord(*art.operator&(), *dict.operator&(), a) == kRouteStroke && !HasPaintingStroke(*styles.operator&(), *parser.operator&(), a)));
+        if (!storyFrame && !byHand && type == kTextFrameArt && Switches().textBehind && Switches().textStory && threaded(a) && !ClippingMask(*art.operator&(), a)) {
             regroup.push_back(a);
             next.push_back({a, stamp});
             continue;
