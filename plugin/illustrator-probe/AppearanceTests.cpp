@@ -15,7 +15,7 @@ namespace {
 int checks = 0;
 void Check(bool ok, const char* what) { ++checks; if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); } }
 
-// The imitation's objects. Handles are their addresses; nothing is freed, the program is short.
+// The imitation's objects. Handles are their addresses; only what is read of a text is freed, the program is short.
 struct Value { int kind = 0; double real = 0; int integer = 0; bool boolean = false; std::string text; };
 struct Dict { std::map<std::string, Value> v; };
 struct Effect { std::string name; Dict* params; };
@@ -29,7 +29,7 @@ struct Field {
     AIBoolean visible = true;
     bool opaque = true;                 // the field's own opacity 100% and blending mode Normal
 };
-struct Style { std::vector<Field*> fields; int contents = -1; std::vector<Effect*> post; };   // post: effects on the whole object
+struct Style { std::vector<Field*> fields; int contents = -1; std::vector<Effect*> post; bool clear = false; };   // post: effects on the whole object; clear: its opacity is not 100%
 struct Item {
     short type = kUnknownArt;
     bool layer = false;
@@ -39,19 +39,54 @@ struct Item {
     std::vector<AIPathSegment> segments;
     bool closed = true;
     Dict* dict = nullptr;
-    // A text frame's story, and its characters' one fill and one stroke.
+    // A text frame's story, and its characters' one fill and one stroke. With `words`, the characters are
+    // the story's (below), and `room` is how many of them this frame shows.
     int story = -1;
+    struct Words* words = nullptr;
+    int room = 0;
     bool charStroke = true;
     AIFillStyle charFill{};
     AIStrokeStyle charStrokeStyle{};
     AIRealRect box{};
     ai::int32 attributes = 0;
     double opacity = 1;
+    size_t stamp = 0;
     bool isolated = false, masked = false, disposed = false, blank = false;   // masked: it has an opacity mask; blank: no text
     AIKnockout knockout = kAIKnockoutInherit;
 };
-struct Chars { Item* frame = nullptr; int stroke = -1; };   // a character feature set, read from a frame or to be written
+// A story's text as Illustrator has it: one text that runs through its frames in their order. Each character
+// keeps its paint wherever it flows, and the last frame's range holds the text that no frame shows.
+struct Letter {
+    bool stroke = true, fillFirst = true;
+    bool colored = true;                // a stroke color was set on it; without one it has the document's, black
+    AIFillStyle fill{};
+    AIStrokeStyle line{};
+};
+struct Words { std::vector<Letter> text; std::vector<Item*> frames; };
+struct Span { Item* frame = nullptr; int from = 0, to = 0; };   // a text range
+Span Extent(Item* i) {
+    if (!i->words) return {i, 0, i->blank ? 0 : 6};
+    Span s{i, 0, 0};
+    for (Item* f : i->words->frames) {
+        const int left = static_cast<int>(i->words->text.size()) - s.to;
+        s.from = s.to;
+        s.to += f == i->words->frames.back() ? left : (std::min)(left, f->room);
+        if (f == i) break;
+    }
+    return s;
+}
+std::vector<Letter> Letters(const Span& s) {
+    if (s.frame->words) return {s.frame->words->text.begin() + s.from, s.frame->words->text.begin() + s.to};
+    return std::vector<Letter>(static_cast<size_t>(s.to - s.from), Letter{s.frame->charStroke, true, true, s.frame->charFill, s.frame->charStrokeStyle});
+}
+bool Alike(const Letter& a, const Letter& b) {
+    return a.stroke == b.stroke && a.colored == b.colored && a.fillFirst == b.fillFirst && !std::memcmp(&a.fill, &b.fill, sizeof a.fill) && !std::memcmp(&a.line, &b.line, sizeof a.line);
+}
+struct Chars { std::vector<Letter> read; int stroke = -1, fillFirst = -1; double limit = 0; bool local = false; };   // a character feature set, read from a range or to be written
+struct Runs { std::vector<Span> each; size_t at = 0; };
 Item* page = nullptr;                   // the document's layer, which GetMatchingArt searches
+size_t edits = 1;                       // Illustrator's global time stamp: one more with every change of art
+void Edited(Item* i) { i->stamp = ++edits; }
 // Illustrator refuses the change these count down to: a move, a change of characters, an appearance.
 int refuseMove = 0, refuseChars = 0, refuseStyle = 0;
 bool refuseBlank = false;               // and changes of the characters of a frame without text (whether it does is not known)
@@ -73,9 +108,12 @@ AIMdMemorySuite memory{};
 ATE::TextRangeSuite ranges{};
 ATE::CharFeaturesSuite features{};
 ATE::TextFrameSuite frames{};
+ATE::TextRunsIteratorSuite runs{};
 AIBlendStyleSuite blend{};
 AIMaskSuite masks{};
 AIATEPaintSuite atePaint{};
+AIDocumentSuite document{};
+AIUndoSuite undo{};
 
 template<class T, class U> T As(U u) { return reinterpret_cast<T>(u); }
 Item* I(AIArtHandle a) { return As<Item*>(a); }
@@ -105,7 +143,8 @@ void SetUp() {
             {kAILiveEffectSuite, &live}, {kAIDictionarySuite, &dict}, {kAIArtStyleParserSuite, &parser}, {kAIPaintStyleSuite, &paintStyle},
             {kAIMatchingArtSuite, &matching}, {kAIMdMemorySuite, &memory}, {kAIArtSuite, &art}, {kAIPathSuite, &path}, {kAIPathStyleSuite, &paint},
             {kAITextFrameSuite, &text}, {kTextRangeSuite, &ranges}, {kCharFeaturesSuite, &features}, {kTextFrameSuite, &frames},
-            {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIMaskSuite, &masks}, {kAIATEPaintSuite, &atePaint}};
+            {kTextRunsIteratorSuite, &runs}, {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIMaskSuite, &masks}, {kAIATEPaintSuite, &atePaint},
+            {kAIDocumentSuite, &document}, {kAIUndoSuite, &undo}};
         *o = nullptr;
         for (const auto& s : suites) if (!std::strcmp(n, s.first)) { *o = s.second; return 0; }
         return -1;
@@ -140,10 +179,16 @@ void SetUp() {
     path.GetPathSegmentCount = [](AIArtHandle a, ai::int16* n) -> AIErr { *n = static_cast<ai::int16>(I(a)->segments.size()); return 0; };
     path.GetPathClosed = [](AIArtHandle a, AIBoolean* c) -> AIErr { *c = I(a)->closed; return 0; };
     path.GetPathSegments = [](AIArtHandle a, ai::int16 from, ai::int16 n, AIPathSegment* o) -> AIErr { for (int i = 0; i < n; ++i) o[i] = I(a)->segments[from + i]; return 0; };
-    styles.GetArtStyle = [](AIArtHandle a, AIArtStyleHandle* s) -> AIErr { *s = As<AIArtStyleHandle>(I(a)->style); return 0; };
+    styles.GetArtStyle = [](AIArtHandle a, AIArtStyleHandle* s) -> AIErr {
+        if (I(a)->opacity != 1 && !I(a)->style) I(a)->style = new Style;
+        if (I(a)->style) I(a)->style->clear = I(a)->opacity != 1;
+        *s = As<AIArtStyleHandle>(I(a)->style);
+        return 0;
+    };
     styles.SetArtStyle = [](AIArtHandle a, AIArtStyleHandle s) -> AIErr {
         if (Refused(I(a), refuseStyle)) return 1;
         I(a)->style = As<Style*>(s);
+        Edited(I(a));
         return 0;
     };
     paint.GetPathStyle = [](AIArtHandle a, AIPathStyle* o, AIBoolean*) -> AIErr {
@@ -170,7 +215,7 @@ void SetUp() {
     parser.CreateNewStyle = [](AIStyleParser p, AIArtStyleHandle* s) -> AIErr { *s = As<AIArtStyleHandle>(Copy(S(p))); return 0; };
     parser.ContainsTransparency = [](AIStyleParser p) -> AIBoolean {
         for (const Field* f : S(p)->fields) if (!f->opaque) return true;
-        return false;
+        return S(p)->clear;
     };
     parser.ContainsEffects = [](AIStyleParser p) -> AIBoolean {
         for (const Field* f : S(p)->fields) if (!f->effects.empty()) return true;
@@ -235,38 +280,144 @@ void SetUp() {
         *o = As<AIParserPaintField>(x);
         return 0;
     };
-    // Stories, their frames' characters (one fill and one stroke in each frame), the selection, and
-    // the art tree, for Correct Selection as a whole. A frame made without a story has no characters.
+    // Stories, their characters, the selection, and the art tree, for Correct Selection as a whole. A frame
+    // made without a story has no characters.
     text.GetATETextRange = [](AIArtHandle a, TextRangeRef* r) -> AIErr {
-        *r = I(a)->story < 0 ? nullptr : As<TextRangeRef>(a);
+        *r = I(a)->story < 0 ? nullptr : As<TextRangeRef>(new Span(Extent(I(a))));
         return I(a)->story < 0;
     };
     text.GetATETextFrame = [](AIArtHandle, TextFrameRef* f) -> AIErr { *f = nullptr; return 1; };
+    // Every letter is a "v" of thin arms: a 7 pt stroke's miter in its crotch comes out below the point of 35 degrees.
+    text.CreateOutline = [](AIArtHandle a, AIArtHandle* o) -> AIErr {
+        auto* g = new Item;
+        g->type = kGroupArt;
+        g->style = new Style;
+        const Span s = Extent(I(a));
+        for (int i = s.from; i < s.to; ++i) {
+            auto* v = new Item;
+            v->type = kPathArt;
+            v->style = new Style;
+            for (const auto& [x, y] : {std::pair{5.4, 300.}, std::pair{100., 0.}, std::pair{194.6, 300.},
+                                        std::pair{179.9, 300.}, std::pair{100., 7.}, std::pair{20.1, 300.}}) {
+                AIPathSegment q{};
+                q.p.h = static_cast<AIReal>(x + 200 * i); q.p.v = static_cast<AIReal>(y);
+                q.in = q.out = q.p;
+                v->segments.push_back(q);
+            }
+            v->parent = g;
+            g->children.push_back(v);
+        }
+        g->parent = I(a)->parent;
+        g->parent->children.push_back(g);
+        *o = Handle(g);
+        return 0;
+    };
+    art.DuplicateArt = [](AIArtHandle a, ai::int16, AIArtHandle, AIArtHandle* o) -> AIErr {
+        auto* x = new Item(*I(a));
+        x->parent->children.push_back(x);
+        *o = Handle(x);
+        return 0;
+    };
     text.GetStoryIndex = [](AIArtHandle a, ai::int32* n) -> AIErr { *n = I(a)->story; return I(a)->story < 0; };
-    ranges.Release = [](TextRangeRef) {};
-    ranges.GetSize = [](TextRangeRef r, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = As<Item*>(r)->blank ? 0 : 6; return {}; };
+    ranges.Release = [](TextRangeRef r) { delete As<Span*>(r); };
+    ranges.GetSize = [](TextRangeRef r, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = As<Span*>(r)->to - As<Span*>(r)->from; return {}; };
+    ranges.GetStart = [](TextRangeRef r, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = As<Span*>(r)->from; return {}; };
+    ranges.SetStart = [](TextRangeRef r, ATETextDOM::Int32 n) -> ATE::ATEErr { As<Span*>(r)->from = n; return {}; };
+    ranges.SetEnd = [](TextRangeRef r, ATETextDOM::Int32 n) -> ATE::ATEErr { As<Span*>(r)->to = n; return {}; };
+    ranges.Clone = [](TextRangeRef r, TextRangeRef* o) -> ATE::ATEErr { *o = As<TextRangeRef>(new Span(*As<Span*>(r))); return {}; };
+    ranges.GetContents_AsUnicode = [](TextRangeRef r, ATETextDOM::Unicode* o, ATETextDOM::Int32 most, ATETextDOM::Int32* n) -> ATE::ATEErr {
+        *n = (std::min)(most, As<Span*>(r)->to - As<Span*>(r)->from);
+        std::fill(o, o + *n, static_cast<ATETextDOM::Unicode>('V'));
+        return {};
+    };
     ranges.GetUniqueCharFeatures = [](TextRangeRef r, ATE::CharFeaturesRef* f) -> ATE::ATEErr {
-        *f = As<ATE::CharFeaturesRef>(new Chars{As<Item*>(r)});
+        *f = As<ATE::CharFeaturesRef>(new Chars{Letters(*As<Span*>(r))});
+        return {};
+    };
+    ranges.GetUniqueLocalCharFeatures = [](TextRangeRef r, ATE::CharFeaturesRef* f) -> ATE::ATEErr {
+        auto* read = new Chars{Letters(*As<Span*>(r))};
+        read->local = true;
+        *f = As<ATE::CharFeaturesRef>(read);
         return {};
     };
     ranges.ReplaceOrAddLocalCharFeatures = [](TextRangeRef r, const ATE::CharFeaturesRef f) -> ATE::ATEErr {
-        if (Refused(As<Item*>(r), refuseChars) || (refuseBlank && As<Item*>(r)->blank)) return static_cast<ATE::ATEErr>(1);
-        if (As<Chars*>(f)->stroke >= 0) As<Item*>(r)->charStroke = As<Chars*>(f)->stroke != 0;
+        const Span& s = *As<Span*>(r);
+        const Chars& to = *As<Chars*>(f);
+        if (Refused(s.frame, refuseChars) || (refuseBlank && s.from == s.to)) return static_cast<ATE::ATEErr>(1);
+        Edited(s.frame);
+        if (!s.frame->words) {   // alike throughout, so what is set on one of its characters is set on all
+            if (to.stroke >= 0) s.frame->charStroke = to.stroke != 0;
+            if (to.limit > 0) s.frame->charStrokeStyle.miterLimit = static_cast<AIReal>(to.limit);
+            return {};
+        }
+        for (int i = s.from; i < s.to; ++i) {
+            Letter& l = s.frame->words->text[static_cast<size_t>(i)];
+            if (to.stroke >= 0) l.stroke = to.stroke != 0;
+            if (to.fillFirst >= 0) l.fillFirst = to.fillFirst != 0;
+            if (to.limit > 0) l.line.miterLimit = static_cast<AIReal>(to.limit);
+        }
         return {};
     };
-    features.Release = [](ATE::CharFeaturesRef) {};
+    ranges.GetTextRunsIterator = [](TextRangeRef r, ATE::TextRunsIteratorRef* o) -> ATE::ATEErr {
+        const Span all = *As<Span*>(r);
+        const auto letters = Letters(all);
+        auto* found = new Runs;
+        for (int i = 0; i < static_cast<int>(letters.size()); ++i)
+            if (i && Alike(letters[i], letters[i - 1])) ++found->each.back().to;
+            else found->each.push_back({all.frame, all.from + i, all.from + i + 1});
+        *o = As<ATE::TextRunsIteratorRef>(found);
+        return {};
+    };
+    runs.Release = [](ATE::TextRunsIteratorRef i) { delete As<Runs*>(i); };
+    runs.IsDone = [](ATE::TextRunsIteratorRef i, ATE::ATEBool8* done) -> ATE::ATEErr { *done = As<Runs*>(i)->at >= As<Runs*>(i)->each.size(); return {}; };
+    runs.Next = [](ATE::TextRunsIteratorRef i) -> ATE::ATEErr { ++As<Runs*>(i)->at; return {}; };
+    runs.Item = [](ATE::TextRunsIteratorRef i, TextRangeRef* r) -> ATE::ATEErr { *r = As<TextRangeRef>(new Span(As<Runs*>(i)->each[As<Runs*>(i)->at])); return {}; };
+    features.Release = [](ATE::CharFeaturesRef f) { delete As<Chars*>(f); };
     features.Initialize = [](ATE::CharFeaturesRef* f) -> ATE::ATEErr { *f = As<ATE::CharFeaturesRef>(new Chars); return {}; };
     features.SetStroke = [](ATE::CharFeaturesRef f, ATE::ATEBool8 on) -> ATE::ATEErr { As<Chars*>(f)->stroke = on ? 1 : 0; return {}; };
-    features.SetFillFirst = [](ATE::CharFeaturesRef, ATE::ATEBool8) -> ATE::ATEErr { return {}; };
+    features.SetFillFirst = [](ATE::CharFeaturesRef f, ATE::ATEBool8 on) -> ATE::ATEErr { As<Chars*>(f)->fillFirst = on ? 1 : 0; return {}; };
+    features.GetMiterLimit = [](ATE::CharFeaturesRef f, ATE::ATEBool8* assigned, ATETextDOM::Float* limit) -> ATE::ATEErr {
+        const auto& all = As<Chars*>(f)->read;
+        *assigned = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Letter& l) { return l.line.miterLimit == all[0].line.miterLimit; });
+        *limit = all.empty() ? 4 : all[0].line.miterLimit;
+        return {};
+    };
+    features.SetMiterLimit = [](ATE::CharFeaturesRef f, ATETextDOM::Float limit) -> ATE::ATEErr { As<Chars*>(f)->limit = limit; return {}; };
+    features.GetStroke = [](ATE::CharFeaturesRef f, ATE::ATEBool8* assigned, ATE::ATEBool8* on) -> ATE::ATEErr {
+        const auto& all = As<Chars*>(f)->read;
+        *assigned = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Letter& l) { return l.stroke == all[0].stroke; });
+        *on = !all.empty() && all[0].stroke;
+        return {};
+    };
+    features.GetLineWidth = [](ATE::CharFeaturesRef f, ATE::ATEBool8* assigned, ATETextDOM::Float* width) -> ATE::ATEErr {
+        *assigned = !As<Chars*>(f)->read.empty();
+        *width = *assigned ? As<Chars*>(f)->read[0].line.width : 0;
+        return {};
+    };
+    features.GetLineJoin = [](ATE::CharFeaturesRef, ATE::ATEBool8* assigned, ATE::LineJoinType* join) -> ATE::ATEErr { *assigned = true; *join = ATE::kMiterJoin; return {}; };
+    features.GetFillFirst = [](ATE::CharFeaturesRef f, ATE::ATEBool8* assigned, ATE::ATEBool8* first) -> ATE::ATEErr {
+        const auto& all = As<Chars*>(f)->read;
+        *assigned = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Letter& l) { return l.fillFirst == all[0].fillFirst; });
+        *first = all.empty() || all[0].fillFirst;
+        return {};
+    };
     features.GetFill = [](ATE::CharFeaturesRef, ATE::ATEBool8* assigned, ATE::ATEBool8* on) -> ATE::ATEErr { *assigned = *on = true; return {}; };
     atePaint.GetAIPathStyleAndMap = [](ATE::CharFeaturesRef f, AIPathStyle* o, AIPathStyleMap* m) -> AIErr {
-        const Item* i = As<Chars*>(f)->frame;
+        const auto& all = As<Chars*>(f)->read;
         *o = AIPathStyle{};
-        o->fillPaint = true;
-        o->fill = i->charFill;
-        o->strokePaint = i->charStroke;
-        o->stroke = i->charStrokeStyle;
         std::memset(m, 1, sizeof *m);   // the same for every character
+        if (all.empty()) return 0;
+        o->fillPaint = true;
+        o->fill = all[0].fill;
+        o->strokePaint = all[0].stroke;
+        o->stroke = all[0].line;
+        for (const Letter& l : all) {
+            if (l.stroke != all[0].stroke) m->strokePaint = false;
+            if (std::memcmp(&l.fill.color, &all[0].fill.color, sizeof l.fill.color)) std::memset(&m->fill.color, 0, sizeof m->fill.color);
+            if (std::memcmp(&l.line.color, &all[0].line.color, sizeof l.line.color)) std::memset(&m->stroke.color, 0, sizeof m->stroke.color);
+            if (l.line.width != all[0].line.width) m->stroke.width = false;
+            if (As<Chars*>(f)->local && !l.colored) std::memset(&m->stroke.color, 0, sizeof m->stroke.color);
+        }
         return 0;
     };
     blend.GetOpacity = [](AIArtHandle a) -> AIReal { return static_cast<AIReal>(I(a)->opacity); };
@@ -285,6 +436,17 @@ void SetUp() {
         *o = As<AIParserPaintField>(x);
         return 0;
     };
+    art.GetGlobalTimeStamp = []() -> size_t { return edits; };
+    art.GetArtTimeStamp = [](AIArtHandle a, AIArtTimeStampOptions, size_t* t) -> AIErr {
+        const auto latest = [](const auto& self, const Item* i) -> size_t { size_t v = i->stamp; for (const Item* c : i->children) v = (std::max)(v, self(self, c)); return v; };
+        *t = latest(latest, I(a));
+        return 0;
+    };
+    document.GetDocument = [](AIDocumentHandle* d) -> AIErr { *d = As<AIDocumentHandle>(page); return 0; };
+    document.HasTextFocus = [](AIBoolean* typing) -> AIErr { *typing = false; return 0; };
+    document.RedrawDocument = []() -> AIErr { return 0; };
+    undo.CountTransactions = [](ai::int32* past, ai::int32* future) -> AIErr { *past = *future = 0; return 0; };
+    undo.SetKind = [](ai::int32) -> AIErr { return 0; };
     memory.MdMemoryDisposeHandle = [](AIMdMemoryHandle) -> AIErr { return 0; };
     matching.GetMatchingArt = [](AIMatchingArtSpec* specs, ai::int16 n, AIArtHandle*** o, ai::int32* count) -> AIErr {
         auto* found = new std::vector<AIArtHandle>;
@@ -337,6 +499,7 @@ void SetUp() {
     art.ReorderArt = [](AIArtHandle a, ai::int16 order, AIArtHandle prep) -> AIErr {
         if (Refused(I(a), refuseMove)) return 1;
         Item *x = I(a), *q = I(prep);
+        Edited(x);
         if (x->parent) { auto& v = x->parent->children; v.erase(std::find(v.begin(), v.end(), x)); }
         x->parent = order == kPlaceInsideOnBottom ? q : q->parent;
         auto& v = x->parent->children;
@@ -466,6 +629,61 @@ void Auto(const std::vector<Item*>& fresh) {
     AutoCorrect(message, Plugin(), suites, handles);
 }
 void SwitchChanged(bool opening = false) { SPMessageData message{}; message.basic = &basic; Reapply(message, Plugin(), suites, opening); }
+// The plugin's timer: the first tick on a page takes everything there as seen.
+void Tick() { SPMessageData message{}; message.basic = &basic; Refix(message, Plugin()); }
+// A threaded story whose frames show as many letters as `rooms` says. All
+// `letters` have the story's one fill and one stroke; what the frames do not show is overset.
+Story Flowing(int index, double x, int letters, const std::vector<int>& rooms, double gray = .5) {
+    Story s = Threaded(index, x, gray, static_cast<int>(rooms.size()));
+    auto* w = new Words;
+    w->text.assign(static_cast<size_t>(letters), Letter{true, true, true, s.frames[0]->charFill, s.frames[0]->charStrokeStyle});
+    w->frames = s.frames;
+    for (size_t i = 0; i < rooms.size(); ++i) { s.frames[i]->words = w; s.frames[i]->room = rooms[i]; Edited(s.frames[i]); }
+    return s;
+}
+// Illustrator threads one more frame on to the story: it takes what the last one did not show.
+Item* Further(Story& s, int room) {
+    Item* f = Threaded(s.frames[0]->story, s.frames[0]->box.left, .5, 1).frames[0];
+    f->words = s.frames[0]->words;
+    f->room = room;
+    f->words->frames.push_back(f);
+    s.frames.push_back(f);
+    Edited(f);
+    return f;
+}
+// A frame made higher or lower: text flows from or into those after it, and all of them are edited.
+void Resize(Item* f, int room) {
+    f->room = room;
+    bool after = false;
+    for (Item* each : f->words->frames) if ((after = after || each == f)) Edited(each);
+}
+void Deleted(Story& s, Item* f) {
+    auto& v = f->words->frames;
+    const size_t at = static_cast<size_t>(std::find(v.begin(), v.end(), f) - v.begin());
+    v.erase(v.begin() + at);
+    s.frames.erase(std::find(s.frames.begin(), s.frames.end(), f));
+    art.DisposeArt(Handle(f));
+    if (at == v.size() && at) Edited(v.back());
+    for (size_t i = at; i < v.size(); ++i) Edited(v[i]);
+}
+// How many strokes the letters in a frame have, its own, its frame's, and its group's: "1" is right, "0" shows the
+// fill only, "2" has a stroke drawn twice, "01" has letters of both kinds.
+std::string Painted(const Item* f) {
+    int under = 0;
+    for (const Item* i : {f, static_cast<const Item*>(f->parent)})
+        if (i->style) for (const Field* k : i->style->fields) under += !k->isFill && k->stroke.color.kind != kNoneColor;
+    std::set<int> found;
+    for (const Letter& l : Letters(Extent(const_cast<Item*>(f)))) found.insert(under + l.stroke);
+    std::string out;
+    for (int n : found) out += std::to_string(n);
+    return out;
+}
+// A stroke set to None, as Illustrator writes it: the letters keep the weight, but their color becomes gray black
+// (read in a document saved by an earlier test, 2026-12-25). A route switches the stroke off and leaves the color.
+void NoStroke(Letter& l) { l.stroke = false; l.line.color = AIColor{}; l.line.color.kind = kGrayColor; }
+// Text as Illustrator makes it, before any stroke: off, and what it would have is the document's own, black and 1 pt.
+void NeverStroked(Letter& l) { l.stroke = l.colored = false; l.line = StrokeField(1, 4)->stroke; l.line.color = AIColor{}; l.line.color.kind = kThreeColor; }
+std::string Painted(const Story& s) { std::string out; for (const Item* f : s.frames) out += (out.empty() ? "" : " ") + Painted(f); return out; }
 bool Together(const Story& a, const Story& b) { return a.frames[0]->parent != page && a.frames[0]->parent == b.frames[0]->parent; }
 // The page as text, top first: "3 [2 2] [1 1]" is a frame of story 3 over two groups; a shape is "x".
 std::string Tree(const Item* i = page) {
