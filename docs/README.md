@@ -49,6 +49,7 @@ Working records, kept as evidence. Each describes the build and the day it was w
 - [Text route, 2026-10-30](ILLUSTRATOR_TEXT_ROUTE_2026-10-30.md)
 - [The panel, 2026-10-30](ILLUSTRATOR_PANEL_2026-10-30.md)
 - [Hand tests, 2026-10-30](ILLUSTRATOR_HAND_TESTS_2026-10-30.md)
+- [Certification of 1.2.2, 2026-12-25](ILLUSTRATOR_CERTIFICATION_1.2.2_2026-12-25.md)
 
 ### Geometry of joins and outlines
 

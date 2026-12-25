@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "jobs": {
+    "story-minion-rgb": {
+      "gate": "story.filled",
+      "damage": 0.0,
+      "native": 1824.94,
+      "halo": 0.0,
+      "recolor": 688.29,
+      "text": [
+        24,
+        24
+      ],
+      "textExact": true,
+      "recolorTextExact": true,
+      "glyphs": [
+        43,
+        27
+      ],
+      "fixed": {
+        "damage": 0.0,
+        "halo": 0.0
+      },
+      "host": "host=30.8.3"
+    },
+    "story-segoes-rgb": {
+      "gate": "story.filled",
+      "damage": 0.01,
+      "native": 2668.58,
+      "halo": 0.0,
+      "recolor": 998.6,
+      "text": [
+        24,
+        24
+      ],
+      "textExact": true,
+      "recolorTextExact": true,
+      "glyphs": [
+        43,
+        27
+      ],
+      "fixed": {
+        "damage": 0.01,
+        "halo": 0.0
+      },
+      "host": "host=30.8.3"
+    },
+    "story-kerber-rgb": {
+      "gate": "story.filled",
+      "damage": 6.47,
+      "native": 5343.44,
+      "halo": 1.09,
+      "recolor": 1864.73,
+      "text": [
+        24,
+        24
+      ],
+      "textExact": true,
+      "recolorTextExact": true,
+      "glyphs": [
+        43,
+        27
+      ],
+      "fixed": {
+        "damage": 6.47,
+        "halo": 1.09
+      },
+      "host": "host=30.8.3"
+    },
+    "story-german-rgb": {
+      "gate": "story.filled",
+      "damage": 0.0,
+      "native": 4298.44,
+      "halo": 0.0,
+      "recolor": 1523.0,
+      "text": [
+        24,
+        24
+      ],
+      "textExact": true,
+      "recolorTextExact": true,
+      "glyphs": [
+        43,
+        27
+      ],
+      "fixed": {
+        "damage": 0.0,
+        "halo": 0.0
+      },
+      "host": "host=30.8.3"
+    },
+    "story-greatv-rgb": {
+      "gate": "story.filled",
+      "damage": 0.09,
+      "native": 4402.38,
+      "halo": 0.0,
+      "recolor": 741.4,
+      "text": [
+        48,
+        48
+      ],
+      "textExact": true,
+      "recolorTextExact": true,
+      "glyphs": [
+        87,
+        55
+      ],
+      "fixed": {
+        "damage": 0.09,
+        "halo": 0.0
+      },
+      "host": "host=30.8.3"
+    },
+    "refix": {
+      "text": [
+        120,
+        120,
+        120
+      ],
+      "textSame": [
+        true,
+        true
+      ],
+      "glyphs": [
+        180,
+        180,
+        132
+      ],
+      "A": {
+        "damage": 0.0,
+        "recolor": 64.8
+      },
+      "B": {
+        "damage": 0.0,
+        "recolor": 0.0
+      },
+      "C": {
+        "damage": 0.0,
+        "recolor": 0.0
+      },
+      "D": {
+        "damage": 0.0,
+        "recolor": 13.22
+      },
+      "E": {
+        "damage": 0.0,
+        "recolor": 0.0
+      },
+      "host": "host=30.8.3"
+    }
+  },
+  "missing": [
+    "story-minion-cmyk",
+    "story-minion-spot",
+    "story-minion-mixfill",
+    "story-minion-uniform",
+    "story-minion-mixboth",
+    "story-minion-perframe",
+    "story-minion-separate",
+    "story-minion-separate-off",
+    "story-segoes-mixfill",
+    "story-segoes-uniform",
+    "story-kerber-mixfill",
+    "story-kerber-uniform",
+    "story-german-mixfill",
+    "story-german-uniform",
+    "story-greatv-mixfill",
+    "story-greatv-uniform",
+    "runs-hidden",
+    "runs-split3",
+    "runs-split4",
+    "correct-split4",
+    "panel",
+    "switches",
+    "auto",
+    "p32",
+    "holes",
+    "exports",
+    "census"
+  ]
+}
