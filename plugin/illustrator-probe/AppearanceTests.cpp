@@ -1934,6 +1934,13 @@ int main() {
                     Tick();
                     is(s, "1 1 1", "", "a switch off and on again leaves every letter one stroke");
                     const auto all = s.frames[0]->words->text;
+                    if (key == &ai_settings::Settings::enabled || key == &ai_settings::Settings::followEdits) continue;   // off, edits are not followed
+                    Tick();   // the timer runs on between the switch and the first edit after it, which is followed like any other
+                    for (int room : {5, 20}) {
+                        Resize(s.frames[1], room);
+                        Tick();
+                        is(s, "1 1 1", "", "also when text flows right after that");
+                    }
                     if (!sw.textBehind) Check(std::all_of(all.begin(), all.end(), [](const Letter& l) { return l.stroke && l.fillFirst; }), "and Strokes behind off puts them all back on the characters");
                 }
             }

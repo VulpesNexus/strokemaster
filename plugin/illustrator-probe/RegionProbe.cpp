@@ -4759,7 +4759,7 @@ ASErr Refix(SPMessageData& message, State& state) {
         document->RedrawDocument();
         ++r.redraws;
         r.count = 0;
-        r.waiting = false;
+        r.waiting = true;   // scanned at the next tick, so that the first edit after it is seen as one
         r.global = art->GetGlobalTimeStamp();
         return kNoErr;
     }
