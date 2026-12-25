@@ -359,7 +359,7 @@ int main() {
         Item* open = SquareRing(StrokeField(8, 4));
         open->children[1]->closed = false;
         Correct({open});
-        Check(!Tips(open).empty(), "the open letter is corrected first");
+        Check(FirstStroke(open)->stroke.width == 8 && open->dict, "the open letter is corrected first");
         const NativeAlignStats aligned = Align(open, "outside");
         Check(aligned.doubled == 1 && aligned.refused == 0, "Align Selection Outside accepts it after a correction");
         Correct({open});
@@ -495,6 +495,35 @@ int main() {
         };
         Check(limitOf(kAIStrokeAlignmentCenter) > 8, "a 20 pt Center stroke keeps the thin triangle's whole points");
         Check(Near(limitOf(kAIStrokeAlignmentOutside), 4), "a 20 pt Outside stroke, twice as far out, cuts them");
+    }
+    // Illustrator draws no stroke along the open side of a contour, where Offset Path would, and
+    // it centers an Outside stroke there: tip fills would draw a line, round ends, or twice the width.
+    for (ai::uint32 align : {kAIStrokeAlignmentCenter, kAIStrokeAlignmentOutside}) {
+        Item* ring = SquareRing(StrokeField(8, 4, kAIMiterJoin, align));
+        Correct({ring});
+        Check(Tips(ring).size() == 2, "a closed letter gets its tip fills");
+        ring->children[1]->closed = false;
+        Correct({ring}, true);
+        Check(Tips(ring).empty(), "a letter with an open contour loses them");
+        Item* letters = Put(Group(true), Group(false));
+        Item* a = Put(letters, Path({{0, 0}, {0, 70}, {70, 70}, {70, 0}}, StrokeOverFill(StrokeField(8, 4, kAIMiterJoin, align))));
+        Item* b = Put(letters, Path({{30, 40}, {30, 110}, {100, 110}, {100, 40}}, StrokeOverFill(StrokeField(8, 4, kAIMiterJoin, align))));
+        a->closed = false;
+        Correct({a, b});
+        Check(Tips(a).empty() && Tips(b).size() == 2, "of two paths in a group, only the closed one gets tip fills");
+    }
+    // Letters whose stroke is their group's: one open letter is enough.
+    {
+        Item* word = Put(Group(true), Group(false));
+        word->style->fields = {StrokeField(8, 4)};
+        const auto filled = [] { auto* s = StrokeOverFill(StrokeField(8, 4)); s->fields.erase(s->fields.begin()); return s; };
+        Item* a = Put(word, Path({{0, 0}, {0, 70}, {70, 70}, {70, 0}}, filled()));
+        Item* b = Put(word, Path({{80, 0}, {80, 70}, {150, 70}, {150, 0}}, filled()));
+        Correct({a, b});
+        Check(Tips(word).size() == 2, "a group's own stroke gets tip fills on the group");
+        b->closed = false;
+        Correct({a, b}, true);
+        Check(Tips(word).empty(), "and none once a letter in it is open");
     }
     // An Outside stroke reaches out by its whole width, and so do its tips.
     {

@@ -3455,9 +3455,10 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 // would square a Round or Bevel corner), and letters that are filled (the fills cover the stroke's
 // inner half these do not draw). An Inside stroke paints nothing outside its shape, so it gets
 // none; nor does a stroke with an opacity or a blending mode of its own, since an opaque fill beneath
-// it would show through. They follow every edit and draw the same without the plugin. The effect
-// carries kTipFillKey: 1 mitered, 2 round, 3 flat, 4 flat after Outline Type (on a story group, where
-// 1.2.0 wrote 3 without it, and that fill drew nothing).
+// it would show through, nor a shape with an open contour, which Offset Path would close. They follow
+// every edit and draw the same without the plugin. The effect carries kTipFillKey: 1 mitered, 2 round,
+// 3 flat, 4 flat after Outline Type (on a story group, where 1.2.0 wrote 3 without it, and that fill
+// drew nothing).
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
 const char* gTipGate = "ready";   // where TipFields last stopped (status, for tests)
 
@@ -3565,12 +3566,16 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         } else {
             Contours(s, target, cs);
         }
+        // An open contour: Illustrator strokes no line along its open side and centers an Outside stroke
+        // there, while Offset Path closes the contour and would draw that line (2026-12-25).
+        const bool open = std::any_of(cs.begin(), cs.end(), [](const ise_miter::Contour& c) { return !c.closed; });
         const double outer = cs.empty() ? limit
                                         : native_miter::ChooseLimitForOutline(cs, reach, limit, false, false, false, Switches().wholePoints,
                                                                                Switches().glyphTips).limit;
-        if (letters || outer > widest.miterLimit + 1e-6) wanted.push_back({1, {reach, static_cast<AIReal>(outer)}});
+        if (open) gTipGate = "shape.open";
+        else if (letters || outer > widest.miterLimit + 1e-6) wanted.push_back({1, {reach, static_cast<AIReal>(outer)}});
         else gTipGate = cs.empty() ? "shape.no-contours" : "shape.nothing-to-add";
-        if (letters && Switches().glyphTips) wanted.push_back({2, {reach, 0}});
+        if (letters && !open && Switches().glyphTips) wanted.push_back({2, {reach, 0}});
     } else if (want && reach > 0 && flat) {
         wanted.push_back({group ? 4 : 3, {reach, limit}});
     } else if (want && reach > 0) {
