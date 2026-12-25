@@ -861,6 +861,22 @@ int main() {
         Check(!changed, "and the right one is kept");
         Switches().flatTips = false;
     }
+    // The limit of a story's tip fills is the one its text had, also at the first correction, which has by then
+    // lowered that of the group's stroke for the sharp corners inside the letters.
+    for (bool flat : {false, true}) {
+        const ai_settings::Settings was = Switches();
+        Switches().flatTips = flat;
+        Switches().glyphTips = flat;
+        page = Group(true);
+        Story s = Threaded(1, 0);
+        for (int press = 0; press < 2; ++press) {
+            Press({s});
+            Item* g = s.frames[0]->parent;
+            Check(FirstStroke(g) && FirstStroke(g)->stroke.miterLimit < 3.9, "the crotch of a letter lowers the limit of the group's stroke");
+            Check(Tips(g).size() == 1 && Near(Param(Tips(g)[0], "mlim")->real, 4), "the tip fill keeps the text's own limit, at the first press as at the next");
+        }
+        Switches() = was;
+    }
     // A closed contour of two anchors is a shape, and does not keep the rest of a letter uncorrected.
     {
         const auto leaf = [](double x, Style* style) {

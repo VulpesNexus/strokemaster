@@ -4252,7 +4252,15 @@ ASErr NativeFix(SPMessageData& message, State& state) {
     } release{*memory.operator&(), matches};
     if (count <= 0 || count > 100000) { st.gate = "no-selection"; return kBadParameterErr; }
     std::vector<AIArtHandle> items;
-    // Selected story groups on the stroke route get their stroke's limit too.
+    for (ai::int32 i = 0; i < count; ++i) {
+        AIArtHandle a = (*matches)[i], parent = nullptr;
+        short ptype = kUnknownArt;
+        if (!art->GetArtParent(a, &parent) && parent && !art->GetArtType(parent, &ptype) && ptype == kCompoundPathArt) continue;
+        items.push_back(a);
+    }
+    // Selected story groups on the stroke route get their stroke's limit too, after their frames, which
+    // record the limit of their text: a group's flat tips took the stroke's lowered one until the next
+    // correction (2026-12-25).
     {
         Suite<AIDictionarySuite> dict(message.basic, kAIDictionarySuite, kAIDictionaryVersion);
         AIMatchingArtSpec groupSpec(kGroupArt, kArtSelected, kArtSelected);
@@ -4263,12 +4271,6 @@ ASErr NativeFix(SPMessageData& message, State& state) {
                 if (ReadRouteRecord(*art.operator&(), *dict.operator&(), (*groups)[i]) == kRouteStroke) items.push_back((*groups)[i]);
             memory->MdMemoryDisposeHandle(reinterpret_cast<AIMdMemoryHandle>(groups));
         }
-    }
-    for (ai::int32 i = 0; i < count; ++i) {
-        AIArtHandle a = (*matches)[i], parent = nullptr;
-        short ptype = kUnknownArt;
-        if (!art->GetArtParent(a, &parent) && parent && !art->GetArtType(parent, &ptype) && ptype == kCompoundPathArt) continue;
-        items.push_back(a);
     }
     return FixItems(message.basic, s, items, st);
 }
