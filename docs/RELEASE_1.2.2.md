@@ -15,7 +15,6 @@ Take the archive for the Illustrator version in use; with both installed, each g
 - A stroke with its own opacity or blending mode no longer gets an opaque fill beneath it, except from *Close holes* on outlined letters kept in a group.
 - The alignment commands and *Dashed outside strokes* work on objects that StrokeMaster has already corrected.
 - Shapes that only share a layer are no longer treated as the letters of one word.
-- *Flat tips* works on threaded text.
 - Closed paths of two points are corrected, and no longer keep the rest of a letter from being corrected.
 - Turning off *Strokes added through the Appearance panel* puts the strokes back.
 - Automatic correction no longer groups threaded stories that lie apart. Stories that overlap are grouped with *Correct Selection* or a changed switch.

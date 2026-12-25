@@ -3462,7 +3462,8 @@ bool TextUnfilled(const FixSuites& s, AIArtHandle target) {
 // it would show through, nor a shape with an open contour, which Offset Path would close, nor art under
 // the Round Corners effect (RoundedByEffect). They follow every edit and draw the same without the
 // plugin. The effect carries kTipFillKey: 1 mitered, 2 round, 3 flat, 4 flat after Outline Type (on a
-// story group, where 1.2.0 wrote 3 without it, and that fill drew nothing).
+// story group, where 1.2.0 wrote 3 without it; both look the same in Illustrator 30.8.3 and 31.0.1,
+// which hands the effect live text as outlines).
 constexpr char kTipFillKey[] = "StrokeMasterTipFill";
 const char* gTipGate = "ready";   // where TipFields last stopped (status, for tests)
 

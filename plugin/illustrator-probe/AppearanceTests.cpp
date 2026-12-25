@@ -569,7 +569,8 @@ int main() {
         Check(!layer->style || layer->style->fields.empty(), "and neither it nor a tip fill stays on the layer");
         Switches().closeHoles = false;
     }
-    // Flat tips on a threaded story: the effect cannot read live text, so Outline Type comes first.
+    // Flat tips on a threaded story: Outline Type comes first, as for the other tip fills. Illustrator
+    // outlines the text for the effect without it too, so nothing that shows depends on it.
     {
         Switches().flatTips = true;
         Item* story = Group(false);
