@@ -2192,6 +2192,54 @@ int main() {
                     if (!sw.textBehind) Check(std::all_of(all.begin(), all.end(), [](const Letter& l) { return l.stroke && l.fillFirst; }), "and Strokes behind off puts them all back on the characters");
                 }
             }
+        // 13: letters without a stroke that have flowed into a frame under a stroke route get none of their own when the route is taken off,
+        // and no other letter of the story takes one from them.
+        for (int how = 0; how < 3; ++how)       // Strokes behind off; the frame made a clipping mask; the last frame deleted, so that the others are grouped anew
+            for (int kind = 0; kind < 3; ++kind) {   // set to None; never stroked; and that while the rest has the stroke's color, but another weight
+                start();
+                Story s = Flowing(1, 0, 60, how == 2 ? std::vector<int>{10, 15, 25} : std::vector<int>{20, 100});
+                auto& letters = s.frames[0]->words->text;
+                const size_t stroked = how == 2 ? 30 : 20;
+                for (size_t i = 0; i < 60; ++i) {
+                    if (i < stroked) { if (kind == 2) { NeverStroked(letters[i]); letters[i].stroke = letters[i].colored = true; letters[i].line.width = 7; } }
+                    else if (kind) NeverStroked(letters[i]); else NoStroke(letters[i]);
+                }
+                if (how == 2) s.frames[0]->opacity = .5;
+                Tick();
+                Tick();
+                if (how < 2) { Resize(s.frames[0], 25); Tick(); }   // five letters without a stroke come into the first frame
+                if (how == 0) sw.textBehind = false;
+                if (how == 1) { art.ReorderArt(Handle(s.frames[0]), kPlaceInsideOnBottom, Handle(Put(page, Group(false)))); s.frames[0]->attributes |= kArtIsClipMask; Edited(s.frames[0]); }
+                if (how == 2) Deleted(s, s.frames[2]);
+                Tick();
+                Tick();
+                Edited(s.frames[1]);
+                Tick();
+                Tick();
+                int lost = 0, got = 0;
+                for (size_t i = 0; i < 60; ++i) (i < stroked ? lost : got) += letters[i].stroke != (i < stroked);
+                if (how == 2) lost = 0;   // under a route, or not: which one is for the route to say
+                if (lost || got) std::cerr << lost << " lost, " << got << " got one, way " << how << ", kind " << kind << ", switches " << route << '\n';
+                Check(!lost && !got, "a route taken off gives a stroke back only to the letters that had it");
+                sw.textBehind = true;
+            }
+        {   // But letters that came from a frame with a stroke of another color get theirs back.
+            start();
+            Story s = Flowing(1, 0, 60, {5, 15, 40});
+            auto& letters = s.frames[0]->words->text;
+            for (size_t i = 0; i < 60; ++i) {
+                if (i >= 5) letters[i].line.color.c.g.gray = static_cast<AIReal>(.8);
+                if (i % 3) letters[i].fill.color.c.g.gray = static_cast<AIReal>(.7);
+            }
+            Tick();
+            Tick();
+            Check(!letters[5].stroke, "each frame under a stroke of its own");
+            is(s, "1 1 1", "", "a story of two stroke colors, one in the first frame");
+            Resize(s.frames[0], 10);
+            Tick();
+            Tick();
+            is(s, "1 1 1", "", "and letters of the other color that flow into it");
+        }
         sw = was;
     }
     std::cout << "appearance: " << checks << " checks passed\n";
