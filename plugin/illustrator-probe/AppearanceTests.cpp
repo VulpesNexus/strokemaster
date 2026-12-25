@@ -109,6 +109,7 @@ size_t edits = 1;                       // Illustrator's global time stamp: one 
 void Edited(Item* i) { i->stamp = ++edits; }
 // Illustrator refuses the change these count down to: a move, a change of characters, an appearance.
 int refuseMove = 0, refuseChars = 0, refuseStyle = 0;
+bool longRuns = false;                  // a frame's runs go on into the next frame (seen to end with the frame, but not promised)
 bool refuseBlank = false;               // and changes of the characters of a frame without text (whether it does is not known)
 // It refuses any change of locked art too ("An art object must be unlocked before making changes to it": AIArt.h).
 bool Refused(Item* i, int& countdown) { return (countdown > 0 && --countdown == 0) || (i->attributes & kArtLocked); }
@@ -343,6 +344,7 @@ void SetUp() {
     ranges.Release = [](TextRangeRef r) { delete As<Span*>(r); };
     ranges.GetSize = [](TextRangeRef r, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = As<Span*>(r)->to - As<Span*>(r)->from; return {}; };
     ranges.GetStart = [](TextRangeRef r, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = As<Span*>(r)->from; return {}; };
+    ranges.GetEnd = [](TextRangeRef r, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = As<Span*>(r)->to; return {}; };
     ranges.SetStart = [](TextRangeRef r, ATETextDOM::Int32 n) -> ATE::ATEErr { As<Span*>(r)->from = n; return {}; };
     ranges.SetEnd = [](TextRangeRef r, ATETextDOM::Int32 n) -> ATE::ATEErr { As<Span*>(r)->to = n; return {}; };
     ranges.Clone = [](TextRangeRef r, TextRangeRef* o) -> ATE::ATEErr { *o = As<TextRangeRef>(new Span(*As<Span*>(r))); return {}; };
@@ -388,6 +390,8 @@ void SetUp() {
         for (int i = 0; i < static_cast<int>(letters.size()); ++i)
             if (i && Alike(letters[i], letters[i - 1])) ++found->each.back().to;
             else found->each.push_back({all.frame, all.from + i, all.from + i + 1});
+        if (longRuns && all.frame->words && !found->each.empty())
+            for (const auto& text = all.frame->words->text; static_cast<size_t>(found->each.back().to) < text.size() && Alike(text[static_cast<size_t>(found->each.back().to)], letters.back()); ) ++found->each.back().to;
         *o = As<ATE::TextRunsIteratorRef>(found);
         return {};
     };
@@ -438,7 +442,7 @@ void SetUp() {
     };
     paints.Release = [](ATE::ApplicationPaintRef p) { delete As<Paint*>(p); };
     atePaint.GetAIColor = [](ATE::ApplicationPaintRef p, AIColor* o) -> AIErr {
-        Check(p && As<Paint*>(p)->assigned, "no color is asked of a paint that is not assigned: Illustrator dies there");
+        if (!p || !As<Paint*>(p)->assigned) Check(false, "no color is asked of a paint that is not assigned: Illustrator dies there");
         *o = As<Paint*>(p)->color;
         return 0;
     };
@@ -2423,6 +2427,217 @@ int main() {
             Tick();
             Tick();
             Check(Painted(s) == "1" && !Released(art, dict, Handle(s.frames[0])), "which are not taken for limits set by hand");
+        }
+        // How many letters have a stroke of their own, or show one, though they should not, and how many that should show none.
+        const auto wrong = [](const Story& s, size_t from) {
+            int lost = 0, got = 0;
+            for (const Item* f : s.frames) {
+                const Span in = Extent(const_cast<Item*>(f));
+                int under = 0;
+                for (const Item* i : {f, static_cast<const Item*>(f->parent)})
+                    if (i->style) for (const Field* k : i->style->fields) under += !k->isFill && k->stroke.color.kind != kNoneColor;
+                for (int i = in.from; i < in.to; ++i) {
+                    const bool own = f->words->text[static_cast<size_t>(i)].stroke;
+                    if (static_cast<size_t>(i) >= from) got += own; else lost += own + under != 1;
+                }
+            }
+            return std::to_string(lost) + " " + std::to_string(got);
+        };
+        const auto none = [&](const Story& s, size_t from, const char* what) {
+            const std::string found = wrong(s, from);
+            if (found != "0 0") std::cerr << found << " lost and got, " << Painted(s) << " in " << Tree() << ", switches " << route << '\n';
+            Check(found == "0 0", what);
+        };
+        const auto masked = [](Item* f) { art.ReorderArt(Handle(f), kPlaceInsideOnBottom, Handle(Put(page, Group(false)))); f->attributes |= kArtIsClipMask; Edited(f); };
+        const auto defaults = [](Letter& l) { NeverStroked(l); l.stroke = true; };
+        // 18: the corrected frame ends up with nothing but text without a stroke, and then its correction goes.
+        for (int how = 0; how < 2; ++how)           // Strokes behind off and on; the frame made a clipping mask
+            for (int kind = 0; kind < 3; ++kind) {   // set to None by a script; never stroked; never stroked beside the default stroke
+                start();
+                Story s = Flowing(1, 0, 60, {10, 20, 100});
+                auto& letters = s.frames[0]->words->text;
+                for (size_t i = 0; i < 60; ++i) if (i >= 10) { if (kind) NeverStroked(letters[i]); else NoStroke(letters[i]); } else if (kind == 2) defaults(letters[i]);
+                Tick();
+                Tick();
+                none(s, 10, "a stroked heading over text without a stroke");
+                letters.erase(letters.begin(), letters.begin() + 10);
+                for (Item* f : s.frames) Edited(f);
+                Tick();
+                if (how) masked(s.frames[0]);
+                else { sw.textBehind = false; Tick(); Tick(); sw.textBehind = true; }
+                Tick();
+                Edited(s.frames[1]);
+                Tick();
+                Press({s});
+                Tick();
+                if (kind < 2) none(s, 0, "the heading cut, no letter of the rest gets a stroke, whatever becomes of the correction");
+                else if (!how) Check(!letters[59].stroke, "nor one in a frame that never was corrected");
+            }
+        // 19: the default stroke, black and 1 pt, which leaves nothing on its characters but the weight they are given.
+        for (bool bare : {false, true})              // beside text that never had one
+            for (int how = 0; how < 4; ++how) {      // a frame threaded on; the group ungrouped, or the frame moved into the other text; a mask; the switch
+                start();
+                Story s = Flowing(1, 0, 60, {20, 100});
+                auto& letters = s.frames[0]->words->text;
+                const size_t from = bare ? 20 : 60;
+                for (size_t i = 0; i < 60; ++i) if (i < from) defaults(letters[i]); else NeverStroked(letters[i]);
+                Tick();
+                Tick();
+                none(s, from, "text with the default stroke is corrected");
+                if (route == 0) Check(!letters[0].stroke && Near(letters[0].line.width, 1.01) && FirstStroke(bare ? s.frames[0] : s.frames[0]->parent)->stroke.width == 1,
+                                      "its characters keep a weight of 1.01 pt, and the stroke is still 1 pt wide");
+                Resize(s.frames[0], bare ? 10 : 25);
+                Tick();
+                if (how == 0) { Resize(s.frames[1], 20); Further(s, 100); }
+                if (how == 1 && s.frames[0]->parent != page) TakeApart(s.frames[0]->parent);
+                if (how == 2) masked(s.frames[0]);
+                if (how == 3) sw.textBehind = false;
+                Tick();
+                Tick();
+                none(s, from, "wherever it flows, it has its stroke, and the other text none");
+                Resize(s.frames[0], 30);
+                Tick();
+                none(s, from, "also when that text flows to it");
+                sw.textBehind = !sw.textBehind;
+                Tick();
+                Tick();
+                none(s, from, "and when the correction is taken off or made again");
+                if (!sw.textBehind) for (size_t i = 0; i < from; ++i) Check(letters[i].stroke && letters[i].line.width == 1, "with the weight it had");
+                sw.textBehind = true;
+            }
+        // 20: the same corrected by an earlier version, which left no weight on the characters: the frames that it covers get all back.
+        {
+            start();
+            Story s = Flowing(1, 0, 60, {20, 100});
+            for (Letter& l : s.frames[0]->words->text) defaults(l);
+            Tick();
+            for (Letter& l : s.frames[0]->words->text) l.line.width = 1;
+            NoStroke(s.frames[0]->words->text[59]);
+            sw.textBehind = false;
+            Tick();
+            none(s, 59, "the default stroke that an earlier version switched off is given back with its correction, but not to None");
+            sw.textBehind = true;
+        }
+        {   // And stroked again by hand, in another color: the route takes that stroke at 1 pt, not at the weight it had while it was off.
+            start();
+            Story s = Flowing(1, 0, 60, {100});
+            for (Letter& l : s.frames[0]->words->text) defaults(l);
+            Tick();
+            for (Letter& l : s.frames[0]->words->text) { l.stroke = true; l.line.color.c.rgb.red = 1; }
+            Edited(s.frames[0]);
+            Tick();
+            is(s, "1", "1", "a corrected text stroked again has the new stroke once");
+            Check(FirstStroke(s.frames[0])->stroke.color.c.rgb.red == 1 && FirstStroke(s.frames[0])->stroke.width == 1, "and that is 1 pt wide");
+            sw.textBehind = false;
+            Tick();
+            if (!Released(art, dict, Handle(s.frames[0])))   // as Close holes leaves it, whatever the stroke was
+                Check(s.frames[0]->words->text[59].stroke && s.frames[0]->words->text[59].line.width == 1, "also back on its characters");
+            sw.textBehind = true;
+        }
+        // 21: strokes that styles give. One of another color and the same weight is left as it was, and the timer comes to rest;
+        // None in a panel beside a style's stroke stays None; the default stroke from a style is told from none.
+        for (int kind = 0; kind < 3; ++kind) {
+            start();
+            Story s = Flowing(1, 0, 60, kind == 1 ? std::vector<int>{20, 10} : std::vector<int>{20});
+            auto& letters = s.frames[0]->words->text;
+            for (size_t i = 0; i < 60; ++i) {
+                if (kind == 2) defaults(letters[i]);
+                letters[i].styled = true;
+                if (kind == 0 && i >= 20) { letters[i].stroke = false; letters[i].line.color.c.g.gray = static_cast<AIReal>(.8); }
+                if (kind == 1 && i >= 20) { letters[i].stroke = false; letters[i].weighed = true; letters[i].line.width = 1; }
+            }
+            Tick();
+            Tick();
+            Further(s, 100);
+            Tick();
+            none(s, kind == 2 ? 60 : 20, "a style's stroke is given back when the story shows it, and only then");
+            const size_t rest = edits;
+            Tick();
+            Tick();
+            Check(edits == rest, "and the timer comes to rest");
+            Edited(s.frames[1]);
+            Tick();
+            Tick();
+            none(s, kind == 2 ? 60 : 20, "also after another edit");
+            if (kind != 1) continue;
+            Resize(s.frames[0], 30);
+            Tick();
+            sw.textBehind = false;
+            Tick();
+            Tick();
+            Check(letters[0].stroke, "given back to the letters that had it");
+            none(s, 20, "and when it has flowed into a frame whose correction is taken off");
+            sw.textBehind = true;
+        }
+        // 22: a file holds the colors of characters with five decimals, those of appearances in full.
+        for (bool grouped : {false, true}) {
+            start();
+            Story s = Flowing(1, 0, 60, grouped ? std::vector<int>{10, 100} : std::vector<int>{10}, 30 / 255.);
+            Tick();
+            Tick();
+            for (Letter& l : s.frames[0]->words->text) l.line.color.c.g.gray = static_cast<AIReal>(std::round(l.line.color.c.g.gray * 1e5) / 1e5);
+            const std::vector<Item*> saved = page->children;
+            page = Group(true);
+            for (Item* i : saved) Put(page, i);
+            Tick();
+            if (grouped) TakeApart(s.frames[0]->parent); else Further(s, 100);
+            Tick();
+            same(s, "1 1", "[1 1]", "which is no other stroke");
+        }
+        // 23: runs that reach past the end of their frame.
+        {
+            longRuns = true;
+            start();
+            Story s = Flowing(1, 0, 60, {10, 20});
+            Tick();
+            Item* f = Further(s, 100);
+            f->opacity = .5;
+            Tick();
+            same(s, "1 1 1", "1 [1 1]", "do not take the stroke of the next one");
+            Resize(s.frames[1], 5);
+            Tick();
+            same(s, "1 1 1", "1 [1 1]", "or give it one");
+            const RouteSuites rs{&basic, art, styles, parser, text, ranges, features, atePaint, dict};
+            const Span in = Extent(s.frames[0]);
+            bool within = false;
+            const bool read = EachRun(rs, Handle(s.frames[0]), [&](TextRangeRef run, const AIPathStyle&, bool) { within = As<Span*>(run)->from == in.from && As<Span*>(run)->to == in.to; });
+            Check(read && within, "and a run that is read ends with its frame");
+            longRuns = false;
+        }
+        // 24: Illustrator refuses one change while a route is taken off, each in turn: the correction stays as it was.
+        for (bool plain : {false, true})
+            for (int* refuse : {&refuseChars, &refuseStyle})
+                for (int change = 1, hit = 1; hit; ++change) {
+                    start();
+                    Story s = Flowing(1, 0, 60, {10, 100});
+                    for (size_t i = 0; i < 60; ++i) { Letter& l = s.frames[0]->words->text[i]; if (plain) defaults(l); if (i % 3) l.fill.color.c.g.gray = static_cast<AIReal>(.7); }
+                    Tick();
+                    Tick();
+                    Item* g = s.frames[0]->parent;
+                    Check(g != page && FirstStroke(g), "a group with the stroke of its text");
+                    const RouteSuites rs{&basic, art, styles, parser, text, ranges, features, atePaint, dict};
+                    bool removed = false;
+                    *refuse = change;
+                    const ASErr e = Unroute(rs, Handle(g), removed);
+                    hit = *refuse == 0;
+                    *refuse = 0;
+                    Check(!e == !hit && removed == !hit, "a refusal is an error");
+                    is(s, "1 1", "[1 1]", "and leaves every letter one stroke");
+                    if (hit) Check(!s.frames[0]->words->text[59].stroke && FirstStroke(g) && ReadRouteRecord(art, dict, Handle(g)) == kRouteStroke, "the group's, as before");
+                    if (hit && plain) Check(Near(s.frames[0]->words->text[0].line.width, 1.01), "and the mark of the default stroke");
+                }
+        // 25: the stroke of a text taken off by hand, and Strokes behind switched off before the timer saw that: it stays off.
+        for (bool whole : {false, true}) {
+            start();
+            Story s = Flowing(1, 0, 60, whole ? std::vector<int>{10, 100} : std::vector<int>{10});
+            Tick();
+            Tick();
+            StrokeOffByHand(whole ? s.frames[0]->parent : s.frames[0]);
+            const RouteSuites rs{&basic, art, styles, parser, text, ranges, features, atePaint, dict};
+            bool removed = false;
+            Unroute(rs, Handle(whole ? s.frames[0]->parent : s.frames[0]), removed);
+            Check(!removed && Flagged(rs, Handle(s.frames[0]), kHandStroke), "a stroke that is gone when its route is taken off counts as taken off by hand");
+            is(s, whole ? "0 0" : "0", "", "and stays off");
         }
         sw = was;
     }

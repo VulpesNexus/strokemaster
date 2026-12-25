@@ -1113,14 +1113,17 @@ ASErr RestoreFieldOrder(const AIArtSuite& art, const AIDictionarySuite& dict, co
 
 // Two solid colors the same: one kind, every component equal (a spot color by its handle
 // and tint). Gradients and patterns never compare equal here.
+// Illustrator's files hold the color of characters with five decimals and that of an appearance in full.
+constexpr double kColorSlack = 2e-5;
 bool SameSolid(const AIColor& a, const AIColor& b) {
+    const auto close = [](AIReal x, AIReal y) { return std::fabs(static_cast<double>(x) - static_cast<double>(y)) <= kColorSlack; };
     if (a.kind != b.kind) return false;
     switch (a.kind) {
-    case kGrayColor: return a.c.g.gray == b.c.g.gray;
-    case kFourColor: return a.c.f.cyan == b.c.f.cyan && a.c.f.magenta == b.c.f.magenta &&
-                            a.c.f.yellow == b.c.f.yellow && a.c.f.black == b.c.f.black;
-    case kThreeColor: return a.c.rgb.red == b.c.rgb.red && a.c.rgb.green == b.c.rgb.green && a.c.rgb.blue == b.c.rgb.blue;
-    case kCustomColor: return a.c.c.color == b.c.c.color && a.c.c.tint == b.c.c.tint;
+    case kGrayColor: return close(a.c.g.gray, b.c.g.gray);
+    case kFourColor: return close(a.c.f.cyan, b.c.f.cyan) && close(a.c.f.magenta, b.c.f.magenta) &&
+                            close(a.c.f.yellow, b.c.f.yellow) && close(a.c.f.black, b.c.f.black);
+    case kThreeColor: return close(a.c.rgb.red, b.c.rgb.red) && close(a.c.rgb.green, b.c.rgb.green) && close(a.c.rgb.blue, b.c.rgb.blue);
+    case kCustomColor: return a.c.c.color == b.c.c.color && close(a.c.c.tint, b.c.c.tint);
     default: return false;
     }
 }
@@ -1221,6 +1224,11 @@ std::string StrokeSig(SPBasicSuite* basic, const AIStrokeStyle& s) {
     return "S" + ColorSig(basic, s.color) + (s.overprint ? "o" : "") + w;
 }
 
+// The weight that the default stroke, black and 1 pt, has while it is switched off (SetRunStroke), and only then. Illustrator
+// takes 1.005 for 1 and does not keep it; 1.01 stays, also in a saved file (30.8.3, 2026-12-26).
+constexpr double kOffWeight = 1.01;
+bool OffWeight(double w) { return std::fabs(w - kOffWeight) < .002; }
+
 // The characters' paint across a set of frames. A frame without characters is skipped; a frame
 // with no stroke at all breaks "one stroke" (the object stroke would reach it).
 struct CharPaint {
@@ -1244,6 +1252,7 @@ ASErr ReadCharPaint(const RouteSuites& s, const std::vector<AIArtHandle>& frames
         const auto pe = !ate && f ? s.atePaint.GetAIPathStyleAndMap(f, &ps, &map) : kBadParameterErr;
         if (f) s.features.Release(f);
         if (pe) return pe;
+        if (OffWeight(ps.stroke.width)) ps.stroke.width = 1;   // stroked again by hand, in another color
         out.any = true;
         const bool frameNoStroke = map.strokePaint && !ps.strokePaint;
         if (!frameNoStroke) out.noStroke = false;
@@ -1269,8 +1278,137 @@ RouteKind ChooseRoute(const CharPaint& c) {
     return kRouteFillFirst;
 }
 
+// Each run of a frame's characters, with its paint and whether its stroke is painted before its fill. All are read before
+// any is changed, which can cost the iterator its place, and none reaches past the frame. False when they cannot be read.
+// The paint of a run whose stroke is off says nothing of the stroke it had: see KeptStroke.
+template <class Each> bool EachRun(const RouteSuites& s, AIArtHandle frame, const Each& each) {
+    Suite<ATE::TextRunsIteratorSuite> iterator(s.basic, kTextRunsIteratorSuite, kTextRunsIteratorSuiteVersion);
+    std::vector<TextRangeRef> all;
+    TextRangeRef whole = nullptr;
+    ATE::TextRunsIteratorRef at = nullptr;
+    ATETextDOM::Int32 from = 0, size = 0;
+    if (iterator.error || s.text.GetATETextRange(frame, &whole) || !whole) return false;
+    const bool read = !s.range.GetStart(whole, &from) && !s.range.GetSize(whole, &size) && !s.range.GetTextRunsIterator(whole, &at) && at;
+    if (read)
+        for (ATE::ATEBool8 done = false; !iterator->IsDone(at, &done) && !done; iterator->Next(at)) {
+            TextRangeRef run = nullptr;
+            if (iterator->Item(at, &run) || !run) break;
+            all.push_back(run);
+        }
+    if (at) iterator->Release(at);
+    s.range.Release(whole);
+    for (TextRangeRef run : all) {
+        ATE::CharFeaturesRef f = nullptr;
+        AIPathStyle style{};
+        AIPathStyleMap map{};
+        ATE::ATEBool8 assigned = false, first = true;
+        ATETextDOM::Int32 start = 0, length = 0;
+        bool inside = !s.range.GetStart(run, &start) && !s.range.GetSize(run, &length);
+        const ATETextDOM::Int32 a = (std::max)(start, from), b = (std::min)(start + length, from + size);
+        if (inside && a > start) inside = !s.range.SetStart(run, a);
+        if (inside && b < start + length) inside = !s.range.SetEnd(run, b);
+        if (inside && b > a && !s.range.GetUniqueCharFeatures(run, &f) && f && !s.atePaint.GetAIPathStyleAndMap(f, &style, &map) && map.strokePaint)
+            each(run, style, !s.features.GetFillFirst(f, &assigned, &first) && assigned && !first);
+        if (f) s.features.Release(f);
+        s.range.Release(run);
+    }
+    return read;
+}
+
+// The stroke that characters still have while it is switched off. Illustrator's path style then has none (no color, 1 pt),
+// whatever it was; only what is set on the characters themselves tells it (measured in 30.8.3 and 31.0.1, 2026-12-26):
+//   a color        the stroke has it (colored), or it is of the kind none: set to None by a script;
+//   no color       a style gives the stroke (it is switched off against that style), or it is black, the document's
+//                  default, and then its weight is set if it is not 1 pt; the color shows only while the stroke is on;
+//   none of these  no stroke ever, None set in a panel, or the default stroke, black and 1 pt, which leaves nothing
+//                  behind. So that one gets a weight of its own when it is switched off here (kOffWeight).
+struct Kept { bool any = false, colored = false, none = false; AIColor color{}; double width = 0; };
+Kept KeptStroke(const RouteSuites& s, TextRangeRef run) {
+    Kept k;
+    Suite<ATE::ApplicationPaintSuite> paints(s.basic, kApplicationPaintSuite, kApplicationPaintSuiteVersion);
+    ATE::CharFeaturesRef has = nullptr, own = nullptr;
+    ATE::ATEBool8 assigned = false, on = true, colored = false, against = false, weighed = false;
+    ATETextDOM::Float width = 0, ownWidth = 0;
+    if (!paints.error && !s.range.GetUniqueCharFeatures(run, &has) && has && !s.features.GetStroke(has, &assigned, &on) && assigned && !on &&
+        !s.features.GetLineWidth(has, &assigned, &width) && assigned && !s.range.GetUniqueLocalCharFeatures(run, &own) && own) {
+        ATE::ApplicationPaintRef paint = nullptr;
+        k.width = width;
+        // Only a color that is assigned may be converted: Illustrator dies of the reference it gives otherwise.
+        if (!s.features.GetStrokeColor(own, &colored, &paint) && colored && paint) {
+            k.any = k.colored = !s.atePaint.GetAIColor(paint, &k.color) && ColorSig(s.basic, k.color) != "x";
+            k.none = !k.any;
+        } else if (!colored) {
+            if (s.features.GetStroke(own, &against, &on)) against = false;
+            if (s.features.GetLineWidth(own, &weighed, &ownWidth)) weighed = false;
+            k.any = against ? !weighed || ownWidth != 1 : weighed;   // None in a panel leaves 1 pt beside a style's stroke
+        }
+        if (paint) paints->Release(paint);
+    }
+    if (own) s.features.Release(own);
+    if (has) s.features.Release(has);
+    return k;
+}
+// Whether the stroke that characters keep is the one with this signature: its weight, and its color where it is known.
+bool KeptIs(const RouteSuites& s, const Kept& k, const std::string& sig) {
+    const size_t w = sig.rfind('w');
+    if (!k.any || w == std::string::npos || w < 2) return false;
+    if (std::fabs(std::atof(sig.c_str() + w + 1) - k.width) > kOffWeight - 1 + .002) return false;
+    if (!k.colored) return true;
+    std::string color = sig.substr(1, w - 1);
+    if (color.back() == 'o') color.pop_back();   // overprint
+    const std::string mine = ColorSig(s.basic, k.color);
+    const char *a = mine.c_str(), *b = color.c_str();
+    while (*a && *b) {      // the same, but for the last digits of its numbers
+        if (std::isdigit(static_cast<unsigned char>(*a)) && std::isdigit(static_cast<unsigned char>(*b))) {
+            char *ea = nullptr, *eb = nullptr;
+            if (std::fabs(std::strtod(a, &ea) - std::strtod(b, &eb)) > kColorSlack) return false;
+            a = ea; b = eb;
+        } else if (*a++ != *b++) return false;
+    }
+    return !*a && !*b;
+}
+
+// Switches the stroke of these characters on or off. The default stroke gets kOffWeight while it is off.
+bool SetRunStroke(const RouteSuites& s, TextRangeRef run, bool stroke, int fillFirst = -1) {   // fillFirst: -1, as it is
+    ATE::CharFeaturesRef f = nullptr, was = nullptr;
+    ATE::ATEBool8 on = false, assigned = false, colored = false, weighed = false;
+    ATETextDOM::Float width = 0, weight = 0;
+    if (stroke) {
+        if (!s.range.GetUniqueCharFeatures(run, &was) && was && !s.features.GetLineWidth(was, &assigned, &width) && assigned && OffWeight(width)) weight = 1;
+    } else if (!s.range.GetUniqueLocalCharFeatures(run, &was) && was && !s.features.GetStroke(was, &assigned, &on) && assigned && on) {
+        Suite<ATE::ApplicationPaintSuite> paints(s.basic, kApplicationPaintSuite, kApplicationPaintSuiteVersion);
+        ATE::ApplicationPaintRef paint = nullptr;
+        if (!paints.error && !s.features.GetStrokeColor(was, &colored, &paint) && !colored && !s.features.GetLineWidth(was, &weighed, &width) && !weighed)
+            weight = static_cast<ATETextDOM::Float>(kOffWeight);
+        if (paint) paints->Release(paint);
+    }
+    if (was) s.features.Release(was);
+    ATE::ATEErr ate = s.features.Initialize(&f);
+    if (!ate && f) ate = s.features.SetStroke(f, stroke);
+    if (!ate && f && weight > 0) ate = s.features.SetLineWidth(f, weight);
+    if (!ate && f && fillFirst >= 0) ate = s.features.SetFillFirst(f, fillFirst != 0);
+    if (!ate && f) ate = s.range.ReplaceOrAddLocalCharFeatures(run, f);
+    if (f) s.features.Release(f);
+    return !ate && f;
+}
+
+// The color of the stroke that these characters show.
+bool StrokeColor(const RouteSuites& s, TextRangeRef run, AIColor& out) {
+    ATE::CharFeaturesRef f = nullptr;
+    AIPathStyle style{};
+    AIPathStyleMap map{};
+    const bool read = !s.range.GetUniqueCharFeatures(run, &f) && f && !s.atePaint.GetAIPathStyleAndMap(f, &style, &map) && map.strokePaint && style.strokePaint;
+    if (read) out = style.stroke.color;
+    if (f) s.features.Release(f);
+    return read;
+}
+
 // One character attribute over every frame: the stroke on or off, or FillFirst.
 bool SetFrameChars(const RouteSuites& s, AIArtHandle frame, bool fillFirst, bool on) {
+    // Run by run where the default stroke is among them; then all at once, which also reaches a frame without text.
+    if (!fillFirst) EachRun(s, frame, [&](TextRangeRef run, const AIPathStyle& has, bool) {
+        if (on ? OffWeight(KeptStroke(s, run).width) : has.strokePaint && has.stroke.width == 1) SetRunStroke(s, run, on);
+    });
     TextRangeRef r = nullptr;
     if (s.text.GetATETextRange(frame, &r) || !r) return false;
     ATE::CharFeaturesRef f = nullptr;
@@ -1556,73 +1694,16 @@ bool InRoutedStory(const RouteSuites& s, AIArtHandle frame) {
            ReadRouteRecord(s.art, s.dict, parent) != kRouteNone;
 }
 
-// Each run of a frame's characters, with its paint and whether its stroke is painted before its fill. All are read before
-// any is changed, which can cost the iterator its place. False when they cannot be read.
-template <class Each> bool EachRun(const RouteSuites& s, AIArtHandle frame, const Each& each) {
-    Suite<ATE::TextRunsIteratorSuite> iterator(s.basic, kTextRunsIteratorSuite, kTextRunsIteratorSuiteVersion);
-    std::vector<TextRangeRef> all;
-    TextRangeRef whole = nullptr;
-    ATE::TextRunsIteratorRef at = nullptr;
-    if (iterator.error || s.text.GetATETextRange(frame, &whole) || !whole) return false;
-    const bool read = !s.range.GetTextRunsIterator(whole, &at) && at;
-    if (read) {
-        for (ATE::ATEBool8 done = false; !iterator->IsDone(at, &done) && !done; iterator->Next(at)) {
-            TextRangeRef run = nullptr;
-            if (iterator->Item(at, &run) || !run) break;
-            all.push_back(run);
-        }
-        iterator->Release(at);
-    }
-    s.range.Release(whole);
-    for (TextRangeRef run : all) {
-        ATE::CharFeaturesRef f = nullptr;
-        AIPathStyle style{};
-        AIPathStyleMap map{};
-        ATE::ATEBool8 assigned = false, first = true;
-        ATETextDOM::Int32 size = 0;
-        if (!s.range.GetSize(run, &size) && size > 0 && !s.range.GetUniqueCharFeatures(run, &f) && f &&
-            !s.atePaint.GetAIPathStyleAndMap(f, &style, &map) && map.strokePaint)
-            each(run, style, !s.features.GetFillFirst(f, &assigned, &first) && assigned && !first);
-        if (f) s.features.Release(f);
-        s.range.Release(run);
-    }
-    return read;
-}
-// Whether these characters were ever given a stroke: its color set on them, or, for one that a character or paragraph
-// style gives and that is not set on them, a stroke other than the 1 pt black that text without any reads.
-bool StrokeSet(const RouteSuites& s, TextRangeRef run, const AIStrokeStyle& has) {
-    const AIColor& c = has.color;
-    const bool black = (c.kind == kGrayColor && c.c.g.gray == 0) || (c.kind == kThreeColor && c.c.rgb.red == 0 && c.c.rgb.green == 0 && c.c.rgb.blue == 0) ||
-                       (c.kind == kFourColor && c.c.f.black == 1);
-    if (!black || has.width != 1) return true;
-    ATE::CharFeaturesRef f = nullptr;
-    AIPathStyle style{};
-    AIPathStyleMap map{};
-    const bool set = !s.range.GetUniqueLocalCharFeatures(run, &f) && f && !s.atePaint.GetAIPathStyleAndMap(f, &style, &map) && map.stroke.color.kind;
-    if (f) s.features.Release(f);
-    return set;
-}
-bool SetRunStroke(const RouteSuites& s, TextRangeRef run, bool stroke, int fillFirst = -1) {   // fillFirst: -1, as it is
-    ATE::CharFeaturesRef f = nullptr;
-    ATE::ATEErr ate = s.features.Initialize(&f);
-    if (!ate && f) ate = s.features.SetStroke(f, stroke);
-    if (!ate && f && fillFirst >= 0) ate = s.features.SetFillFirst(f, fillFirst != 0);
-    if (!ate && f) ate = s.range.ReplaceOrAddLocalCharFeatures(run, f);
-    if (f) s.features.Release(f);
-    return !ate && f;
-}
-
 // Text that has flowed between the frames of a story since they were corrected keeps the attributes of its characters.
 // A stroke route has switched their strokes off, also those of the overset text, which the last frame's range holds. In
 // a frame that the route does not cover, threaded on since, for one, that text showed its fill only, and nothing gave
 // the stroke back (2026-12-25). So, for each of `frames`:
-//   not covered: characters whose stroke is off, but still set and one that the story shows elsewhere, under a route or
-//                on characters, or that of the group the frame was in (kGroupStroke), get it back, and the frame is
-//                corrected like any other from here;
+//   not covered: characters whose stroke is off, but still set (KeptStroke) and one that the story shows elsewhere, under
+//                a route or on characters, or that of the group the frame was in (kGroupStroke), get it back, and the
+//                frame is corrected like any other from here;
 //   covered:     characters that bring the route's own stroke with them give it up, or it would be drawn twice.
-// Every other character is left as it is: one that never had a stroke has no stroke color set, and None, set by hand,
-// leaves another one (gray black). So are frames that are released, locked, or hidden, and one whose route's stroke was
-// taken off or changed by hand (kHandStroke).
+// Every other character is left as it is, those without a stroke by choice or from the start among them. So are frames that
+// are released, locked, or hidden, and one whose route's stroke was taken off or changed by hand (kHandStroke).
 // `throughout`: each frame of their stories, not only `frames`. Returns those whose text got its stroke back.
 std::vector<AIArtHandle> SettleFlow(const RouteSuites& s, const std::vector<AIArtHandle>& frames, bool throughout = false) {
     std::vector<AIArtHandle> given;
@@ -1682,12 +1763,22 @@ std::vector<AIArtHandle> SettleFlow(const RouteSuites& s, const std::vector<AIAr
             // had turned it off.
             const bool behindFills = ReadRouteRecord(s.art, s.dict, f) == kRouteFillFirst;
             const std::string group = GroupStroke(s.art, s.dict, f);
-            bool any = false;
+            bool any = false, tried = false;
             EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool behind) {
                 if (has.strokePaint) return;
-                const auto from = one(has.stroke);
-                if ((from != shown.end() || (!group.empty() && StrokeSig(s.basic, has.stroke) == group)) && StrokeSet(s, run, has.stroke))
-                    any |= SetRunStroke(s, run, true, behindFills ? 0 : behind && from != shown.end() && from->route && FillFirstOffMarked(s, from->route) ? 1 : -1);
+                const Kept k = KeptStroke(s, run);
+                if (!k.any || (!k.colored && tried)) return;
+                auto from = std::find_if(shown.begin(), shown.end(), [&](const Shown& x) { return KeptIs(s, k, StrokeSig(s.basic, x.stroke)); });
+                if (from == shown.end() && !KeptIs(s, k, group)) return;
+                const int fillFirst = behindFills ? 0 : behind && from != shown.end() && from->route && FillFirstOffMarked(s, from->route) ? 1 : -1;
+                if (!SetRunStroke(s, run, true, fillFirst)) return;
+                if (!k.colored) {   // its color shows only now: off again when it is another one, and no further try in this frame
+                    Kept is = k;
+                    is.colored = StrokeColor(s, run, is.color);
+                    from = std::find_if(shown.begin(), shown.end(), [&](const Shown& x) { return KeptIs(s, is, StrokeSig(s.basic, x.stroke)); });
+                    if (!is.colored || (from == shown.end() && !KeptIs(s, is, group))) { SetRunStroke(s, run, false, fillFirst < 0 ? -1 : !behind); tried = true; return; }
+                }
+                any = true;
             });
             if (!any) continue;
             given.push_back(f);
@@ -1805,52 +1896,38 @@ ASErr Reroute(const RouteSuites& s, AIArtHandle target, bool& changed, bool& rel
     return kNoErr;
 }
 
-std::vector<AIArtHandle> StoryFrames(const RouteSuites& s, const std::vector<AIArtHandle>& frames) {   // every frame of their stories
-    std::vector<AIArtHandle> out;
-    Suite<AIMatchingArtSuite> matching(s.basic, kAIMatchingArtSuite, kAIMatchingArtVersion);
-    Suite<AIMdMemorySuite> memory(s.basic, kAIMdMemorySuite, kAIMdMemorySuiteVersion);
-    std::set<ai::int32> stories;
-    ai::int32 index = -1, n = 0;
-    for (AIArtHandle f : frames) if (!s.text.GetStoryIndex(f, &index) && index >= 0) stories.insert(index);
-    AIMatchingArtSpec spec(kTextFrameArt, 0, 0);
-    AIArtHandle** every = nullptr;
-    if (matching.error || memory.error || matching->GetMatchingArt(&spec, 1, &every, &n) || !every) return out;
-    for (ai::int32 i = 0; i < n; ++i) if (!s.text.GetStoryIndex((*every)[i], &index) && stories.count(index)) out.push_back((*every)[i]);
-    memory->MdMemoryDisposeHandle(reinterpret_cast<AIMdMemoryHandle>(every));
-    return out;
-}
-
-// The strokes that a stroke route switched off, on again in the frames it covers (or off, when that failed part-way).
-// Not those of all their characters: text without a stroke may have flowed in since, and got a stroke of its own here,
-// which SettleFlow then took for one of the story's and gave to the rest of that text (2026-12-26). The route's are known
-// by its color, which None by hand does not leave; the weight can have been changed in the Stroke panel, unseen. Those with
-// a color that another frame of the story shows are switched, too: they flowed in from there. When no character has the
-// route's color, it cannot be told from what they carry, and all are switched. Stops at a refusal; `done`: the frames before it.
-bool SwitchRouteStrokes(const RouteSuites& s, const std::vector<AIArtHandle>& frames, const std::string& sig, bool on, size_t& done) {
-    const auto color = [](const std::string& stroke) { return stroke.substr(0, stroke.rfind('w')); };
-    std::set<std::string> shown{color(BaseSig(sig))};
-    bool known = false, others = false;   // characters with the route's color; with another one
-    for (AIArtHandle f : frames)
-        EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool) {
-            if (StrokeSet(s, run, has.stroke)) (shown.count(color(StrokeSig(s.basic, has.stroke))) ? known : others) = true;
-        });
-    if (known && others)
-        for (AIArtHandle f : StoryFrames(s, frames)) {
-            AIArtHandle routed = f;
-            std::string own;
-            AIStrokeStyle stroke{};
-            if (std::find(frames.begin(), frames.end(), f) != frames.end() || (InRoutedStory(s, f) && s.art.GetArtParent(f, &routed))) continue;
-            if (ReadRouteRecord(s.art, s.dict, routed, &own) == kRouteStroke && RouteStroke(s, routed, own, stroke)) shown.insert(color(BaseSig(own)));
-            EachRun(s, f, [&](TextRangeRef, const AIPathStyle& has, bool) { if (has.strokePaint) shown.insert(color(StrokeSig(s.basic, has.stroke))); });
-        }
-    for (done = 0; done < frames.size(); ++done) {
+// The strokes that a stroke route switched off, on again in the frames it covers: those that their characters still have
+// (KeptStroke). Text without a stroke may have flowed in since; it got one of its own here, which SettleFlow then took for
+// one of the story's and gave to the rest of that text (2026-12-26). A default stroke that an earlier version switched off
+// looks like none: under a route of that stroke all characters get it, but for None, unless some are known to have one.
+// Stops at a refusal; `given`: the characters changed until then.
+struct GivenBack { AIArtHandle frame; ATETextDOM::Int32 from, to; };
+bool GiveStrokesBack(const RouteSuites& s, const std::vector<AIArtHandle>& frames, const std::string& sig, std::vector<GivenBack>& given) {
+    const std::string base = BaseSig(sig);
+    bool unmarked = base == "Sr0,0,0w1" || base == "Sf0,0,0,1w1";
+    if (unmarked)
+        for (AIArtHandle f : frames) EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool) { if (!has.strokePaint && KeptStroke(s, run).any) unmarked = false; });
+    for (AIArtHandle f : frames) {
         bool all = true;
-        const bool read = EachRun(s, frames[done], [&](TextRangeRef run, const AIPathStyle& has, bool) {
-            if (!has.strokePaint == on && (!known || (shown.count(color(StrokeSig(s.basic, has.stroke))) && StrokeSet(s, run, has.stroke)))) all = SetRunStroke(s, run, on) && all;
+        const bool read = EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool) {
+            if (has.strokePaint || !all) return;
+            const Kept k = KeptStroke(s, run);
+            if (!k.any && (!unmarked || k.none)) return;
+            GivenBack l{f, 0, 0};
+            all = !s.range.GetStart(run, &l.from) && !s.range.GetEnd(run, &l.to) && SetRunStroke(s, run, true);
+            if (all) given.push_back(l);
         });
-        if ((!read || !all) && !Blank(s, frames[done])) return false;
+        if ((!read || !all) && !Blank(s, f)) return false;
     }
     return true;
+}
+void TakeStrokesAgain(const RouteSuites& s, const std::vector<GivenBack>& given) {
+    for (const GivenBack& l : given) {
+        TextRangeRef r = nullptr;
+        if (s.text.GetATETextRange(l.frame, &r) || !r) continue;
+        if (!s.range.SetStart(r, l.from) && !s.range.SetEnd(r, l.to)) SetRunStroke(s, r, false);
+        s.range.Release(r);
+    }
 }
 
 // A route taken off (Correct Selection with its switch off, 2026-10-30): the route's field and
@@ -1938,11 +2015,13 @@ ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
         had.push_back(fs);
         return true;
     };
-    if (lifted) while (done < frames.size() && giveBack(frames[done])) ++done;
-    else if (kind == kRouteStroke) SwitchRouteStrokes(s, frames, sig, true, done);
-    if ((kind == kRouteStroke && done < frames.size()) || (e = s.styles.SetArtStyle(target, created)) != kNoErr) {
+    std::vector<GivenBack> given;
+    bool back = true;
+    if (lifted) { while (done < frames.size() && giveBack(frames[done])) ++done; back = done == frames.size(); }
+    else if (kind == kRouteStroke) back = GiveStrokesBack(s, frames, sig, given);
+    if (!back || (e = s.styles.SetArtStyle(target, created)) != kNoErr) {
         if (lifted) while (done-- > 0) s.styles.SetArtStyle(frames[done], had[done]);
-        else if (kind == kRouteStroke) SwitchRouteStrokes(s, frames, sig, false, done);
+        else TakeStrokesAgain(s, given);
         return e ? e : kBadParameterErr;
     }
     if (kind == kRouteStroke && !lifted) {
