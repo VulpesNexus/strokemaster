@@ -2430,6 +2430,25 @@ int main() {
             const Item* f = s.frames[0];
             Check(Letters(Extent(s.frames[0]))[0].stroke && Painted(f) == "1" && Released(art, dict, Handle(s.frames[0])) == sw.textMiter, "but as a mask it has its stroke where it shows");
         }
+        // And as Illustrator makes one (Object > Clipping Mask > Make): it takes the fill and the stroke off the characters itself.
+        {
+            start();
+            Story s = Flowing(1, 0, 60, {100});
+            Tick();
+            Tick();
+            for (Letter& l : s.frames[0]->words->text) NeverStroked(l);
+            art.ReorderArt(Handle(s.frames[0]), kPlaceInsideOnBottom, Handle(Put(page, Group(false))));
+            s.frames[0]->attributes |= kArtIsClipMask;
+            Edited(s.frames[0]);
+            Tick();
+            is(s, "0", "[1]", "a text made a mask is left without a stroke, and gets no other one");
+            for (Letter& l : s.frames[0]->words->text) { l.stroke = true; l.line.width = 7; }
+            Edited(s.frames[0]);
+            for (bool pressed : {false, true}) {
+                if (pressed) Press({s}); else Tick();
+                Check(Letters(Extent(s.frames[0]))[0].stroke && Painted(s) == "1", "one that it is given then stays on its characters");
+            }
+        }
         // 17: the text of a frame that no group can take flows back when it is deleted, with miter limits that no other frame had.
         for (int why = 0; why < 2; ++why) {
             start();
