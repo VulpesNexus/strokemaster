@@ -2713,6 +2713,7 @@ struct FixRecord {
     bool dashesByFix = false;   // ... and the fix turned the option on (not the user)
     bool reordered = false;     // the fix moved the fill above an Outside stroke (overlapping contours)
     std::set<long> charLimits;  // every limit a frame's text runs carry after the fix, in thousandths
+    std::set<long> storyLimits; // ... and those of its story's other frames, whose text it may take when one is deleted (FixItems)
     // The user's own limit, the one the rulings are judged against (within it a glyph tip is
     // trimmed, past it only a whole point is kept): the limit before the fix first changed it.
     // Without it, a later fix would take the limit it wrote for the user's and judge again.
@@ -3264,6 +3265,7 @@ constexpr char kRecordLimit[] = "StrokeMasterLimit";
 constexpr char kRecordPathfinder[] = "StrokeMasterPathfinder";
 constexpr char kRecordDashes[] = "StrokeMasterDashes";
 constexpr char kRecordCharLimits[] = "StrokeMasterCharLimits";
+constexpr char kRecordStoryLimits[] = "StrokeMasterStoryLimits";
 constexpr char kRecordUserLimit[] = "StrokeMasterUserLimit";
 constexpr char kRecordCharUserLimit[] = "StrokeMasterCharUserLimit";
 constexpr char kRecordDashesByFix[] = "StrokeMasterDashesByFix";
@@ -3309,7 +3311,7 @@ void Mark(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item
 void Unmark(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item) {
     AIDictionaryRef d = nullptr;
     if (art.GetDictionary(item, &d) || !d) return;
-    for (const char* k : {kNativeMark, kRecordLimit, kRecordPathfinder, kRecordDashes, kRecordCharLimits, kRecordUserLimit,
+    for (const char* k : {kNativeMark, kRecordLimit, kRecordPathfinder, kRecordDashes, kRecordCharLimits, kRecordStoryLimits, kRecordUserLimit,
                           kRecordCharUserLimit, kRecordDashesByFix, kRecordReordered, kRecordFieldLimits, kRecordFieldUser,
                           kRecordOrder, kRecordOrderBefore})
         dict.DeleteEntry(d, dict.Key(k));
@@ -3356,6 +3358,9 @@ bool Marked(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle it
         const char* text = nullptr;
         if (!dict.GetStringEntry(d, dict.Key(kRecordCharLimits), &text) && text)
             for (const char* q = text; *q;) { char* end = nullptr; const long n = std::strtol(q, &end, 10); if (end == q) break; rec->charLimits.insert(n); q = *end == ',' ? end + 1 : end; }
+        text = nullptr;
+        if (!dict.GetStringEntry(d, dict.Key(kRecordStoryLimits), &text) && text)
+            for (const char* q = text; *q;) { char* end = nullptr; const long n = std::strtol(q, &end, 10); if (end == q) break; rec->storyLimits.insert(n); q = *end == ',' ? end + 1 : end; }
         text = nullptr;
         if (!dict.GetStringEntry(d, dict.Key(kRecordFieldLimits), &text) && text)
             for (const char* q = text; *q;) { char* end = nullptr; const long n = std::strtol(q, &end, 10); if (end == q) break; rec->fieldLimits.insert(n); q = *end == ',' ? end + 1 : end; }
@@ -4022,7 +4027,9 @@ void StoryLimits(SPBasicSuite* basic, const FixSuites& s, AIArtHandle frame, Fix
     Suite<AIMatchingArtSuite> matching(basic, kAIMatchingArtSuite, kAIMatchingArtVersion);
     Suite<AIMdMemorySuite> memory(basic, kAIMdMemorySuite, kAIMdMemorySuiteVersion);
     ai::int32 index = -1;
-    if (dict.error || matching.error || memory.error || rec.charLimits.empty() || s.text.GetStoryIndex(frame, &index) || index < 0) return;
+    if (rec.charLimits.empty()) return;
+    rec.charLimits.insert(rec.storyLimits.begin(), rec.storyLimits.end());
+    if (dict.error || matching.error || memory.error || s.text.GetStoryIndex(frame, &index) || index < 0) return;
     AIMatchingArtSpec spec(kTextFrameArt, 0, 0);
     AIArtHandle** every = nullptr;
     ai::int32 n = 0;
@@ -4038,6 +4045,43 @@ void StoryLimits(SPBasicSuite* basic, const FixSuites& s, AIArtHandle frame, Fix
     }
     memory->MdMemoryDisposeHandle(reinterpret_cast<AIMdMemoryHandle>(every));
     if (frames > 1) rec.charLimits.insert(all.begin(), all.end());
+}
+
+// Each corrected frame of the stories of `items` keeps the limits that all of them recorded. Those of a frame deleted later
+// would be known to none, and the text that flows back from it was taken for changed by hand (2026-12-26).
+void RecordStoryLimits(SPBasicSuite* basic, const FixSuites& s, const AIDictionarySuite& dict, const std::vector<AIArtHandle>& items) {
+    Suite<AIMatchingArtSuite> matching(basic, kAIMatchingArtSuite, kAIMatchingArtVersion);
+    Suite<AIMdMemorySuite> memory(basic, kAIMdMemorySuite, kAIMdMemorySuiteVersion);
+    std::map<ai::int32, std::vector<std::pair<AIArtHandle, std::set<long>>>> stories;   // the marked frames, and what each has of the others
+    for (AIArtHandle a : items) {
+        short type = kUnknownArt;
+        ai::int32 index = -1;
+        if (!s.art.GetArtType(a, &type) && type == kTextFrameArt && !s.text.GetStoryIndex(a, &index) && index >= 0) stories[index];
+    }
+    AIMatchingArtSpec spec(kTextFrameArt, 0, 0);
+    AIArtHandle** every = nullptr;
+    ai::int32 n = 0;
+    if (stories.empty() || matching.error || memory.error || matching->GetMatchingArt(&spec, 1, &every, &n) || !every) return;
+    std::map<ai::int32, std::set<long>> all;
+    for (ai::int32 i = 0; i < n; ++i) {
+        ai::int32 index = -1;
+        FixRecord r;
+        if (s.text.GetStoryIndex((*every)[i], &index) || !stories.count(index) || !Marked(s.art, dict, (*every)[i], &r)) continue;
+        stories[index].push_back({(*every)[i], r.storyLimits});
+        all[index].insert(r.charLimits.begin(), r.charLimits.end());
+    }
+    memory->MdMemoryDisposeHandle(reinterpret_cast<AIMdMemoryHandle>(every));
+    for (const auto& [index, frames] : stories)
+        for (const auto& [f, had] : frames) {
+            const std::set<long> now = frames.size() > 1 ? all[index] : std::set<long>{};
+            AIDictionaryRef d = nullptr;
+            if (now == had || s.art.GetDictionary(f, &d) || !d) continue;
+            std::string limits;
+            for (long v : now) { if (!limits.empty()) limits += ","; limits += std::to_string(v); }
+            if (now.empty()) dict.DeleteEntry(d, dict.Key(kRecordStoryLimits));
+            else dict.SetStringEntry(d, dict.Key(kRecordStoryLimits), limits.c_str());
+            dict.Release(d);
+        }
 }
 
 // The miter limits of a story group's strokes below its Contents, as kGroupLimits records them.
@@ -4335,6 +4379,7 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
         if (!hasPrior || !(rec == prior)) Mark(s.art, *dict.operator&(), items[i], rec);
         if (!err && done) done->push_back(items[i]);
     }
+    RecordStoryLimits(basic, s, *dict.operator&(), items);
     st.failed = failed;
     st.gate = failed ? "partial" : "fixed";
     return failed ? first : kNoErr;
@@ -4485,8 +4530,10 @@ std::vector<AIArtHandle> ReleaseOverridden(SPBasicSuite* basic, const FixSuites&
         short type = kUnknownArt;
         if (!s.art.GetArtType(a, &type) && type != kGroupArt && Marked(s.art, *dict.operator&(), a, &prior)) {
             ai::int32 index = -1;
-            if (type == kTextFrameArt && !prior.charLimits.empty() && !s.text.GetStoryIndex(a, &index) && storyLimits.count(index))
-                prior.charLimits = storyLimits[index];
+            if (type == kTextFrameArt && !prior.charLimits.empty()) {
+                prior.charLimits.insert(prior.storyLimits.begin(), prior.storyLimits.end());
+                if (!s.text.GetStoryIndex(a, &index) && storyLimits.count(index)) prior.charLimits.insert(storyLimits[index].begin(), storyLimits[index].end());
+            }
             if (Overridden(basic, s, a, prior)) {
                 Unmark(s.art, *dict.operator&(), a);
                 MarkReleased(s.art, *dict.operator&(), a);

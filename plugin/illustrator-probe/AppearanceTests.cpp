@@ -2301,6 +2301,21 @@ int main() {
             const Item* f = s.frames[0];
             Check(Letters(Extent(s.frames[0]))[0].stroke && Painted(f) == "1" && Released(art, dict, Handle(s.frames[0])) == sw.textMiter, "but as a mask it has its stroke where it shows");
         }
+        // 17: the text of a frame that no group can take flows back when it is deleted, with miter limits that no other frame had.
+        for (int why = 0; why < 2; ++why) {
+            start();
+            Story s = Flowing(1, 0, 60, {15});
+            Tick();
+            Tick();
+            Item* f = Further(s, 100);
+            if (why) f->style->post.push_back(new Effect{"Adobe Drop Shadow", new Dict}); else f->opacity = .5;
+            Tick();
+            Tick();
+            Deleted(s, f);
+            Tick();
+            Tick();
+            Check(Painted(s) == "1" && !Released(art, dict, Handle(s.frames[0])), "which are not taken for limits set by hand");
+        }
         sw = was;
     }
     std::cout << "appearance: " << checks << " checks passed\n";
