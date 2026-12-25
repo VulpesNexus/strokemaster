@@ -6488,7 +6488,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
     }
     std::map<ai::int32, std::vector<AIArtHandle>> byStory;
     std::vector<AIArtHandle> routedGroups;
-    std::vector<std::vector<AIArtHandle>> joins;   // stories to be grouped together, taken out of the groups they had
+    std::vector<std::vector<AIArtHandle>> joins;   // stories to be grouped together, taken out of any groups they had
     bool partial = false;
     // The children of a parent, top first.
     auto children = [&](AIArtHandle parent) {
@@ -6580,104 +6580,151 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             c.refusal = "correct.unroute";
             return false;
         };
-        // Across other text objects: stories that overlap (visible bounds) while one of them at least
-        // has a group already. Automatic correction gives every threaded story its own, and the group
-        // kept them apart ever after (2026-12-25). Those groups are taken apart, and the stories grouped
-        // below like stories never corrected; but only when that grouping can take them and nothing set
-        // by hand would be lost with a group. A group or a loose text that cannot be joined is left out,
-        // so it neither costs the others their groups nor keeps them apart.
-        if (sw.textBehind && sw.textStory && sw.textStories && !gNoSeparate && !routedGroups.empty() && !blend.error) {
-            struct Unit { AIArtHandle group, parent; std::vector<AIArtHandle> frames; AIRealRect box; size_t set; bool fits; };
-            std::vector<Unit> units;
+        // Across other text objects: stories that go into one group together. First those that overlap
+        // (visible bounds), whether they have groups already or not: automatic correction gives every
+        // threaded story its own, and the group kept them apart ever after (2026-12-25). Then, when
+        // Correct Selection was pressed, the stories without a group, wherever they lie. Groups are
+        // taken apart for it, but only when the new group can take everything and nothing set by hand
+        // would be lost. What cannot be joined is left out, and keeps others apart only where it shows
+        // between them. Planned to its end before anything is changed: one press leaves nothing for
+        // the next to join.
+        if (sw.textBehind && sw.textStory && sw.textStories && !gNoSeparate && !blend.error) {
+            struct Set {
+                AIArtHandle parent = nullptr;               // none: not one parent, or a story with a part elsewhere
+                std::vector<AIArtHandle> groups, loose, frames;   // frames: the groups' and the loose ones
+                std::set<ai::int32> stories;
+                std::vector<AIRealRect> boxes;              // one, once the set is to be one group
+                int fits = -1;                              // whether each piece could be regrouped; -1: not looked at yet
+                bool together = false;
+            };
+            std::vector<Set> sets;
             for (AIArtHandle g : routedGroups) {
+                Set s;
                 AIRealRect r{};
-                AIArtHandle parent = nullptr;
-                if (A.GetArtBounds(g, &r) || A.GetArtParent(g, &parent)) continue;
-                units.push_back({g, parent, RouteFrames(A, g), r, units.size(), false});
+                if (A.GetArtBounds(g, &r) || A.GetArtParent(g, &s.parent)) continue;
+                s.groups = {g};
+                s.frames = RouteFrames(A, g);
+                for (AIArtHandle f : s.frames) s.stories.insert(storyOf(f));
+                s.boxes = {r};
+                sets.push_back(std::move(s));
             }
+            const auto cover = [](const std::vector<AIRealRect>& boxes) {
+                AIRealRect all = boxes[0];
+                for (const AIRealRect& r : boxes) {
+                    all.left = (std::min)(all.left, r.left); all.right = (std::max)(all.right, r.right);
+                    all.bottom = (std::min)(all.bottom, r.bottom); all.top = (std::max)(all.top, r.top);
+                }
+                return all;
+            };
             std::map<std::pair<AIArtHandle, ai::int32>, size_t> loose;
             for (AIArtHandle f : rest) {
                 const ai::int32 index = storyOf(f);
                 AIRealRect r{};
                 AIArtHandle parent = nullptr;
                 if (index < 0 || A.GetArtBounds(f, &r) || A.GetArtParent(f, &parent)) continue;
-                const auto at = loose.find({parent, index});
-                if (at == loose.end()) {
-                    loose[{parent, index}] = units.size();
-                    units.push_back({nullptr, parent, {f}, r, units.size(), false});
-                    continue;
-                }
-                Unit& u = units[at->second];
-                u.frames.push_back(f);
-                u.box.left = (std::min)(u.box.left, r.left); u.box.right = (std::max)(u.box.right, r.right);
-                u.box.bottom = (std::min)(u.box.bottom, r.bottom); u.box.top = (std::max)(u.box.top, r.top);
+                const auto [at, first] = loose.insert({{parent, index}, sets.size()});
+                if (first) { sets.emplace_back(); sets.back().parent = parent; sets.back().stories = {index}; }
+                Set& s = sets[at->second];
+                s.loose.push_back(f);
+                s.frames.push_back(f);
+                s.boxes.push_back(r);
+                s.boxes = {cover(s.boxes)};
             }
-            std::vector<std::pair<size_t, size_t>> pairs;   // of units that overlap
-            for (size_t i = 0; i < units.size(); ++i)
-                for (size_t j = i + 1; j < units.size(); ++j) {
-                    const AIRealRect &a = units[i].box, &b = units[j].box;
-                    if (units[i].parent == units[j].parent && (std::min)(a.right, b.right) > (std::max)(a.left, b.left) &&
-                        (std::min)(a.top, b.top) > (std::max)(a.bottom, b.bottom)) {
-                        pairs.push_back({i, j});
-                        units[i].fits = units[j].fits = true;
+            const auto absorb = [](Set& a, Set& b) {
+                if (a.parent != b.parent) a.parent = nullptr;
+                a.groups.insert(a.groups.end(), b.groups.begin(), b.groups.end());
+                a.loose.insert(a.loose.end(), b.loose.begin(), b.loose.end());
+                a.frames.insert(a.frames.end(), b.frames.begin(), b.frames.end());
+                a.stories.insert(b.stories.begin(), b.stories.end());
+                a.boxes.insert(a.boxes.end(), b.boxes.begin(), b.boxes.end());
+                b = Set{};
+            };
+            const auto fits = [&](Set& s) {
+                if (s.fits < 0)
+                    s.fits = s.parent && s.frames.size() <= 64 && std::all_of(s.groups.begin(), s.groups.end(), movable) &&
+                             std::all_of(s.loose.begin(), s.loose.end(), groupable);
+                return s.fits == 1;
+            };
+            // What lies beside one another in a parent, top first, and what of it draws nothing.
+            struct Row { std::vector<AIArtHandle> items; std::map<AIArtHandle, size_t> at; std::vector<int> invisible; };
+            std::map<AIArtHandle, Row> rows;
+            const auto unseen = [&](Row& row, size_t i) {
+                if (row.invisible[i] < 0)
+                    row.invisible[i] = correct_detail::Invisible(message.basic, A, *paint.operator&(), *text.operator&(), *range.operator&(), row.items[i]);
+                return row.invisible[i] == 1;
+            };
+            // Whether nothing visible lies between the pieces of these sets.
+            const auto beside = [&](AIArtHandle parent, const std::vector<const Set*>& of) {
+                Row& row = rows[parent];
+                if (row.items.empty()) {
+                    row.items = children(parent);
+                    row.invisible.assign(row.items.size(), -1);
+                    for (size_t i = 0; i < row.items.size(); ++i) row.at[row.items[i]] = i;
+                }
+                std::set<size_t> own;
+                for (const Set* s : of)
+                    for (const auto* pieces : {&s->groups, &s->loose})
+                        for (AIArtHandle a : *pieces) {
+                            const auto at = row.at.find(a);
+                            if (at == row.at.end()) return false;
+                            own.insert(at->second);
+                        }
+                for (size_t i = *own.begin(); i < *own.rbegin(); ++i) if (!own.count(i) && !unseen(row, i)) return false;
+                return true;
+            };
+            // The pieces of one story go together or not at all, and only with the whole story.
+            std::map<ai::int32, size_t> holder;
+            for (size_t i = 0; i < sets.size(); ++i)
+                for (ai::int32 id : std::set<ai::int32>(sets[i].stories)) {
+                    const size_t k = holder.insert({id, i}).first->second;
+                    if (k != i) absorb(sets[i], sets[k]);
+                    for (ai::int32 now : sets[i].stories) holder[now] = i;
+                }
+            sets.erase(std::remove_if(sets.begin(), sets.end(), [](const Set& s) { return s.frames.empty(); }), sets.end());
+            for (Set& s : sets) {
+                if (!whole(s.frames)) s.parent = nullptr;
+                if (s.groups.size() + s.loose.size() < 2 || s.groups.empty() || !fits(s) || !beside(s.parent, {&s}) || !oneField(s.frames)) continue;
+                s.together = true;   // a story group and further frames of its stories
+                s.boxes = {cover(s.boxes)};
+            }
+            const auto overlap = [](const Set& a, const Set& b) {
+                for (const AIRealRect& p : a.boxes)
+                    for (const AIRealRect& q : b.boxes)
+                        if ((std::min)(p.right, q.right) > (std::max)(p.left, q.left) && (std::min)(p.top, q.top) > (std::max)(p.bottom, q.bottom)) return true;
+                return false;
+            };
+            // Joins every pair that can be: those that overlap, or (`apart`) those without a group.
+            const auto pass = [&](bool apart) {
+                bool any = false;
+                for (size_t i = 0; i < sets.size(); ++i)
+                    for (size_t j = i + 1; j < sets.size(); ++j) {
+                        Set &a = sets[i], &b = sets[j];
+                        if (!a.parent || a.parent != b.parent || a.frames.size() + b.frames.size() > 64 ||
+                            !(apart ? a.groups.empty() && b.groups.empty() : overlap(a, b)) || !fits(a) || !fits(b) || !beside(a.parent, {&a, &b}))
+                            continue;
+                        std::vector<AIArtHandle> all = a.frames;
+                        all.insert(all.end(), b.frames.begin(), b.frames.end());
+                        if (!oneField(all)) continue;
+                        absorb(a, b);
+                        a.together = true;
+                        a.boxes = {cover(a.boxes)};
+                        any = true;
                     }
-                }
-            for (Unit& u : units)
-                if (u.fits) u.fits = u.group ? movable(u.group) : std::all_of(u.frames.begin(), u.frames.end(), groupable);
-            // Nor can a story be joined of which a part is elsewhere.
-            for (bool again = true; again;) {
-                again = false;
-                std::map<ai::int32, int> had;
-                for (const Unit& u : units) if (u.fits) for (AIArtHandle f : u.frames) ++had[storyOf(f)];
-                const auto part = [&](AIArtHandle f) { const ai::int32 id = storyOf(f); return had[id] != storyTotal[id]; };
-                for (Unit& u : units)
-                    if (u.fits && std::any_of(u.frames.begin(), u.frames.end(), part)) {
-                        u.fits = false;
-                        again = true;
-                    }
-            }
-            for (const auto& [i, j] : pairs) {
-                const size_t from = units[j].set, to = units[i].set;
-                if (units[i].fits && units[j].fits && from != to) for (Unit& u : units) if (u.set == from) u.set = to;
-            }
-            std::map<size_t, std::vector<const Unit*>> sets;
-            for (const Unit& u : units) if (u.fits) sets[u.set].push_back(&u);
-            for (const auto& entry : sets) {
-                const auto& set = entry.second;
-                std::vector<AIArtHandle> all, tops;   // every frame, and what lies beside one another: groups and loose frames
-                size_t grouped = 0, lifted = 0;
-                for (const Unit* u : set) {
-                    all.insert(all.end(), u->frames.begin(), u->frames.end());
-                    if (!u->group) { tops.insert(tops.end(), u->frames.begin(), u->frames.end()); continue; }
-                    tops.push_back(u->group);
-                    ++grouped;
-                    std::string sig;
-                    ReadRouteRecord(A, *dictionary.operator&(), u->group, &sig);
-                    if (sig.find(kLiftedSig) != std::string::npos) ++lifted;
-                }
-                if (!grouped || set.size() < 2 || all.size() > 64 || (lifted && (lifted != set.size() || !sw.appearanceStrokes))) continue;
-                // Whole stories, two at least.
-                std::set<ai::int32> ids;
-                for (AIArtHandle f : all) ids.insert(storyOf(f));
-                if (ids.size() < 2 || !whole(all) || !set[0]->parent) continue;
-                // Beside one another, with nothing visible between them.
-                const auto sibs = children(set[0]->parent);
-                size_t first = sibs.size(), last = 0, found = 0;
-                for (size_t i = 0; i < sibs.size(); ++i)
-                    if (std::find(tops.begin(), tops.end(), sibs[i]) != tops.end()) { first = (std::min)(first, i); last = i; ++found; }
-                bool fits = found == tops.size();
-                for (size_t i = first; fits && i <= last; ++i)
-                    fits = std::find(tops.begin(), tops.end(), sibs[i]) != tops.end() ||
-                           correct_detail::Invisible(message.basic, A, *paint.operator&(), *text.operator&(), *range.operator&(), sibs[i]);
-                if (!fits || !oneField(all)) continue;
-                std::vector<AIArtHandle> loosened;
-                for (const Unit* u : set) {
-                    if (!u->group) { loosened.insert(loosened.end(), u->frames.begin(), u->frames.end()); continue; }
-                    if (!unroute(u->group)) continue;   // stays a group, as it was
-                    routedGroups.erase(std::find(routedGroups.begin(), routedGroups.end(), u->group));
-                    const auto out = takeApart(u->group);
+                return any;
+            };
+            do { while (pass(false)) {} } while (!gAutomatic && pass(true));
+            for (const Set& s : sets) {
+                if (!s.together || s.stories.size() < 2) continue;
+                std::vector<AIArtHandle> loosened = s.loose;
+                bool taken = s.groups.empty();
+                for (AIArtHandle g : s.groups) {
+                    if (!unroute(g)) break;   // it stays a group, as it was, and so do those after it
+                    taken = true;
+                    routedGroups.erase(std::find(routedGroups.begin(), routedGroups.end(), g));
+                    const auto out = takeApart(g);
                     loosened.insert(loosened.end(), out.begin(), out.end());
                 }
+                if (!taken) continue;
                 for (AIArtHandle f : loosened) rest.erase(std::remove(rest.begin(), rest.end(), f), rest.end());
                 joins.push_back(std::move(loosened));
             }
@@ -6847,42 +6894,31 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         if (visible) ++c.split;
         return any;
     };
-    // The stories taken out of their groups above to be together; one by one below when a group refuses them.
+    // The stories to be together; one by one below when Illustrator refuses their group.
     for (const auto& set : joins) {
         std::set<ai::int32> ids;
         for (AIArtHandle f : set) { ai::int32 index = -1; if (!text->GetStoryIndex(f, &index)) ids.insert(index); }
         const size_t before = lone.size();
         if (groupStories(set, true)) { c.stories += static_cast<int>(ids.size()); continue; }
+        partial = true;
         lone.resize(before);
         for (AIArtHandle f : set) { ai::int32 index = -1; if (!text->GetStoryIndex(f, &index) && index >= 0) byStory[index].push_back(f); }
     }
-    std::vector<ai::int32> complete;
-    // Stories selected whole, one-frame stories too: those take part in Across separate stories
-    // (two one-frame stories were never grouped, hand test 14, 2026-10-30).
+    std::vector<ai::int32> complete;   // stories selected whole
     for (auto& [index, list] : byStory) {
         if (sw.textStory && storyTotal[index] == static_cast<int>(list.size())) complete.push_back(index);
         else for (AIArtHandle f : list) lone.push_back(f);
     }
-    bool separateDone = false;
-    if (sw.textBehind && sw.textStory && sw.textStories && complete.size() >= 2 && !gNoSeparate) {
-        std::vector<AIArtHandle> set;
-        for (ai::int32 index : complete) for (AIArtHandle f : byStory[index]) set.push_back(f);
-        const size_t before = lone.size();
-        separateDone = groupStories(set, true);
-        if (separateDone) c.stories += static_cast<int>(complete.size());
-        else lone.resize(before);
-    }
-    if (!separateDone)
-        for (ai::int32 index : complete) {
-            if (!sw.textBehind || byStory[index].size() < 2) { for (AIArtHandle f : byStory[index]) lone.push_back(f); continue; }
-            if (groupStories(byStory[index], false)) ++c.stories;
-            else for (AIArtHandle f : byStory[index]) {
-                bool inGroup = false;
-                AIArtHandle p = nullptr;
-                if (!A.GetArtParent(f, &p)) for (AIArtHandle g : groups) inGroup = inGroup || p == g;
-                if (!inGroup && std::find(lone.begin(), lone.end(), f) == lone.end()) lone.push_back(f);
-            }
+    for (ai::int32 index : complete) {
+        if (!sw.textBehind || byStory[index].size() < 2) { for (AIArtHandle f : byStory[index]) lone.push_back(f); continue; }
+        if (groupStories(byStory[index], false)) ++c.stories;
+        else for (AIArtHandle f : byStory[index]) {
+            bool inGroup = false;
+            AIArtHandle p = nullptr;
+            if (!A.GetArtParent(f, &p)) for (AIArtHandle g : groups) inGroup = inGroup || p == g;
+            if (!inGroup && std::find(lone.begin(), lone.end(), f) == lone.end()) lone.push_back(f);
         }
+    }
     c.frames = static_cast<int>(lone.size());
     c.paths = static_cast<int>(paths.size());
     if (sw.textBehind && !lone.empty()) {

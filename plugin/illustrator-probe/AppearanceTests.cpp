@@ -999,6 +999,87 @@ int main() {
                 if (automatic) SwitchChanged(); else Press({s[0], s[1], loose});
                 Check(s[0].frames[0]->parent == g, "and the next pass leaves that group as it is");
             }
+        // What cannot be joined does not keep the others apart, unless it shows between them, and a
+        // second press leaves everything as it is, as does a changed switch.
+        const auto settles = [&](const char* what, const std::vector<Story>& s, const std::string& as, bool automatic = false) {
+            for (int again = 0; again < 3; ++again) {
+                if (automatic || again == 2) SwitchChanged(); else Press(s);
+                if (Tree() != as) std::cerr << Tree() << " after pass " << again + 1 << ", not " << as << '\n';
+                Check(Tree() == as, what);
+            }
+        };
+        const auto on = [](Item* x, size_t at) { x->parent = page; page->children.insert(page->children.begin() + at, x); };
+        const auto shapeOf = [] { return Path({{0, 0}, {9, 0}, {9, 9}}, StrokeOverFill(StrokeField(1, 4))); };
+        for (bool automatic : {false, true}) {
+            const auto over = [&](int index, double gray, int count, bool grouped) {   // two overlapping groups, and a third story over them
+                auto s = two();
+                s.push_back(Threaded(index, 1000, gray, count));
+                if (grouped) Press({s[2]}, true);
+                MoveTo(s[1], 30);
+                MoveTo(s[2], 60);
+                return s;
+            };
+            // With Close holes off, one fill may cover different strokes where all fills are alike; here they are not.
+            settles("a loose text of another stroke color does not keep two groups apart", over(3, .8, 1, false), "3 [2 2 1 1]", automatic);
+            settles("nor does a group of another stroke color", over(3, .8, 2, true), "[3 3] [2 2 1 1]", automatic);
+            {
+                auto s = over(3, .5, 1, false);
+                s[2].frames[0]->charStroke = false;
+                settles("nor a loose text without a stroke", s, "3 [2 2 1 1]", automatic);
+                Check(!Stroked(s[2].frames[0]), "which gets none");
+            }
+            {
+                auto s = over(3, .5, 2, true);
+                on(shapeOf(), 1);
+                settles("nor a group above a shape", s, "[3 3] x [2 2 1 1]", automatic);
+            }
+            {
+                auto s = over(3, .5, 63, true);
+                std::string many = "3";
+                for (int i = 1; i < 63; ++i) many += " 3";
+                settles("nor a group with 63 frames, which would make more than 64", s, "[" + many + "] [2 2 1 1]", automatic);
+            }
+        }
+        // Stories never corrected, and far away a text that cannot share their group.
+        for (int count : {1, 2})
+            for (int kind = 0; kind < 4; ++kind) {
+                page = Group(true);
+                std::vector<Story> s{Threaded(1, 0, .5, count), Threaded(2, 30, .5, count), Threaded(3, 3000, kind == 1 ? .8 : .5, 1)};
+                Item* lone = s[2].frames[0];
+                if (kind == 0) lone->opacity = .5;
+                if (kind == 2) lone->charStroke = false;
+                if (kind == 3) on(shapeOf(), 1);
+                const std::string pair = count == 1 ? "[2 1]" : "[2 2 1 1]";
+                settles("two stories never corrected are joined at the first press, whatever a text elsewhere is like", s, (kind == 3 ? "3 x " : "3 ") + pair);
+            }
+        // Correct Selection groups loose stories that lie apart too, as many as can share a group.
+        {
+            page = Group(true);
+            std::vector<Story> s{Threaded(1, 0, .5, 1), Threaded(2, 500, .5, 1), Threaded(3, 1000, .5, 1)};
+            settles("loose texts that lie apart share a group", s, "[3 2 1]");
+            page = Group(true);
+            s = {Threaded(1, 0), Threaded(2, 500, .5, 1), Threaded(3, 1000, .5, 1), Threaded(4, 2000, .8)};
+            settles("all but one of another stroke color", s, "[4 4] [3 2 1 1]");
+            // Two loose texts to the left and the right of a group: the group they make covers it.
+            page = Group(true);
+            s = {Threaded(1, 500)};
+            Press(s, true);
+            s.push_back(Threaded(2, 0, .5, 1));
+            s.push_back(Threaded(3, 1000, .5, 1));
+            settles("a group that another covers only once that is made is joined at the same press", s, "[3 2 1 1]");
+            page = Group(true);
+            s = {Threaded(1, 0), Threaded(2, 500)};
+            for (const Story& each : s) Press({each}, true);
+            s.push_back(Threaded(3, 1000));
+            settles("groups that lie apart are left so", s, "[3 3] [2 2] [1 1]");
+        }
+        // A frame threaded on to one of two overlapping groups, but far from both.
+        {
+            auto s = two();
+            MoveTo(s[1], 30);
+            s[0].frames.push_back(Threaded(1, 3000, .5, 1).frames[0]);
+            settles("a further frame of a story comes along", s, "[1 2 2 1 1]");
+        }
         // Nor does a group that has to stay, or a story of which a frame was not selected.
         {
             page = Group(true);
