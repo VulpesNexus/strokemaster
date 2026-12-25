@@ -42,7 +42,7 @@ The test plan of the version, run the same day with the same build, found one mo
 
 4. **Threaded stories that overlap could not be joined once each had a group of its own.** *Correct Selection* and the *Across other text objects* switch left the groups apart, and the upper story's strokes covered the lower story's letters. Since *region-prep-52*, automatic correction gives every threaded story its own group, so every such pair was affected; in 1.2.0, only stories corrected one by one were.
 
-*region-prep-53* corrects all four: there are no tip fills on open contours or under the *Round Corners* effect, and overlapping stories are joined. Its automated suites, which run against an imitation of Illustrator, check each correction; how the results look in Illustrator has not been checked yet. The baseline above keeps the raised values of census 12 and 13, and the comparison only reports rises, so a certification of *region-prep-53* has to look at these rows itself.
+*region-prep-53* corrects all four: there are no tip fills on open contours or under the *Round Corners* effect, and overlapping stories are joined, [with exceptions](WHAT_TO_KNOW.md#illustrator) such as a group or a text that was given an opacity of its own. Its automated suites, which run against an imitation of Illustrator, check each correction; how the results look in Illustrator has not been checked yet. The baseline above keeps the raised values of census 12 and 13, and the comparison only reports rises, so a certification of *region-prep-53* has to look at these rows itself.
 
 ## Not covered
 

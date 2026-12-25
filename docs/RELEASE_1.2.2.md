@@ -19,7 +19,7 @@ Take the archive for the Illustrator version in use; with both installed, each g
 - Shapes that only share a layer are no longer treated as the letters of one word.
 - Closed paths of two points are corrected, and no longer keep the rest of a letter from being corrected.
 - Turning off *Strokes added through the Appearance panel* puts the strokes back.
-- Automatic correction no longer groups threaded stories that lie apart. With *Across other text objects* on, *Correct Selection* or a changed switch joins the stories that overlap, also when each already has a group of its own.
+- Automatic correction no longer groups threaded stories that lie apart. With *Across other text objects* on, *Correct Selection* or a changed switch joins the stories that overlap, also when each already has a group of its own, but leaves out any group or text that was given an opacity, an effect, or paint of its own, and any group with an opacity mask.
 - A stroke added in the *Appearance* panel gets a miter limit that suits its alignment.
 
 **Changed:** on outlined text with an Outside stroke, *Trim glyph tips* now rounds the tips at the stroke's full width.
