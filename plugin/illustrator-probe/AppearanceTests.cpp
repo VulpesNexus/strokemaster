@@ -448,6 +448,14 @@ CorrectStats Press(const std::vector<Story>& stories, bool alone = false) {
     else CorrectSelection(message, Plugin());
     return Plugin().correct;
 }
+// Automatic correction of new art.
+void Auto(const std::vector<Item*>& fresh) {
+    SPMessageData message{};
+    message.basic = &basic;
+    std::vector<AIArtHandle> handles;
+    for (Item* i : fresh) handles.push_back(Handle(i));
+    AutoCorrect(message, Plugin(), suites, handles);
+}
 void SwitchChanged(bool opening = false) { SPMessageData message{}; message.basic = &basic; Reapply(message, Plugin(), suites, opening); }
 bool Together(const Story& a, const Story& b) { return a.frames[0]->parent != page && a.frames[0]->parent == b.frames[0]->parent; }
 
@@ -803,6 +811,47 @@ int main() {
             Press(s);
             Check(Together(s[0], s[1]) && Near(FirstStroke(s[0].frames[0]->parent)->stroke.width, 7), "and two such stories are joined");
             sw.appearanceStrokes = was.appearanceStrokes;
+        }
+        // A frame threaded on to a story afterward, which automatic correction adds to the story's group.
+        for (bool atOnce : {false, true}) {
+            auto s = two();
+            if (atOnce) { page = Group(true); s = {Threaded(1, 0), Threaded(2, 30)}; }
+            MoveTo(s[1], 30);
+            Press(s);
+            Check(Together(s[0], s[1]), "two stories in one group");
+            for (int story = 0; story < 2; ++story) {
+                Item* f = Threaded(story + 1, 30. * story, .5, 1).frames[0];
+                Auto({f});
+                Item* g = f->parent;
+                Check(g != page && g == s[0].frames[0]->parent && Together(s[0], s[1]) && g->children.size() == static_cast<size_t>(5 + story) &&
+                          g->children[0] == f && page->children.size() == 1 && !f->charStroke,
+                      "a frame threaded on to one of them joins it, and the two stay together");
+            }
+        }
+        {
+            auto s = two();
+            MoveTo(s[1], 30);
+            Item* g0 = s[0].frames[0]->parent;
+            Item* f = Threaded(2, 30, .5, 1).frames[0];
+            Auto({f});
+            Check(f->parent != page && f->parent == s[1].frames[0]->parent && f->parent->children.size() == 3 &&
+                      s[0].frames[0]->parent == g0 && !Together(s[0], s[1]),
+                  "stories never joined stay apart, and only the group that has a new frame is made again");
+        }
+        // The group stays when the new one could not take the frame, or when something set by hand would be lost.
+        const auto grownKept = [&](const char* what, bool joined, const auto& change) {
+            auto s = two();
+            MoveTo(s[1], 30);
+            if (joined) Press(s);
+            Item *g0 = s[0].frames[0]->parent, *g1 = s[1].frames[0]->parent, *f = Threaded(2, 30, .5, 1).frames[0];
+            change(g1, f);
+            Auto({f});
+            Check(s[0].frames[0]->parent == g0 && s[1].frames[0]->parent == g1 && s[1].frames[1]->parent == g1 && f->parent == page, what);
+        };
+        for (bool joined : {false, true}) {
+            grownKept("a new frame with an opacity of its own leaves the group as it is", joined, [](Item*, Item* f) { f->opacity = .5; });
+            grownKept("a group with an opacity mask is kept, whatever frame its story gets", joined, [](Item* g, Item*) { g->masked = true; });
+            grownKept("so is one with an opacity", joined, [](Item* g, Item*) { g->opacity = .5; });
         }
         // Kept as they are: the same groups, not taken apart and made again.
         const auto kept = [&](const char* what, const auto& change, bool automatic) {

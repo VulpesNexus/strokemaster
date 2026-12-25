@@ -6436,7 +6436,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
     }
     std::map<ai::int32, std::vector<AIArtHandle>> byStory;
     std::vector<AIArtHandle> routedGroups;
-    std::vector<std::vector<AIArtHandle>> joins;   // overlapping stories' frames, taken out of the groups they had
+    std::vector<std::vector<AIArtHandle>> joins;   // stories to be grouped together, taken out of the groups they had
     // The children of a parent, top first.
     auto children = [&](AIArtHandle parent) {
         std::vector<AIArtHandle> out;
@@ -6598,33 +6598,36 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         // since, for one): taken apart and grouped again with it.
         std::vector<AIArtHandle> kept;
         for (AIArtHandle g : routedGroups) {
+            auto all = RouteFrames(A, g);
             std::set<ai::int32> ids;
-            for (AIArtHandle f : RouteFrames(A, g)) { ai::int32 index = -1; if (!text->GetStoryIndex(f, &index)) ids.insert(index); }
-            // Grown: a frame of its story outside it would join it, that is, shares its parent with
-            // nothing visible between. A frame that visible artwork keeps apart is a run of its own,
-            // and the group stays as it is (it was taken apart and rebuilt on every correction,
-            // losing its own opacity or name: the review of 2026-11-01).
-            bool grown = false;
-            AIArtHandle gParent = nullptr;
-            A.GetArtParent(g, &gParent);
-            const auto sibs = gParent ? children(gParent) : std::vector<AIArtHandle>{};
-            const auto at = [&](AIArtHandle x) { return static_cast<int>(std::find(sibs.begin(), sibs.end(), x) - sibs.begin()); };
-            for (AIArtHandle f : rest) {
-                ai::int32 index = -1;
-                if (grown || text->GetStoryIndex(f, &index) || !ids.count(index)) continue;
-                const int gi = at(g), fi = at(f);
-                if (gi >= static_cast<int>(sibs.size()) || fi >= static_cast<int>(sibs.size())) continue;   // another parent
-                bool visible = false;
-                for (int k = (std::min)(gi, fi) + 1; k < (std::max)(gi, fi) && !visible; ++k)
-                    visible = !correct_detail::Invisible(message.basic, A, *paint.operator&(), *text.operator&(), *range.operator&(), sibs[k]);
-                grown = !visible;
-            }
+            for (AIArtHandle f : all) ids.insert(storyOf(f));
             // One whose stroke was lifted from its frames' own goes with its opt-in.
             std::string sig;
             const RouteKind existingRoute = ReadRouteRecord(A, *dictionary.operator&(), g, &sig);
             const bool lifted = sig.find(kLiftedSig) != std::string::npos;
-            const bool keep = sw.textBehind && sw.textStory && (ids.size() < 2 || sw.textStories) && !grown &&
-                              (!lifted || sw.appearanceStrokes);
+            // Grown: frames of its stories outside it would join it, that is, share its parent with
+            // nothing visible between. A frame that visible artwork keeps apart is a run of its own,
+            // and the group stays as it is (it was taken apart and rebuilt on every correction,
+            // losing its own opacity or name: the review of 2026-11-01). So does one that the new group
+            // could not take in whole, or that has something set by hand to lose (2026-12-25).
+            std::vector<AIArtHandle> more;
+            std::set<AIArtHandle> outside;
+            for (AIArtHandle f : rest) if (ids.count(storyOf(f))) outside.insert(f);
+            AIArtHandle gParent = nullptr;
+            if (!outside.empty() && !A.GetArtParent(g, &gParent) && gParent) {
+                const auto sibs = children(gParent);
+                const int gi = static_cast<int>(std::find(sibs.begin(), sibs.end(), g) - sibs.begin());
+                for (int by : {-1, 1})
+                    for (int k = gi + by; k >= 0 && k < static_cast<int>(sibs.size()); k += by) {
+                        if (outside.count(sibs[k])) { more.push_back(sibs[k]); continue; }
+                        if (!correct_detail::Invisible(message.basic, A, *paint.operator&(), *text.operator&(), *range.operator&(), sibs[k])) break;
+                    }
+            }
+            all.insert(all.end(), more.begin(), more.end());
+            const bool grown = !more.empty() && !blend.error && all.size() <= 64 && (ids.size() < 2 || whole(all)) && (lifted || oneField(all)) &&
+                               movable(g) && std::all_of(more.begin(), more.end(), groupable);
+            const bool stays = sw.textBehind && sw.textStory && (ids.size() < 2 || sw.textStories) && (!lifted || sw.appearanceStrokes);
+            const bool keep = stays && !grown;
             if (keep && !GroupRouteSupportsFields(existingRoute, sw.closeHoles, sw.textMiter)) {
                 // Preserve the existing group, including its own opacity, blend mode,
                 // name, and paint. It is excluded from this correction pass entirely.
@@ -6634,7 +6637,14 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             }
             bool removed = false;
             if (keep || Unroute(rs, g, removed) != kNoErr) { kept.push_back(g); continue; }
-            const auto out = takeApart(g);
+            auto out = takeApart(g);
+            // Stories that were together stay together, whichever pass this is.
+            if (stays && ids.size() > 1) {
+                for (AIArtHandle f : more) rest.erase(std::remove(rest.begin(), rest.end(), f), rest.end());
+                out.insert(out.end(), more.begin(), more.end());
+                joins.push_back(std::move(out));
+                continue;
+            }
             rest.insert(rest.end(), out.begin(), out.end());
         }
         routedGroups = kept;
@@ -6731,7 +6741,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         if (visible) ++c.split;
         return any;
     };
-    // The overlapping stories taken out of their groups above; one by one below when a group refuses them.
+    // The stories taken out of their groups above to be together; one by one below when a group refuses them.
     for (const auto& set : joins) {
         std::set<ai::int32> ids;
         for (AIArtHandle f : set) { ai::int32 index = -1; if (!text->GetStoryIndex(f, &index)) ids.insert(index); }
