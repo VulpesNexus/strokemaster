@@ -52,7 +52,10 @@ struct Item {
 };
 struct Chars { Item* frame = nullptr; int stroke = -1; };   // a character feature set, read from a frame or to be written
 Item* page = nullptr;                   // the document's layer, which GetMatchingArt searches
-int refuseMove = 0;                     // ReorderArt refuses the move this counts down to
+// Illustrator refuses the change these count down to: a move, a change of characters, an appearance.
+int refuseMove = 0, refuseChars = 0, refuseStyle = 0;
+// It refuses any change of locked art too ("An art object must be unlocked before making changes to it": AIArt.h).
+bool Refused(Item* i, int& countdown) { return (countdown > 0 && --countdown == 0) || (i->attributes & kArtLocked); }
 
 SPBasicSuite basic{};
 AILiveEffectSuite live{};
@@ -137,7 +140,11 @@ void SetUp() {
     path.GetPathClosed = [](AIArtHandle a, AIBoolean* c) -> AIErr { *c = I(a)->closed; return 0; };
     path.GetPathSegments = [](AIArtHandle a, ai::int16 from, ai::int16 n, AIPathSegment* o) -> AIErr { for (int i = 0; i < n; ++i) o[i] = I(a)->segments[from + i]; return 0; };
     styles.GetArtStyle = [](AIArtHandle a, AIArtStyleHandle* s) -> AIErr { *s = As<AIArtStyleHandle>(I(a)->style); return 0; };
-    styles.SetArtStyle = [](AIArtHandle a, AIArtStyleHandle s) -> AIErr { I(a)->style = As<Style*>(s); return 0; };
+    styles.SetArtStyle = [](AIArtHandle a, AIArtStyleHandle s) -> AIErr {
+        if (Refused(I(a), refuseStyle)) return 1;
+        I(a)->style = As<Style*>(s);
+        return 0;
+    };
     paint.GetPathStyle = [](AIArtHandle a, AIPathStyle* o, AIBoolean*) -> AIErr {
         *o = AIPathStyle{};
         for (Field* f : I(a)->style->fields) {
@@ -242,6 +249,7 @@ void SetUp() {
         return {};
     };
     ranges.ReplaceOrAddLocalCharFeatures = [](TextRangeRef r, const ATE::CharFeaturesRef f) -> ATE::ATEErr {
+        if (Refused(As<Item*>(r), refuseChars)) return static_cast<ATE::ATEErr>(1);
         if (As<Chars*>(f)->stroke >= 0) As<Item*>(r)->charStroke = As<Chars*>(f)->stroke != 0;
         return {};
     };
@@ -326,7 +334,7 @@ void SetUp() {
         return 0;
     };
     art.ReorderArt = [](AIArtHandle a, ai::int16 order, AIArtHandle prep) -> AIErr {
-        if (refuseMove > 0 && --refuseMove == 0) return 1;
+        if (Refused(I(a), refuseMove)) return 1;
         Item *x = I(a), *q = I(prep);
         if (x->parent) { auto& v = x->parent->children; v.erase(std::find(v.begin(), v.end(), x)); }
         x->parent = order == kPlaceInsideOnBottom ? q : q->parent;
@@ -458,6 +466,19 @@ void Auto(const std::vector<Item*>& fresh) {
 }
 void SwitchChanged(bool opening = false) { SPMessageData message{}; message.basic = &basic; Reapply(message, Plugin(), suites, opening); }
 bool Together(const Story& a, const Story& b) { return a.frames[0]->parent != page && a.frames[0]->parent == b.frames[0]->parent; }
+// The page as text, top first: "3 [2 2] [1 1]" is a frame of story 3 over two groups; a shape is "x".
+std::string Tree(const Item* i = page) {
+    std::string out;
+    for (const Item* c : i->children)
+        out += (out.empty() ? "" : " ") + (c->type == kTextFrameArt ? std::to_string(c->story) : c->type == kGroupArt ? "[" + Tree(c) + "]" : "x");
+    return out;
+}
+// Whether a frame has a stroke that paints: its characters', its own, or its group's.
+bool Stroked(const Item* f) {
+    for (const Item* i : {f, static_cast<const Item*>(f->parent)})
+        if (i->style) for (const Field* k : i->style->fields) if (!k->isFill && k->stroke.color.kind != kNoneColor) return true;
+    return f->charStroke;
+}
 
 const Value* Param(const Field* f, const char* key) {
     for (const Effect* e : f->effects) { const auto it = e->params->v.find(key); if (it != e->params->v.end()) return &it->second; }
@@ -932,6 +953,55 @@ int main() {
             Press({s[0], s[1], corrected});
             Check(Together(s[0], corrected) && Together(s[0], s[1]) && !corrected.frames[0]->style, "and still joins the group it overlaps");
         }
+        // Locked and hidden art. A locked frame would be left behind, or without its stroke.
+        for (bool automatic : {false, true}) {
+            kept("a group with a locked frame is not taken apart", [](Item* g, Item*) { g->children[1]->attributes |= kArtLocked; }, automatic);
+            kept("nor is a locked group", [](Item*, Item* g) { g->attributes |= kArtLocked; }, automatic);
+            kept("nor a hidden one, whose letters would show", [](Item* g, Item*) { g->attributes |= kArtHidden; }, automatic);
+        }
+        for (ai::int32 attribute : {kArtLocked, kArtHidden}) {
+            auto s = two();
+            Item *g0 = s[0].frames[0]->parent, *g1 = s[1].frames[0]->parent;
+            g0->attributes |= attribute;
+            sw.textStory = false;
+            SwitchChanged();
+            Check(s[0].frames[0]->parent == g0 && !g0->disposed && Stroked(s[0].frames[0]) && g1->disposed,
+                  "a locked or hidden group stays when its switch is turned off, and another goes");
+            sw.textStory = true;
+        }
+        {
+            auto s = two();
+            MoveTo(s[1], 30);
+            s[0].frames[0]->attributes |= kArtHidden;
+            Press(s);
+            Check(Together(s[0], s[1]) && (s[0].frames[0]->attributes & kArtHidden), "a hidden frame is joined and stays hidden");
+        }
+        // Illustrator refuses one change of the characters, or of an appearance, each in turn, while two
+        // groups are joined or taken apart: no text loses its stroke.
+        for (bool panel : {false, true})   // strokes from the Appearance panel
+            for (bool apart : {false, true})
+                for (int* refuse : {&refuseChars, &refuseStyle})
+                    for (int change = 1, hit = 1; hit; ++change) {
+                        page = Group(true);
+                        std::vector<Story> s{Threaded(1, 0), Threaded(2, 500)};
+                        if (panel)
+                            for (const Story& each : s)
+                                for (Item* f : each.frames) { f->charStroke = false; f->style->fields = {StrokeField(7, 4)}; f->style->contents = 1; }
+                        sw.appearanceStrokes = panel;
+                        Press(s, true);
+                        MoveTo(s[1], 30);
+                        sw.textStory = !apart;
+                        *refuse = change;
+                        Press(s);
+                        hit = *refuse == 0;
+                        *refuse = 0;
+                        const auto stroked = [&] { return std::all_of(s.begin(), s.end(), [](const Story& x) { return Stroked(x.frames[0]) && Stroked(x.frames[1]); }); };
+                        Check(stroked(), "a refused change costs no text its stroke");
+                        Press(s);
+                        Check(stroked() && Tree() == (apart ? "2 2 1 1" : "[2 2 1 1]"), "and the next press does what it could not");
+                        sw.textStory = true;
+                        sw.appearanceStrokes = was.appearanceStrokes;
+                    }
         // Illustrator refuses one of the moves of a join, each in turn.
         for (int move = 1, hit = 1; hit; ++move) {
             auto s = two();

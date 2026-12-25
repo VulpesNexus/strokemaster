@@ -1597,14 +1597,21 @@ ASErr Reroute(const RouteSuites& s, AIArtHandle target, bool& changed, bool& rel
 // its outline pass removed, the characters' strokes back on for the stroke route, FillFirst back
 // on for that route, and the record dropped. A field the user has changed since is theirs and
 // stays, with the characters as they are; only the record goes. `removed`: something changed.
+// On an error the route is as it was: the frames get their strokes back before the target loses
+// its own, and those that did are put back when Illustrator refuses one (locked art, for one).
 ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
     removed = false;
     std::string sig;
     const RouteKind kind = ReadRouteRecord(s.art, s.dict, target, &sig);
     if (kind == kRouteNone) return kNoErr;
     const auto frames = RouteFrames(s.art, target);
+    size_t done = 0;   // frames changed
     if (kind == kRouteFillFirst) {
-        for (AIArtHandle f : frames) if (!SetFrameChars(s, f, true, true)) return kBadParameterErr;
+        while (done < frames.size() && SetFrameChars(s, frames[done], true, true)) ++done;
+        if (done < frames.size()) {
+            while (done-- > 0) SetFrameChars(s, frames[done], true, false);
+            return kBadParameterErr;
+        }
         WriteRouteRecord(s, target, kRouteNone, "");
         removed = true;
         return kNoErr;
@@ -1637,41 +1644,56 @@ ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
     // No style at all when nothing is left, so a group never keeps a style without its Contents.
     AIArtStyleHandle created = nullptr;
     if (s.parser.CountPaintFields(p) > 0 && ((e = s.parser.CreateNewStyle(p, &created)) != kNoErr || !created)) return e ? e : kBadParameterErr;
-    if ((e = s.styles.SetArtStyle(target, created)) != kNoErr) return e;
-    if (lifted) {
-        // Lifted from the frames' own strokes: one each again, beneath each frame's Characters.
-        if (haveStroke)
-            for (AIArtHandle f : frames) {
-                AIArtStyleHandle fs = nullptr;
-                AIStyleParser fp = nullptr;
-                if (s.styles.GetArtStyle(f, &fs) || s.parser.NewParser(&fp) || !fp) continue;
-                struct DisposeFrame { const AIArtStyleParserSuite& api; AIStyleParser p; ~DisposeFrame() { api.DisposeParser(p); } } disposeFrame{s.parser, fp};
-                if (fs && s.parser.ParseStyle(fp, fs)) continue;
-                // Its stroke that paints nothing (LiftFrameStrokes left it so) takes the stroke back;
-                // a frame without one gets a new field.
-                AIParserPaintField back = nullptr;
-                for (ai::int32 k = 0, n = s.parser.CountPaintFields(fp); k < n && !back; ++k) {
-                    AIParserPaintField fk = nullptr;
-                    if (!s.parser.GetNthPaintField(fp, k, &fk) && fk && s.parser.IsStroke(fk) && !PaintingStroke(s.parser, fk)) back = fk;
-                }
-                if (back) {
-                    AIStrokeStyle had{};
-                    AIArtStylePaintData hadData;
-                    if (s.parser.GetStroke(back, &had, &hadData) || s.parser.SetStroke(back, &stroke, &hadData)) continue;
-                } else {
-                    const ai::int32 at = s.parser.GetGroupContentsPosition(fp);
-                    if (s.parser.NewPaintFieldStroke(&stroke, nullptr, &back) || !back) continue;
-                    if (s.parser.InsertNthPaintField(fp, -1, back)) { s.parser.DisposePaintField(back); continue; }
-                    if (at >= 0) s.parser.MoveGroupContentsPosition(fp, at);
-                }
-                AIArtStyleHandle made = nullptr;
-                if (!s.parser.CreateNewStyle(fp, &made) && made) s.styles.SetArtStyle(f, made);
-            }
-    } else if (kind == kRouteStroke) {
-        // The characters' strokes back on, and FillFirst too when Reroute turned it off (the review
-        // of 2026-11-01; only then: the second review).
-        const bool fillFirstOff = FillFirstOffMarked(s, target);
-        for (AIArtHandle f : frames) { SetFrameChars(s, f, false, true); if (fillFirstOff) SetFrameChars(s, f, true, true); }
+    std::vector<AIArtStyleHandle> had;   // the styles of the frames that took a lifted stroke back
+    // Lifted from the frames' own strokes: one each again, beneath each frame's Characters.
+    const auto giveBack = [&](AIArtHandle f) {
+        AIArtStyleHandle fs = nullptr;
+        AIStyleParser fp = nullptr;
+        if (s.styles.GetArtStyle(f, &fs) || s.parser.NewParser(&fp) || !fp) return false;
+        struct DisposeFrame { const AIArtStyleParserSuite& api; AIStyleParser p; ~DisposeFrame() { api.DisposeParser(p); } } disposeFrame{s.parser, fp};
+        if (fs && s.parser.ParseStyle(fp, fs)) return false;
+        // Its stroke that paints nothing (LiftFrameStrokes left it so) takes the stroke back;
+        // a frame without one gets a new field.
+        AIParserPaintField back = nullptr;
+        for (ai::int32 k = 0, n = s.parser.CountPaintFields(fp); k < n && !back; ++k) {
+            AIParserPaintField fk = nullptr;
+            if (!s.parser.GetNthPaintField(fp, k, &fk) && fk && s.parser.IsStroke(fk) && !PaintingStroke(s.parser, fk)) back = fk;
+        }
+        if (back) {
+            AIStrokeStyle none{};
+            AIArtStylePaintData noneData;
+            if (s.parser.GetStroke(back, &none, &noneData) || s.parser.SetStroke(back, &stroke, &noneData)) return false;
+        } else {
+            const ai::int32 at = s.parser.GetGroupContentsPosition(fp);
+            if (s.parser.NewPaintFieldStroke(&stroke, nullptr, &back) || !back) return false;
+            if (s.parser.InsertNthPaintField(fp, -1, back)) { s.parser.DisposePaintField(back); return false; }
+            if (at >= 0) s.parser.MoveGroupContentsPosition(fp, at);
+        }
+        AIArtStyleHandle made = nullptr;
+        if (s.parser.CreateNewStyle(fp, &made) || !made || s.styles.SetArtStyle(f, made)) return false;
+        had.push_back(fs);
+        return true;
+    };
+    // A frame whose text is all cut away has no stroke to lose.
+    const auto empty = [&](AIArtHandle f) {
+        TextRangeRef r = nullptr;
+        ATETextDOM::Int32 size = 1;
+        if (!s.text.GetATETextRange(f, &r) && r) { s.range.GetSize(r, &size); s.range.Release(r); }
+        return size == 0;
+    };
+    if (kind == kRouteStroke)
+        while (done < frames.size() && (lifted ? giveBack(frames[done]) : SetFrameChars(s, frames[done], false, true) || empty(frames[done]))) ++done;
+    if ((kind == kRouteStroke && done < frames.size()) || (e = s.styles.SetArtStyle(target, created)) != kNoErr) {
+        while (done-- > 0) {
+            if (lifted) s.styles.SetArtStyle(frames[done], had[done]);
+            else SetFrameChars(s, frames[done], false, false);
+        }
+        return e ? e : kBadParameterErr;
+    }
+    if (kind == kRouteStroke && !lifted) {
+        // FillFirst back on too when Reroute turned it off (the review of 2026-11-01; only then:
+        // the second review).
+        if (FillFirstOffMarked(s, target)) for (AIArtHandle f : frames) SetFrameChars(s, f, true, true);
         MarkFillFirstOff(s, target, false);
     }
     WriteRouteRecord(s, target, kRouteNone, "");
@@ -6298,11 +6320,13 @@ bool Invisible(SPBasicSuite* basic, const AIArtSuite& art, const AIPathStyleSuit
 
 // Whether StoryFill would take art into a story group: a text frame without an opacity, a blending
 // mode, an effect, or further paint of its own. What StrokeMaster added to a frame corrected by itself
-// does not count, since groupStories takes it off first.
+// does not count, since groupStories takes it off first. Not locked: the SDK allows no change to
+// locked art.
 bool Groupable(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite& blend, AIArtHandle frame) {
     short type = kUnknownArt;
+    ai::int32 attr = 0;
     if (rs.art.GetArtType(frame, &type) || type != kTextFrameArt || blend.GetOpacity(frame) != 1 ||
-        blend.GetBlendingMode(frame) != kAINormalBlendingMode)
+        blend.GetBlendingMode(frame) != kAINormalBlendingMode || rs.art.GetArtUserAttr(frame, kArtLocked, &attr) || attr)
         return false;
     AIArtStyleHandle style = nullptr;
     AIStyleParser p = nullptr;
@@ -6330,11 +6354,19 @@ bool Regroupable(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSu
     return true;
 }
 
+// Whether an object itself is locked or hidden, not a group or layer it is in.
+bool LockedOrHidden(const AIArtSuite& art, AIArtHandle a) {
+    ai::int32 attr = 0;
+    return art.GetArtUserAttr(a, kArtLocked | kArtHidden, &attr) || attr;
+}
+
 // Whether a story group is as the route left it, so that taking it apart loses nothing but a name:
 // its route's field is there, with nothing beside it but StrokeMaster's own fills and fields of no
 // color (Illustrator stores such a fill on every group), and it has no effect, opacity, blending mode,
-// opacity mask, isolation, or knockout of its own. In an automatic pass also: not taken back by hand.
+// opacity mask, isolation, or knockout of its own, nor is it locked or hidden. In an automatic pass
+// also: not taken back by hand.
 bool AsRouted(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite& blend, AIArtHandle g) {
+    if (LockedOrHidden(rs.art, g)) return false;
     std::string sig;
     const RouteKind kind = ReadRouteRecord(rs.art, rs.dict, g, &sig);
     if ((kind != kRouteFill && kind != kRouteStroke) || blend.GetOpacity(g) != 1 || blend.GetBlendingMode(g) != kAINormalBlendingMode) return false;
@@ -6497,6 +6529,15 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             for (AIArtHandle ch : kids) { short t = kUnknownArt; if (!A.GetArtType(ch, &t) && t == kTextFrameArt) out.push_back(ch); }
             return out;
         };
+        // A group's route taken off, or the group left as it was and the answer saying so.
+        const auto unroute = [&](AIArtHandle g) {
+            bool removed = false;
+            if (!Unroute(rs, g, removed)) return true;
+            partial = true;
+            ++c.refused;
+            c.refusal = "correct.unroute";
+            return false;
+        };
         // Across other text objects: stories that overlap (visible bounds) while one of them at least
         // has a group already. Automatic correction gives every threaded story its own, and the group
         // kept them apart ever after (2026-12-25). Those groups are taken apart, and the stories grouped
@@ -6589,9 +6630,8 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                 if (!fits || !oneField(all)) continue;
                 std::vector<AIArtHandle> loosened;
                 for (const Unit* u : set) {
-                    bool removed = false;
                     if (!u->group) { loosened.insert(loosened.end(), u->frames.begin(), u->frames.end()); continue; }
-                    if (Unroute(rs, u->group, removed) != kNoErr) continue;   // stays a group, as it was
+                    if (!unroute(u->group)) continue;   // stays a group, as it was
                     routedGroups.erase(std::find(routedGroups.begin(), routedGroups.end(), u->group));
                     const auto out = takeApart(u->group);
                     loosened.insert(loosened.end(), out.begin(), out.end());
@@ -6636,7 +6676,10 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             all.insert(all.end(), more.begin(), more.end());
             const bool grown = !more.empty() && !blend.error && all.size() <= 64 && (ids.size() < 2 || whole(all)) && (lifted || oneField(all)) &&
                                movable(g) && std::all_of(more.begin(), more.end(), groupable);
-            const bool stays = sw.textBehind && sw.textStory && (ids.size() < 2 || sw.textStories) && (!lifted || sw.appearanceStrokes);
+            // One that is locked or hidden stays whatever the switches say: taken apart, it would
+            // lose the lock, and what it hides would show.
+            const bool stays = correct_detail::LockedOrHidden(A, g) ||
+                               (sw.textBehind && sw.textStory && (ids.size() < 2 || sw.textStories) && (!lifted || sw.appearanceStrokes));
             const bool keep = stays && !grown;
             if (keep && !GroupRouteSupportsFields(existingRoute, sw.closeHoles, sw.textMiter)) {
                 // Preserve the existing group, including its own opacity, blend mode,
@@ -6645,8 +6688,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                 c.refusal = "correct.existing-mixed-group";
                 continue;
             }
-            bool removed = false;
-            if (keep || Unroute(rs, g, removed) != kNoErr) { kept.push_back(g); continue; }
+            if (keep || !unroute(g)) { kept.push_back(g); continue; }
             auto out = takeApart(g);
             // Stories that were together stay together, whichever pass this is.
             if (stays && ids.size() > 1) {
