@@ -2710,6 +2710,23 @@ int main() {
                     if (hit) Check(!s.frames[0]->words->text[59].stroke && FirstStroke(g) && ReadRouteRecord(art, dict, Handle(g)) == kRouteStroke, "the group's, as before");
                     if (hit && plain) Check(Near(s.frames[0]->words->text[0].line.width, 1.01), "and the mark of the default stroke");
                 }
+        // Or while it is made: no letter is left without its stroke, or switched off without the mark of the default stroke.
+        for (bool grouped : {false, true})
+            for (int change = 1, hit = 1; hit; ++change) {
+                start();
+                Story s = Flowing(1, 0, 60, grouped ? std::vector<int>{10, 100} : std::vector<int>{100});
+                auto& letters = s.frames[0]->words->text;
+                for (size_t i = 0; i < 60; ++i) { defaults(letters[i]); if (i % 3) letters[i].fill.color.c.g.gray = static_cast<AIReal>(.7); }
+                refuseChars = change;
+                Tick();
+                hit = refuseChars == 0;
+                refuseChars = 0;
+                for (bool again : {false, true}) {
+                    if (again) { Edited(s.frames[0]); Tick(); Press({s}); Tick(); }
+                    none(s, 60, "a refusal while a correction is made costs no letter its stroke");
+                    Check(std::all_of(letters.begin(), letters.end(), [](const Letter& l) { return Near(l.line.width, l.stroke ? 1 : 1.01); }), "nor the default stroke its mark");
+                }
+            }
         // 25: the stroke of a text taken off by hand, and Strokes behind switched off before the timer saw that: it stays off.
         for (bool whole : {false, true}) {
             start();

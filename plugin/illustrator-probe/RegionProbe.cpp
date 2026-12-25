@@ -1421,9 +1421,11 @@ bool StrokeColor(const RouteSuites& s, TextRangeRef run, AIColor& out) {
 bool SetFrameChars(const RouteSuites& s, AIArtHandle frame, bool fillFirst, bool on) {
     // Run by run where the default stroke or a style's can be among them; then all at once, which also reaches a frame
     // without text.
+    bool each = true;
     if (!fillFirst) EachRun(s, frame, [&](TextRangeRef run, const AIPathStyle& has, bool) {
-        if (on ? !has.strokePaint : has.strokePaint && has.stroke.width == 1) SetRunStroke(s, run, on);
+        if (each && (on ? !has.strokePaint : has.strokePaint && has.stroke.width == 1)) each = SetRunStroke(s, run, on);
     });
+    if (!each) return false;
     TextRangeRef r = nullptr;
     if (s.text.GetATETextRange(frame, &r) || !r) return false;
     ATE::CharFeaturesRef f = nullptr;
@@ -1682,8 +1684,9 @@ ASErr ApplyRoute(const RouteSuites& s, AIArtHandle target, const std::vector<AIA
         for (; cleared < frames.size(); ++cleared)
             if (!SetFrameChars(s, frames[cleared], false, false) && !Blank(s, frames[cleared])) break;
     if ((!fill && cleared != frames.size()) || (e = s.styles.SetArtStyle(target, created)) != kNoErr) {
-        // The stroke was one stroke across every frame, so turning it back on restores it.
-        for (size_t i = 0; i < cleared; ++i) SetFrameChars(s, frames[i], false, true);
+        // The stroke was one stroke across every frame, so turning it back on restores it, in the frame that was refused, too,
+        // some of whose characters may have been changed.
+        for (size_t i = 0; !fill && i <= cleared && i < frames.size(); ++i) SetFrameChars(s, frames[i], false, true);
         return e ? e : kBadParameterErr;
     }
     if (!fill) MarkHandStroke(s, frames, false);
