@@ -1301,14 +1301,28 @@ void MarkFillFirstOff(const RouteSuites& s, AIArtHandle target, bool on) {
     else s.dict.DeleteEntry(d, s.dict.Key(kFillFirstOff));
     s.dict.Release(d);
 }
-bool FillFirstOffMarked(const RouteSuites& s, AIArtHandle target) {
+bool Flagged(const RouteSuites& s, AIArtHandle target, const char* key) {
     if (!s.art.HasDictionary(target)) return false;
     AIDictionaryRef d = nullptr;
     if (s.art.GetDictionary(target, &d) || !d) return false;
     AIBoolean v = false;
-    const bool marked = !s.dict.GetBooleanEntry(d, s.dict.Key(kFillFirstOff), &v) && v;
+    const bool marked = !s.dict.GetBooleanEntry(d, s.dict.Key(key), &v) && v;
     s.dict.Release(d);
     return marked;
+}
+bool FillFirstOffMarked(const RouteSuites& s, AIArtHandle target) { return Flagged(s, target, kFillFirstOff); }
+
+// A text frame whose stroke route's stroke was taken off or changed by hand: its characters' strokes, which the route had
+// switched off, stay so (SettleFlow). Kept until a stroke route covers the frame again.
+constexpr char kHandStroke[] = "StrokeMasterHandStroke";
+void MarkHandStroke(const RouteSuites& s, const std::vector<AIArtHandle>& frames, bool on) {
+    for (AIArtHandle f : frames) {
+        AIDictionaryRef d = nullptr;
+        if ((!on && !Flagged(s, f, kHandStroke)) || s.art.GetDictionary(f, &d) || !d) continue;
+        if (on) s.dict.SetBooleanEntry(d, s.dict.Key(kHandStroke), true);
+        else s.dict.DeleteEntry(d, s.dict.Key(kHandStroke));
+        s.dict.Release(d);
+    }
 }
 
 void WriteRouteRecord(const RouteSuites& s, AIArtHandle target, RouteKind kind, const std::string& sig) {
@@ -1368,6 +1382,9 @@ AIParserPaintField FindRouteField(const RouteSuites& s, AIStyleParser p, RouteKi
 }
 
 bool InRoutedStory(const RouteSuites& s, AIArtHandle frame);   // below
+struct FixRecord;
+bool Released(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item);   // below
+bool Marked(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item, FixRecord* rec);   // below
 
 // The stroke that a stroke route wrote on this frame or story group.
 bool RouteStroke(const RouteSuites& s, AIArtHandle routed, const std::string& sig, AIStrokeStyle& out) {
@@ -1492,6 +1509,7 @@ ASErr ApplyRoute(const RouteSuites& s, AIArtHandle target, const std::vector<AIA
         for (size_t i = 0; i < cleared; ++i) SetFrameChars(s, frames[i], false, true);
         return e ? e : kBadParameterErr;
     }
+    if (!fill) MarkHandStroke(s, frames, false);
     WriteRouteRecord(s, target, kind, fill ? FillSig(s.basic, c.fill) : StrokeSig(s.basic, c.stroke));
     return kNoErr;
 }
@@ -1517,6 +1535,133 @@ bool InRoutedStory(const RouteSuites& s, AIArtHandle frame) {
     short type = kUnknownArt;
     return !s.art.GetArtParent(frame, &parent) && parent && !s.art.GetArtType(parent, &type) && type == kGroupArt &&
            ReadRouteRecord(s.art, s.dict, parent) != kRouteNone;
+}
+
+// Text that has flowed between the frames of a story since they were corrected keeps the attributes of its characters.
+// A stroke route has switched their strokes off, also those of the overset text, which the last frame's range holds. In
+// a frame that the route does not cover, threaded on since, for one, that text showed its fill only, and nothing gave
+// the stroke back (2026-12-25). So, for each of `frames`:
+//   not covered: characters whose stroke is off, but still set and one that the story shows elsewhere, under a route or
+//                on characters, get it back, and the frame is corrected like any other from here;
+//   covered:     characters that bring the route's own stroke with them give it up, or it would be drawn twice.
+// Every other character is left as it is: one that never had a stroke has no stroke color set, and None, set by hand,
+// leaves another one (gray black). So are frames that are released, locked, or hidden, and one whose route's stroke was
+// taken off or changed by hand (kHandStroke).
+// `throughout`: each frame of their stories, not only `frames`. Returns those whose text got its stroke back.
+std::vector<AIArtHandle> SettleFlow(const RouteSuites& s, const std::vector<AIArtHandle>& frames, bool throughout = false) {
+    std::vector<AIArtHandle> given;
+    Suite<AIMatchingArtSuite> matching(s.basic, kAIMatchingArtSuite, kAIMatchingArtVersion);
+    Suite<AIMdMemorySuite> memory(s.basic, kAIMdMemorySuite, kAIMdMemorySuiteVersion);
+    Suite<ATE::TextRunsIteratorSuite> iterator(s.basic, kTextRunsIteratorSuite, kTextRunsIteratorSuiteVersion);
+    if (matching.error || memory.error || iterator.error) return given;
+    std::map<ai::int32, std::vector<AIArtHandle>> stories;   // every frame of the stories of `frames`
+    for (AIArtHandle f : frames) { ai::int32 index = -1; if (!s.text.GetStoryIndex(f, &index) && index >= 0) stories[index]; }
+    AIMatchingArtSpec spec(kTextFrameArt, 0, 0);
+    AIArtHandle** every = nullptr;
+    ai::int32 n = 0;
+    if (stories.empty() || matching->GetMatchingArt(&spec, 1, &every, &n) || !every) return given;
+    for (ai::int32 i = 0; i < n; ++i) {
+        ai::int32 index = -1;
+        if (!s.text.GetStoryIndex((*every)[i], &index) && stories.count(index)) stories[index].push_back((*every)[i]);
+    }
+    memory->MdMemoryDisposeHandle(reinterpret_cast<AIMdMemoryHandle>(every));
+    // Each run of a frame's characters, with its paint. All are read before any is changed, which can cost the iterator its place.
+    const auto runs = [&](AIArtHandle frame, const auto& each) {
+        std::vector<TextRangeRef> all;
+        TextRangeRef whole = nullptr;
+        ATE::TextRunsIteratorRef at = nullptr;
+        if (s.text.GetATETextRange(frame, &whole) || !whole) return;
+        if (!s.range.GetTextRunsIterator(whole, &at) && at) {
+            for (ATE::ATEBool8 done = false; !iterator->IsDone(at, &done) && !done; iterator->Next(at)) {
+                TextRangeRef run = nullptr;
+                if (iterator->Item(at, &run) || !run) break;
+                all.push_back(run);
+            }
+            iterator->Release(at);
+        }
+        s.range.Release(whole);
+        for (TextRangeRef run : all) {
+            ATE::CharFeaturesRef f = nullptr;
+            AIPathStyle style{};
+            AIPathStyleMap map{};
+            ATE::ATEBool8 assigned = false, first = true;
+            ATETextDOM::Int32 size = 0;
+            if (!s.range.GetSize(run, &size) && size > 0 && !s.range.GetUniqueCharFeatures(run, &f) && f &&
+                !s.atePaint.GetAIPathStyleAndMap(f, &style, &map) && map.strokePaint)
+                each(run, style, !s.features.GetFillFirst(f, &assigned, &first) && assigned && !first);
+            if (f) s.features.Release(f);
+            s.range.Release(run);
+        }
+    };
+    const auto colored = [&](TextRangeRef run) {   // whether a stroke color was ever set on these characters
+        ATE::CharFeaturesRef f = nullptr;
+        AIPathStyle style{};
+        AIPathStyleMap map{};
+        const bool set = !s.range.GetUniqueLocalCharFeatures(run, &f) && f && !s.atePaint.GetAIPathStyleAndMap(f, &style, &map) && map.stroke.color.kind;
+        if (f) s.features.Release(f);
+        return set;
+    };
+    const auto turn = [&](TextRangeRef run, bool stroke, int fillFirst) {   // fillFirst: -1, as it is
+        ATE::CharFeaturesRef f = nullptr;
+        ATE::ATEErr ate = s.features.Initialize(&f);
+        if (!ate && f) ate = s.features.SetStroke(f, stroke);
+        if (!ate && f && fillFirst >= 0) ate = s.features.SetFillFirst(f, fillFirst != 0);
+        if (!ate && f) ate = s.range.ReplaceOrAddLocalCharFeatures(run, f);
+        if (f) s.features.Release(f);
+        return !ate && f;
+    };
+    const std::set<AIArtHandle> wanted(frames.begin(), frames.end());
+    const auto free = [&](AIArtHandle f) {
+        ai::int32 attr = 0;
+        return (throughout || wanted.count(f)) && !s.art.GetArtUserAttr(f, kArtLocked | kArtHidden, &attr) && !attr &&
+               !Released(s.art, s.dict, f) && !Flagged(s, f, kHandStroke);
+    };
+    for (const auto& [index, story] : stories) {
+        struct Shown { AIStrokeStyle stroke; AIArtHandle route; };   // route: what carries it; none: characters
+        std::vector<Shown> shown;
+        const auto one = [&](const AIStrokeStyle& stroke) {
+            return std::find_if(shown.begin(), shown.end(), [&](const Shown& k) { return SameStroke(k.stroke, stroke); });
+        };
+        std::vector<AIArtHandle> open;   // frames that no stroke route covers
+        bool corrected = false;
+        for (AIArtHandle f : story) {
+            AIArtHandle routed = f;
+            const bool grouped = InRoutedStory(s, f);
+            std::string sig;
+            if (grouped && (s.art.GetArtParent(f, &routed) || !routed)) continue;
+            corrected = corrected || grouped || Marked(s.art, s.dict, f, nullptr);
+            if (ReadRouteRecord(s.art, s.dict, routed, &sig) != kRouteStroke) { open.push_back(f); continue; }
+            // Its field changed by hand since, or a stroke lifted from the frames' own, which took none from the characters.
+            AIStrokeStyle stroke{};
+            if (sig.find(kLiftedSig) != std::string::npos || !RouteStroke(s, routed, sig, stroke)) continue;
+            corrected = true;
+            if (one(stroke) == shown.end()) shown.push_back({stroke, routed});
+            if (free(f))
+                runs(f, [&](TextRangeRef run, const AIPathStyle& has, bool behind) {
+                    if (has.strokePaint && SameStroke(has.stroke, stroke) && turn(run, false, -1) && behind) MarkFillFirstOff(s, routed, true);
+                });
+        }
+        if (!corrected) continue;
+        for (AIArtHandle f : open)
+            runs(f, [&](TextRangeRef, const AIPathStyle& has, bool) {
+                if (has.strokePaint && one(has.stroke) == shown.end()) shown.push_back({has.stroke, nullptr});
+            });
+        for (AIArtHandle f : open) {
+            if (!free(f)) continue;
+            // FillFirst as the frame has it: off where the characters keep their strokes; on again where a stroke route
+            // had turned it off.
+            const bool behindFills = ReadRouteRecord(s.art, s.dict, f) == kRouteFillFirst;
+            bool any = false;
+            runs(f, [&](TextRangeRef run, const AIPathStyle& has, bool behind) {
+                if (has.strokePaint) return;
+                const auto from = one(has.stroke);
+                if (from != shown.end() && colored(run))
+                    any |= turn(run, true, behindFills ? 0 : behind && from->route && FillFirstOffMarked(s, from->route) ? 1 : -1);
+            });
+            if (any) given.push_back(f);
+        }
+    }
+    return given;
 }
 
 // The re-fix of a routed frame or story group after an edit. A recolor of the characters is
@@ -1552,7 +1697,12 @@ ASErr Reroute(const RouteSuites& s, AIArtHandle target, bool& changed, bool& rel
                 if (!s.parser.GetNthPaintField(p, i, &f) && f && (kind == kRouteFill ? s.parser.IsFill(f) : s.parser.IsStroke(f))) field = f;
             }
         }
-        if (!field) { WriteRouteRecord(s, target, kRouteNone, ""); released = true; return kNoErr; }
+        if (!field) {
+            if (kind == kRouteStroke) MarkHandStroke(s, frames, true);
+            WriteRouteRecord(s, target, kRouteNone, "");
+            released = true;
+            return kNoErr;
+        }
         if (kind == kRouteStroke) {
             if (c.noStroke) return kNoErr;                       // as the route left it
             if (!c.oneStroke) {                                   // some characters restroked
@@ -1642,7 +1792,11 @@ ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed) {
     struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
     if (style && (e = s.parser.ParseStyle(p, style)) != kNoErr) return e;
     AIParserPaintField field = FindRouteField(s, p, kind, sig);
-    if (!field) { WriteRouteRecord(s, target, kRouteNone, ""); return kNoErr; }
+    if (!field) {
+        if (kind == kRouteStroke) MarkHandStroke(s, frames, true);
+        WriteRouteRecord(s, target, kRouteNone, "");
+        return kNoErr;
+    }
     ai::int32 index = -1;
     for (ai::int32 i = 0, n = s.parser.CountPaintFields(p); i < n && index < 0; ++i) {
         AIParserPaintField f = nullptr;
@@ -4148,6 +4302,9 @@ std::vector<AIArtHandle> ReleaseOverridden(SPBasicSuite* basic, const FixSuites&
     Suite<AIMatchingArtSuite> matching(basic, kAIMatchingArtSuite, kAIMatchingArtVersion);
     Suite<AIMdMemorySuite> memory(basic, kAIMdMemorySuite, kAIMdMemorySuiteVersion);
     if (dict.error || matching.error || memory.error) return items;
+    // First the strokes of text that has flowed: a frame released for the miter limits it brings is left without them.
+    if (Suite<AIATEPaintSuite> atePaint(basic, kAIATEPaintSuite, kAIATEPaintVersion); !atePaint.error)
+        SettleFlow({basic, s.art, s.styles, s.parser, s.text, s.range, s.features, *atePaint.operator&(), *dict.operator&()}, items);
     std::map<ai::int32, std::vector<AIArtHandle>> stories;
     {
         AIMatchingArtSpec spec(kTextFrameArt, 0, 0);
@@ -4683,6 +4840,16 @@ ASErr Refix(SPMessageData& message, State& state) {
         addDue(a);
     }
     if (!due.empty() || !fresh.empty() || !regroup.empty()) undo->SetKind(kAIAppendUndoContext);
+    // Before anything is corrected: text that has flowed into another frame of an edited story. A frame that gets a
+    // stroke back is corrected with the edited ones, whether or not it counts as edited itself.
+    if (Suite<AIATEPaintSuite> atePaint(message.basic, kAIATEPaintSuite, kAIATEPaintVersion); !atePaint.error && !(due.empty() && fresh.empty() && regroup.empty())) {
+        std::vector<AIArtHandle> held = fresh;
+        held.insert(held.end(), regroup.begin(), regroup.end());
+        for (AIArtHandle a : due) { const auto in = RouteFrames(*art.operator&(), a); held.insert(held.end(), in.begin(), in.end()); }
+        for (AIArtHandle f : SettleFlow({message.basic, *art.operator&(), *styles.operator&(), *parser.operator&(), *text.operator&(), *range.operator&(),
+                                         *features.operator&(), *atePaint.operator&(), *dict.operator&()}, held, true))
+            if (std::find(fresh.begin(), fresh.end(), f) == fresh.end() && std::find(regroup.begin(), regroup.end(), f) == regroup.end()) regroup.push_back(f);
+    }
     if (!fresh.empty()) {
         const size_t made = AutoCorrect(message, state, s, fresh);
         r.automatic += made;
@@ -6525,6 +6692,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         if (!A.GetArtParent(a, &parent) && parent && !A.GetArtType(parent, &ptype) && ptype == kCompoundPathArt) continue;
         (type == kTextFrameArt ? frames : paths).push_back(a);
     }
+    SettleFlow(rs, frames);
     // Every frame of each story in the document, to tell a complete story from a part.
     std::map<ai::int32, int> storyTotal;
     {

@@ -1660,6 +1660,285 @@ int main() {
         }
         sw = was;
     }
+    // Text that flows out of a corrected frame or group into a further frame of its story, with the timer as Illustrator
+    // runs it. A stroke route switches off the strokes of all characters it covers, the overset ones too.
+    for (int route : {0, 1, 2, 3}) {   // 0: the default switches; 1: with Close holes; 2: with Across other text objects; 3: without its limits
+        auto& sw = Switches();
+        const ai_settings::Settings was = sw;
+        sw.closeHoles = route == 1;
+        sw.textStories = route == 2;
+        sw.textMiter = route != 3;
+        const auto start = [] { page = Group(true); Tick(); };
+        const auto is = [&](const Story& s, const char* painted, const char* tree, const char* what) {
+            const bool right = Painted(s) == painted && (!*tree || Tree() == tree);   // no tree: whichever group there is
+            if (!right) std::cerr << Painted(s) << " in " << Tree() << ", not " << painted << " in " << tree << ", switches " << route << '\n';
+            Check(right, what);
+        };
+        const auto same = [&](const Story& s, const char* painted, const char* tree, const char* what) {   // and every later pass leaves it so
+            is(s, painted, tree, what);
+            Tick();
+            is(s, painted, tree, what);
+            Press({s});
+            Tick();
+            is(s, painted, tree, what);
+        };
+        {   // 1: one frame with overset text, corrected by itself
+            start();
+            Story s = Flowing(1, 0, 60, {20});
+            Tick();
+            is(s, "1", "1", "a text in one frame is corrected by itself");
+            Check(!s.frames[0]->words->text[59].stroke, "its overset text without a stroke of its own, too");
+            Further(s, 20);
+            Check(Painted(s) == "1 0", "so a second frame shows it with its fill only");
+            Tick();
+            same(s, "1 1", "[1 1]", "until the timer gives the text its stroke back and groups the two");
+        }
+        for (bool pressed : {false, true}) {   // 2: a story group of two frames, by the timer and by the button
+            start();
+            Story s = Flowing(1, 0, 60, {10, 10});
+            Tick();
+            is(s, "1 1", "[1 1]", "a threaded text gets a group");
+            Item* f = Further(s, 10);
+            if (pressed) Press({s}); else Tick();
+            is(s, "1 1 1", "[1 1 1]", "a frame threaded on joins it, its text with a stroke");
+            Check(f->words->text[59].stroke == false && FirstStroke(f->parent), "which is the group's");
+            Further(s, 100);
+            Tick();
+            same(s, "1 1 1 1", "[1 1 1 1]", "so does the next one");
+        }
+        if (route == 2) {   // 3: two joined stories, a frame more for one of them
+            start();
+            std::vector<Story> s{Flowing(1, 0, 60, {10, 10}), Flowing(2, 30, 60, {10, 10})};
+            Tick();
+            Press(s);
+            is(s[0], "1 1", "[2 2 1 1]", "two stories are joined");
+            Further(s[1], 40);
+            Tick();
+            same(s[1], "1 1 1", "[2 2 2 1 1]", "a frame threaded on to one of them joins the group, its text with a stroke");
+            is(s[0], "1 1", "[2 2 2 1 1]", "and costs the other story nothing");
+        }
+        // 4: the new frame cannot come along. It keeps a stroke of its own and is corrected by itself.
+        for (int why = 0; why < 5; ++why)
+            for (bool pressed : {false, true}) {
+                page = Group(true);
+                Item *top = page, *one = Put(top, Group(true)), *other = Put(top, Group(true));
+                Tick();
+                page = one;
+                Story s = Flowing(1, 0, 60, {10, 10});
+                page = top;
+                Tick();
+                Item* g = s.frames[0]->parent;
+                page = why == 2 ? other : one;
+                Item* f = Further(s, 100);
+                page = top;
+                if (why == 0) f->opacity = .5;
+                if (why == 1) { Item* x = Path({{0, 0}, {9, 0}, {9, 9}}, StrokeOverFill(StrokeField(1, 4))); x->parent = one; one->children.insert(one->children.begin() + 1, x); }
+                if (why == 3) f->style->post.push_back(new Effect{"Adobe Drop Shadow", new Dict});
+                if (why == 4) g->opacity = .5;
+                if (pressed) Press({s}); else Tick();
+                for (int again = 0; again < 3; ++again) {
+                    if (Painted(s) != "1 1 1") std::cerr << Painted(s) << " in " << Tree() << ", reason " << why << '\n';
+                    Check(Painted(s) == "1 1 1" && f->parent != g && s.frames[0]->parent == g && !g->disposed,
+                          "a new frame that cannot share the group has its stroke, and the group stays");
+                    if (again) Press({s}); else Tick();
+                }
+            }
+        // Locked and hidden frames are left as they are until they are neither; released ones altogether.
+        for (int kind = 0; kind < 3; ++kind) {
+            start();
+            Story s = Flowing(1, 0, 60, {10, 10});
+            Tick();
+            Item* f = Further(s, 100);
+            if (kind == 2) MarkReleased(art, dict, Handle(f)); else f->attributes |= kind ? kArtHidden : kArtLocked;
+            Tick();
+            SwitchChanged();
+            is(s, "1 1 0", "1 [1 1]", "a locked, hidden, or released frame gets no stroke");
+            f->attributes &= ~(kArtLocked | kArtHidden);
+            Edited(f);
+            Tick();
+            is(s, kind == 2 ? "1 1 0" : "1 1 1", kind == 2 ? "1 [1 1]" : "[1 1 1]", "but once it is neither locked nor hidden");
+        }
+        // Text without its stroke flows back into a frame whose letters kept theirs, and what had a route is gone.
+        for (bool pressed : {false, true}) {
+            start();
+            Story s = Flowing(1, 0, 60, {20, 20});
+            s.frames[0]->opacity = .5;
+            Tick();
+            is(s, "1 1", "1 1", "a text in two frames that no group can take is corrected frame by frame");
+            Check(Letters(Extent(s.frames[0]))[0].stroke && !Letters(Extent(s.frames[1]))[0].stroke, "in one of them on its letters");
+            Deleted(s, s.frames[1]);
+            if (pressed) Press({s}); else Tick();
+            const auto letters = Letters(Extent(s.frames[0]));
+            Check(letters.size() == 60 && std::all_of(letters.begin(), letters.end(), [](const Letter& l) { return l.stroke && !l.fillFirst; }), "all of it has its stroke again, behind its fill");
+        }
+        // 5: a story whose later part has no stroke by choice.
+        for (int kind = 0; kind < 3; ++kind) {   // set to None; never stroked; and that while the rest has just the stroke it would have
+            const auto bare = [&](Story& s, int from) {
+                Letter black;
+                NeverStroked(black);
+                for (size_t i = 0; i < s.frames[0]->words->text.size(); ++i) {
+                    Letter& l = s.frames[0]->words->text[i];
+                    if (i < static_cast<size_t>(from)) { if (kind == 2) l.line = black.line; }
+                    else if (kind == 0) NoStroke(l); else NeverStroked(l);
+                }
+            };
+            start();
+            Story s = Flowing(1, 0, 60, {20, 20});
+            bare(s, 20);
+            Tick();
+            // Without the limits of live text, one fill above all frames does it, and a group can take them.
+            const std::string apart = route == 3 ? "" : "1 1", more = route == 3 ? "" : "1 1 1";
+            is(s, "1 0", apart.c_str(), "of a story whose second frame has no stroke, the first is corrected by itself");
+            Further(s, 100);
+            same(s, "1 0 0", more.c_str(), "a further frame leaves the rest without one");
+            Resize(s.frames[0], 10);   // the last ten letters with a stroke go to the second frame
+            Tick();
+            is(s, "1 01 0", more.c_str(), "letters that flow into the second frame bring their stroke");
+            const auto letters = Letters(Extent(s.frames[1]));
+            Check(letters.size() == 20 && letters[0].stroke && letters[9].stroke && !letters[10].stroke && !letters[19].stroke, "and only they have one");
+            Resize(s.frames[0], 20);
+            Tick();
+            is(s, "1 0 0", more.c_str(), "and give it up when they flow back");
+            start();
+            s = Flowing(1, 0, 60, {10});
+            bare(s, 20);
+            Tick();
+            Further(s, 100);
+            Tick();
+            is(s, "1 01", apart.c_str(), "a text whose overset part is only half stroked keeps both halves as they are");
+        }
+        // 6: a stroke taken off by hand in the new frame after its correction.
+        for (int kind = 0; kind < 3; ++kind) {   // a frame with a route of its own; one whose letters keep their strokes; one word there
+            start();
+            Story s = Flowing(1, 0, 60, {10, 10});
+            Tick();
+            Item* f = Further(s, 100);
+            if (kind == 0) s.frames[0]->parent->opacity = .5; else f->opacity = .5;
+            Tick();
+            is(s, "1 1 1", "1 [1 1]", "a new frame is corrected by itself");
+            const Span in = Extent(f);
+            // 0: the stroke is the frame's own, and its characters stay as the route left them.
+            if (kind) for (int i = in.from; i < (kind == 2 ? in.from + 5 : in.to); ++i) NoStroke(f->words->text[static_cast<size_t>(i)]);
+            else { auto& own = f->style->fields; own.erase(std::remove_if(own.begin(), own.end(), [](const Field* k) { return !k->isFill; }), own.end()); }
+            Edited(f);
+            Tick();
+            same(s, kind == 2 ? "1 1 01" : "1 1 0", "1 [1 1]", "its stroke taken off by hand stays off");
+            Further(s, 100);
+            f->room = 20;
+            Edited(f);
+            Tick();
+            // Letters set to None stay without a stroke in the next frame. Those of a frame that lost its own cannot be told there
+            // from what flowed out of the group.
+            is(s, kind == 0 ? "1 1 0 1" : kind == 1 ? "1 1 0 0" : "1 1 01 1", "1 1 [1 1]", "and the next frame shows what its letters say");
+        }
+        // 7: text that flows back, because a frame grows or the new frame is deleted, and out again.
+        for (bool joins : {false, true})
+            for (int count : {1, 2}) {
+                start();
+                Story s = Flowing(1, 0, 60, count == 1 ? std::vector<int>{10} : std::vector<int>{10, 10});
+                Tick();
+                Item *f = Further(s, 100), *last = s.frames[static_cast<size_t>(count) - 1];
+                if (!joins) f->opacity = .5;
+                Tick();
+                const std::string all = count == 1 ? "1 1" : "1 1 1", tree = Tree();
+                is(s, all.c_str(), joins ? (count == 1 ? "[1 1]" : "[1 1 1]") : (count == 1 ? "1 1" : "1 [1 1]"), "a further frame has its stroke");
+                for (int room : {30, 5, 25, 15}) {
+                    Resize(last, room);
+                    Tick();
+                    is(s, all.c_str(), tree.c_str(), "however much text flows between the frames");
+                }
+                Deleted(s, f);
+                Tick();
+                is(s, count == 1 ? "1" : "1 1", !joins && count == 1 ? "1" : count == 1 ? "[1]" : "[1 1]", "text of a deleted frame has one stroke, not two");
+                Resize(last, 100);
+                Tick();
+                is(s, count == 1 ? "1" : "1 1", !joins && count == 1 ? "1" : count == 1 ? "[1]" : "[1 1]", "also once it shows");
+                Resize(last, 10);
+                Further(s, 100);
+                Tick();
+                is(s, all.c_str(), count == 1 ? "[1 1]" : "[1 1 1]", "and in a frame threaded on again");
+            }
+        // 8: routes that leave the characters their strokes. The story has two stroke colors, and one fill or two.
+        for (bool fills : {false, true})
+            for (bool pressed : {false, true}) {
+                start();
+                Story s = Flowing(1, 0, 60, {10, 10});
+                auto& letters = s.frames[0]->words->text;
+                for (size_t i = 0; i < letters.size(); ++i) {
+                    if (i / 5 % 2) letters[i].line.color.c.g.gray = static_cast<AIReal>(.8);
+                    if (fills && i / 5 % 2) letters[i].fill.color.c.g.gray = static_cast<AIReal>(.6);
+                }
+                Tick();
+                is(s, "1 1", "", "a story of two stroke colors keeps them on its characters");
+                Further(s, 100);
+                if (pressed) Press({s}); else Tick();
+                same(s, "1 1 1", "", "and so they are in a further frame");
+                for (Item* f : s.frames) Check(f->parent != page ? FillAboveCharacters(suites, Handle(f->parent)) : !Letters(Extent(f))[0].fillFirst || FillAboveCharacters(suites, Handle(f)),
+                                               "which is corrected as the others are");
+            }
+        // 9: strokes from the Appearance panel, which no text takes along.
+        for (bool panel : {false, true}) {
+            start();
+            sw.appearanceStrokes = panel;
+            Tick();
+            Story s = Flowing(1, 0, 60, {10, 10});
+            for (Letter& l : s.frames[0]->words->text) { l.stroke = false; l.line = StrokeField(1, 10)->stroke; }
+            for (Item* f : s.frames) { f->style->fields = {StrokeField(7, 4)}; f->style->contents = 1; }
+            Tick();
+            is(s, "1 1", panel ? "[1 1]" : "1 1", "strokes from the Appearance panel are corrected if the switch for them is on");
+            Further(s, 100);
+            Tick();
+            same(s, "1 1 0", panel ? "1 [1 1]" : "1 1 1", "a further frame has none, and gets none");
+            sw.appearanceStrokes = was.appearanceStrokes;
+        }
+        // 10: a document of version 1.2.0, or of a build before this one, in which the text of a further frame has already
+        // lost its stroke, found so when the document opens (with or without the switch for that) or by the button.
+        for (bool pressedThere : {false, true})
+            for (int how = 0; how < 4; ++how) {
+                // The button of 1.2.0 took the group apart, corrected its frames one by one, and marked the further one.
+                sw.textStory = !pressedThere;
+                start();
+                Story s = Flowing(1, 0, 60, {10, 10});
+                Tick();
+                sw.textStory = true;
+                Item* f = Further(s, 100);
+                if (pressedThere) Mark(art, dict, Handle(f), FixRecord{});
+                is(s, "1 1 0", pressedThere ? "1 1 1" : "1 [1 1]", "text without its stroke in an earlier version's document");
+                const std::vector<Item*> saved = page->children;
+                page = Group(true);
+                for (Item* i : saved) Put(page, i);
+                if (how == 0) SwitchChanged(true);
+                else {
+                    Tick();
+                    is(s, "1 1 0", pressedThere ? "1 1 1" : "1 [1 1]", "opening it changes nothing without the switch for that");
+                    if (how == 1) Press({s});
+                    if (how == 2) { Edited(s.frames[2]); Tick(); }
+                    if (how == 3) { sw.closeHoles = !sw.closeHoles; Tick(); }
+                }
+                same(s, "1 1 1", "[1 1 1]", "it gets the stroke back");
+                sw.closeHoles = route == 1;
+            }
+        // 12: every switch off and on again.
+        for (bool half : {false, true})
+            for (bool ai_settings::Settings::* key : {&ai_settings::Settings::enabled, &ai_settings::Settings::textBehind, &ai_settings::Settings::textStory, &ai_settings::Settings::textStories,
+                     &ai_settings::Settings::appearanceStrokes, &ai_settings::Settings::textMiter, &ai_settings::Settings::glyphTips, &ai_settings::Settings::flatTips,
+                     &ai_settings::Settings::closeHoles, &ai_settings::Settings::followEdits, &ai_settings::Settings::openDocuments}) {
+                start();
+                Story s = Flowing(1, 0, 60, {10, 10});
+                Tick();
+                Item* f = Further(s, 100);
+                if (half) f->opacity = .5;
+                Tick();
+                for (int turn = 0; turn < 4; ++turn) {
+                    sw.*key = !(sw.*key);
+                    Tick();
+                    is(s, "1 1 1", "", "a switch off and on again leaves every letter one stroke");
+                    const auto all = s.frames[0]->words->text;
+                    if (!sw.textBehind) Check(std::all_of(all.begin(), all.end(), [](const Letter& l) { return l.stroke && l.fillFirst; }), "and Strokes behind off puts them all back on the characters");
+                }
+            }
+        sw = was;
+    }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
 namespace ise { namespace topology {
