@@ -2470,7 +2470,7 @@ int main() {
             Tick();
             const Item* f = s.frames[0];
             Check(Letters(Extent(s.frames[0]))[0].stroke && Painted(f) == "1" && Released(art, dict, Handle(s.frames[0])) == sw.textMiter, "but as a mask it has its stroke where it shows");
-            Check(!f->style || Tips(f).empty(), "and nothing of the plugin's where it does not");
+            Check(!f->style || (Tips(f).empty() && !Holes(f)), "and nothing of the plugin's where it does not");
         }
         // And as Illustrator makes one (Object > Clipping Mask > Make): it takes the fill and the stroke off the characters itself.
         {
@@ -2485,7 +2485,7 @@ int main() {
             Tick();
             is(s, "0", "[1]", "a text made a mask is left without a stroke, and gets no other one");
             const Item* f = s.frames[0];
-            Check((!f->style || Tips(f).empty()) && !Released(art, dict, Handle(s.frames[0])), "nor keeps the fills of its glyph tips, which would show as letters in the stroke's color");
+            Check((!f->style || (Tips(f).empty() && !Holes(f))) && !Released(art, dict, Handle(s.frames[0])), "nor keeps the fills of its glyph tips, which would show as letters in the stroke's color");
             for (Letter& l : s.frames[0]->words->text) { l.stroke = true; l.line.width = 7; }
             Edited(s.frames[0]);
             for (bool pressed : {false, true}) {
@@ -2652,6 +2652,22 @@ int main() {
             none(s, kind == 3 ? 60 : 20, "and when it has flowed into a frame whose correction is taken off");
             if (kind == 3) Check(std::all_of(letters.begin(), letters.end(), [](const Letter& l) { return l.line.width == 1 && l.weighed; }), "with the weight it had");
             sw.textBehind = true;
+        }
+        {   // The stroke that is no other's, tried in a frame whose strokes are painted before the fills: the order is as it was, too.
+            start();
+            Story s = Flowing(1, 0, 60, {20, 100});
+            auto& letters = s.frames[0]->words->text;
+            for (size_t i = 0; i < 60; ++i) {
+                letters[i].styled = true;
+                if (i >= 20) { letters[i].stroke = false; letters[i].line.color.c.g.gray = static_cast<AIReal>(.8); }
+            }
+            const RouteSuites rs{&basic, art, styles, parser, text, ranges, features, atePaint, dict};
+            FixRecord rec;
+            Mark(art, dict, Handle(s.frames[0]), rec);
+            WriteRouteRecord(rs, Handle(s.frames[1]), kRouteFillFirst, "");
+            const size_t edited = edits;
+            Check(SettleFlow(rs, {Handle(s.frames[1])}).empty() && edits > edited && std::all_of(letters.begin() + 20, letters.end(), [](const Letter& l) { return !l.stroke && l.fillFirst; }),
+                  "a style's stroke that was tried leaves the characters as they were");
         }
         // 22: a file holds the colors of characters with five decimals, those of appearances in full.
         for (bool grouped : {false, true}) {
