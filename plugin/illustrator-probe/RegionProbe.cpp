@@ -1359,8 +1359,10 @@ AIParserPaintField FindRouteField(const RouteSuites& s, AIStyleParser p, RouteKi
     return nullptr;
 }
 
-// Predict the paint after removing individual routes, without mutating them.
-// Stroke routes have disabled native strokes, so read their verified owned field.
+bool InRoutedStory(const RouteSuites& s, AIArtHandle frame);   // below
+
+// Predict the paint after removing the routes of frames, or of the story groups they are in,
+// without mutating them. Stroke routes have disabled native strokes, so read their verified owned field.
 ASErr ReadGroupingPaint(const RouteSuites& s, const std::vector<AIArtHandle>& frames, CharPaint& out) {
     out = CharPaint{};
     for (AIArtHandle frame : frames) {
@@ -1368,10 +1370,12 @@ ASErr ReadGroupingPaint(const RouteSuites& s, const std::vector<AIArtHandle>& fr
         if (ReadCharPaint(s, {frame}, one)) return kBadParameterErr;
         if (!one.any) continue;
         std::string sig;
-        if (one.noStroke && ReadRouteRecord(s.art, s.dict, frame, &sig) == kRouteStroke) {
+        AIArtHandle routed = frame;
+        if (InRoutedStory(s, frame) && (s.art.GetArtParent(frame, &routed) || !routed)) return kBadParameterErr;
+        if (one.noStroke && ReadRouteRecord(s.art, s.dict, routed, &sig) == kRouteStroke) {
             AIArtStyleHandle style = nullptr;
             AIStyleParser parser = nullptr;
-            if (s.styles.GetArtStyle(frame, &style) || !style || s.parser.NewParser(&parser) || !parser) return kBadParameterErr;
+            if (s.styles.GetArtStyle(routed, &style) || !style || s.parser.NewParser(&parser) || !parser) return kBadParameterErr;
             struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, parser};
             if (s.parser.ParseStyle(parser, style)) return kBadParameterErr;
             AIParserPaintField field = FindRouteField(s, parser, kRouteStroke, sig);
@@ -3723,6 +3727,24 @@ void StoryLimits(SPBasicSuite* basic, const FixSuites& s, AIArtHandle frame, Fix
     if (frames > 1) rec.charLimits.insert(all.begin(), all.end());
 }
 
+// The miter limits of a story group's strokes below its Contents, as kGroupLimits records them.
+std::string GroupLimits(const FixSuites& s, AIArtHandle g) {
+    std::string out;
+    AIArtStyleHandle gs = nullptr;
+    AIStyleParser gp = nullptr;
+    if (s.styles.GetArtStyle(g, &gs) || !gs || s.parser.NewParser(&gp) || !gp) return out;
+    struct DisposeGroup { const AIArtStyleParserSuite& api; AIStyleParser p; ~DisposeGroup() { api.DisposeParser(p); } } disposeGroup{s.parser, gp};
+    if (s.parser.ParseStyle(gp, gs)) return out;
+    for (ai::int32 k = std::max<ai::int32>(0, s.parser.GetGroupContentsPosition(gp)), n = s.parser.CountPaintFields(gp); k < n; ++k) {
+        AIParserPaintField f = nullptr;
+        AIStrokeStyle sk{};
+        AIArtStylePaintData dk;
+        if (!s.parser.GetNthPaintField(gp, k, &f) && f && s.parser.IsStroke(f) && !s.parser.GetStroke(f, &sk, &dk) && sk.join == kAIMiterJoin)
+            out += std::to_string(std::lround(static_cast<double>(sk.miterLimit) * 1000)) + ",";
+    }
+    return out;
+}
+
 ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtHandle>& items, NativeFixStats& st,
                bool refix = false, std::vector<AIArtHandle>* done = nullptr) {
     Suite<AIDictionarySuite> dict(basic, kAIDictionarySuite, kAIDictionaryVersion);
@@ -3777,29 +3799,13 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
             const bool strokeRoute = ReadRouteRecord(s.art, *dict.operator&(), items[i]) == kRouteStroke;
             // Its route stroke's limits, as the fix left them: changed by hand, the group is the
             // user's, as a marked item is; only Correct Selection takes it back.
-            auto limitsOf = [&](AIArtHandle g) {
-                std::string out;
-                AIArtStyleHandle gs = nullptr;
-                AIStyleParser gp = nullptr;
-                if (s.styles.GetArtStyle(g, &gs) || !gs || s.parser.NewParser(&gp) || !gp) return out;
-                struct DisposeGroup { const AIArtStyleParserSuite& api; AIStyleParser p; ~DisposeGroup() { api.DisposeParser(p); } } disposeGroup{s.parser, gp};
-                if (s.parser.ParseStyle(gp, gs)) return out;
-                for (ai::int32 k = std::max<ai::int32>(0, s.parser.GetGroupContentsPosition(gp)), n = s.parser.CountPaintFields(gp); k < n; ++k) {
-                    AIParserPaintField f = nullptr;
-                    AIStrokeStyle sk{};
-                    AIArtStylePaintData dk;
-                    if (!s.parser.GetNthPaintField(gp, k, &f) && f && s.parser.IsStroke(f) && !s.parser.GetStroke(f, &sk, &dk) && sk.join == kAIMiterJoin)
-                        out += std::to_string(std::lround(static_cast<double>(sk.miterLimit) * 1000)) + ",";
-                }
-                return out;
-            };
             AIDictionaryRef gd = nullptr;
             const bool hasDict = !s.art.GetDictionary(items[i], &gd) && gd;
             struct ReleaseGroupDict { const AIDictionarySuite& api; AIDictionaryRef d; ~ReleaseGroupDict() { if (d) api.Release(d); } } releaseGroupDict{*dict.operator&(), hasDict ? gd : nullptr};
             if (refix || gAutomatic) {
                 const char* had = nullptr;
                 const bool handSet = strokeRoute && !rerouted && hasDict && !dict->GetStringEntry(gd, dict->Key(kGroupLimits), &had) && had &&
-                                     std::string(had) != limitsOf(items[i]);
+                                     std::string(had) != GroupLimits(s, items[i]);
                 if (handSet) { MarkReleased(s.art, *dict.operator&(), items[i]); ++st.released; }
                 if (handSet || Released(s.art, *dict.operator&(), items[i])) { if (done) done->push_back(items[i]); continue; }
             } else if (hasDict) {
@@ -3825,7 +3831,7 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
                     if (e) { ++failed; if (!first) first = e; Trace("fix.story-limit", e, ""); continue; }
                 }
             }
-            if (hasDict && strokeRoute) dict->SetStringEntry(gd, dict->Key(kGroupLimits), limitsOf(items[i]).c_str());
+            if (hasDict && strokeRoute) dict->SetStringEntry(gd, dict->Key(kGroupLimits), GroupLimits(s, items[i]).c_str());
             // Close holes on the story group, beneath its stroke.
             {
                 double groupScale = 1;
@@ -4299,9 +4305,9 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
         if (!CorrectSelection(message, state)) made += list.size();
     };
     // Across other text objects: each set of stories whose frames overlap (visible bounds, strokes
-    // included), not yet in a story group, corrected on its own, so it is grouped as Correct
-    // Selection groups the stories selected together; the switch turned off, then on again, left
-    // them apart (a retest of 2026-10-31).
+    // included), corrected on its own, so it is grouped as Correct Selection groups the stories
+    // selected together; the switch turned off, then on again, left them apart (a retest of
+    // 2026-10-31), and threaded ones, which keep a group each, until 2026-12-25.
     const auto& sw = Switches();
     if (sw.textBehind && sw.textStory && sw.textStories) {
         std::map<ai::int32, std::vector<AIArtHandle>> byStory;
@@ -4313,9 +4319,10 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
             ai::int32 index = -1;
             AIRealRect r{};
             if (s.art.GetArtType(a, &type) || type != kTextFrameArt) continue;
-            if (!s.art.GetArtParent(a, &up) && up && !s.art.GetArtType(up, &upType) && upType == kGroupArt &&
-                ReadRouteRecord(s.art, *dict.operator&(), up) != kRouteNone) continue;
-            if (s.text.GetStoryIndex(a, &index) || index < 0 || s.art.GetArtBounds(a, &r)) continue;
+            // A story group's own bounds: its stroke is the group's, not its frames'.
+            const bool grouped = !s.art.GetArtParent(a, &up) && up && !s.art.GetArtType(up, &upType) && upType == kGroupArt &&
+                                 ReadRouteRecord(s.art, *dict.operator&(), up) != kRouteNone;
+            if (s.text.GetStoryIndex(a, &index) || index < 0 || s.art.GetArtBounds(grouped ? up : a, &r)) continue;
             auto& b = box.emplace(index, r).first->second;
             b.left = (std::min)(b.left, r.left); b.right = (std::max)(b.right, r.right);
             b.bottom = (std::min)(b.bottom, r.bottom); b.top = (std::max)(b.top, r.top);
@@ -6284,6 +6291,63 @@ bool Invisible(SPBasicSuite* basic, const AIArtSuite& art, const AIPathStyleSuit
     return false;
 }
 
+// Whether StoryFill would take a story group's contents into a new group: text frames alone, each
+// without an opacity, a blending mode, an effect, or further paint of its own. Such a thing added since
+// does the group no harm, but once taken apart, its story could not be grouped again.
+bool Regroupable(const RouteSuites& rs, const AIBlendStyleSuite& blend, AIArtHandle g) {
+    AIArtHandle child = nullptr;
+    for (rs.art.GetArtFirstChild(g, &child); child;) {
+        short type = kUnknownArt;
+        if (rs.art.GetArtType(child, &type) || type != kTextFrameArt || blend.GetOpacity(child) != 1 ||
+            blend.GetBlendingMode(child) != kAINormalBlendingMode)
+            return false;
+        AIArtStyleHandle style = nullptr;
+        AIStyleParser p = nullptr;
+        if (rs.styles.GetArtStyle(child, &style) || rs.parser.NewParser(&p) || !p) return false;
+        struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{rs.parser, p};
+        if (style && rs.parser.ParseStyle(p, style)) return false;
+        if (rs.parser.ContainsEffects(p) || rs.parser.CountPaintFields(p) > 2 || rs.parser.ContainsTransparency(p)) return false;
+        if (rs.art.GetArtSibling(child, &child)) return false;
+    }
+    return true;
+}
+
+// Whether a story group is as the route left it, so that taking it apart loses nothing but a name:
+// its route's field is there, with nothing beside it but StrokeMaster's own fills and fields of no
+// color (Illustrator stores such a fill on every group), and it has no effect, opacity, or blending
+// mode of its own. In an automatic pass also: not taken back by hand.
+bool AsRouted(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite& blend, AIArtHandle g) {
+    std::string sig;
+    const RouteKind kind = ReadRouteRecord(rs.art, rs.dict, g, &sig);
+    if ((kind != kRouteFill && kind != kRouteStroke) || blend.GetOpacity(g) != 1 || blend.GetBlendingMode(g) != kAINormalBlendingMode) return false;
+    if (gAutomatic) {
+        if (Released(rs.art, rs.dict, g)) return false;
+        AIDictionaryRef d = nullptr;
+        if (rs.art.GetDictionary(g, &d) || !d) return false;
+        const char* had = nullptr;
+        const bool handSet = !rs.dict.GetStringEntry(d, rs.dict.Key(kGroupLimits), &had) && had && GroupLimits(s, g) != had;
+        rs.dict.Release(d);
+        if (handSet) return false;
+    }
+    AIArtStyleHandle style = nullptr;
+    AIStyleParser p = nullptr;
+    if (rs.styles.GetArtStyle(g, &style) || !style || rs.parser.NewParser(&p) || !p) return false;
+    struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{rs.parser, p};
+    if (rs.parser.ParseStyle(p, style) || rs.parser.CountPreEffects(p) || rs.parser.CountPostEffects(p)) return false;
+    const AIParserPaintField route = FindRouteField(rs, p, kind, sig);
+    if (!route || !rs.parser.IsNormalOpaquePaintBlend(route)) return false;
+    for (AIParserPaintField f : UsersFields(rs.basic, s, p)) {
+        if (f == route) continue;
+        AIFillStyle fill{};
+        AIStrokeStyle stroke{};
+        AIArtStylePaintData data;
+        if (!f || !(rs.parser.IsFill(f) ? !rs.parser.GetFill(f, &fill, &data) && fill.color.kind == kNoneColor
+                                        : !rs.parser.GetStroke(f, &stroke, &data) && stroke.color.kind == kNoneColor))
+            return false;
+    }
+    return true;
+}
+
 void SelectOnly(const AIMatchingArtSuite& matching, const AIArtSuite& art, const std::vector<AIArtHandle>& items) {
     matching.DeselectAll();
     for (AIArtHandle a : items) art.SetArtUserAttr(a, kArtSelected, kArtSelected);
@@ -6350,6 +6414,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
     }
     std::map<ai::int32, std::vector<AIArtHandle>> byStory;
     std::vector<AIArtHandle> routedGroups;
+    std::vector<std::vector<AIArtHandle>> joins;   // overlapping stories' frames, taken out of the groups they had
     // The children of a parent, top first.
     auto children = [&](AIArtHandle parent) {
         std::vector<AIArtHandle> out;
@@ -6368,6 +6433,102 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
                 continue;
             }
             rest.push_back(f);
+        }
+        // Taken apart: its children back where it was, in their order. Returns its frames.
+        auto takeApart = [&](AIArtHandle g) {
+            std::vector<AIArtHandle> out;
+            const auto kids = children(g);
+            for (AIArtHandle ch : kids) A.ReorderArt(ch, kPlaceAbove, g);
+            AIArtHandle left = nullptr;
+            if (!A.GetArtFirstChild(g, &left) && !left) A.DisposeArt(g);
+            ++c.dissolved;
+            for (AIArtHandle ch : kids) { short t = kUnknownArt; if (!A.GetArtType(ch, &t) && t == kTextFrameArt) out.push_back(ch); }
+            return out;
+        };
+        // Across other text objects: stories that overlap (visible bounds) while one of them at least
+        // has a group already. Automatic correction gives every threaded story its own, and the group
+        // kept them apart ever after (2026-12-25). Those groups are taken apart, and the stories grouped
+        // below like stories never corrected; but only when that grouping can take them and no paint,
+        // effect, or opacity set by hand would be lost with a group.
+        Suite<AIBlendStyleSuite> blend(message.basic, kAIBlendStyleSuite, kAIBlendStyleVersion);
+        if (sw.textBehind && sw.textStory && sw.textStories && !gNoSeparate && !routedGroups.empty() && !blend.error) {
+            struct Unit { AIArtHandle group; std::vector<AIArtHandle> frames; AIRealRect box; size_t set; };
+            std::vector<Unit> units;
+            for (AIArtHandle g : routedGroups) {
+                AIRealRect r{};
+                if (!A.GetArtBounds(g, &r)) units.push_back({g, RouteFrames(A, g), r, units.size()});
+            }
+            std::map<ai::int32, size_t> loose;
+            for (AIArtHandle f : rest) {
+                ai::int32 index = -1;
+                AIRealRect r{};
+                if (text->GetStoryIndex(f, &index) || index < 0 || A.GetArtBounds(f, &r)) continue;
+                const auto at = loose.find(index);
+                if (at == loose.end()) { loose[index] = units.size(); units.push_back({nullptr, {f}, r, units.size()}); continue; }
+                Unit& u = units[at->second];
+                u.frames.push_back(f);
+                u.box.left = (std::min)(u.box.left, r.left); u.box.right = (std::max)(u.box.right, r.right);
+                u.box.bottom = (std::min)(u.box.bottom, r.bottom); u.box.top = (std::max)(u.box.top, r.top);
+            }
+            for (size_t i = 0; i < units.size(); ++i)
+                for (size_t j = i + 1; j < units.size(); ++j) {
+                    const AIRealRect &a = units[i].box, &b = units[j].box;
+                    const size_t from = units[j].set, to = units[i].set;
+                    if (from != to && (std::min)(a.right, b.right) > (std::max)(a.left, b.left) && (std::min)(a.top, b.top) > (std::max)(a.bottom, b.bottom))
+                        for (Unit& u : units) if (u.set == from) u.set = to;
+                }
+            std::map<size_t, std::vector<const Unit*>> sets;
+            for (const Unit& u : units) sets[u.set].push_back(&u);
+            for (const auto& entry : sets) {
+                const auto& set = entry.second;
+                std::vector<AIArtHandle> all, tops;   // every frame, and what lies beside one another: groups and loose frames
+                size_t grouped = 0, lifted = 0;
+                bool plain = true;
+                for (const Unit* u : set) {
+                    all.insert(all.end(), u->frames.begin(), u->frames.end());
+                    if (!u->group) { tops.insert(tops.end(), u->frames.begin(), u->frames.end()); continue; }
+                    tops.push_back(u->group);
+                    ++grouped;
+                    std::string sig;
+                    ReadRouteRecord(A, *dictionary.operator&(), u->group, &sig);
+                    if (sig.find(kLiftedSig) != std::string::npos) ++lifted;
+                    plain = plain && correct_detail::AsRouted(rs, fs, *blend.operator&(), u->group) &&
+                            correct_detail::Regroupable(rs, *blend.operator&(), u->group);
+                }
+                if (!grouped || set.size() < 2 || !plain || all.size() > 64 || (lifted && (lifted != set.size() || !sw.appearanceStrokes))) continue;
+                // Whole stories, two at least.
+                std::map<ai::int32, int> had;
+                for (AIArtHandle f : all) { ai::int32 index = -1; if (!text->GetStoryIndex(f, &index)) ++had[index]; }
+                bool fits = had.size() >= 2;
+                for (const auto& h : had) fits = fits && storyTotal[h.first] == h.second;
+                // Beside one another, with nothing visible between them.
+                AIArtHandle parent = nullptr;
+                if (!fits || A.GetArtParent(tops[0], &parent) || !parent) continue;
+                const auto sibs = children(parent);
+                size_t first = sibs.size(), last = 0, found = 0;
+                for (size_t i = 0; i < sibs.size(); ++i)
+                    if (std::find(tops.begin(), tops.end(), sibs[i]) != tops.end()) { first = (std::min)(first, i); last = i; ++found; }
+                fits = found == tops.size();
+                for (size_t i = first; fits && i <= last; ++i)
+                    fits = std::find(tops.begin(), tops.end(), sibs[i]) != tops.end() ||
+                           correct_detail::Invisible(message.basic, A, *paint.operator&(), *text.operator&(), *range.operator&(), sibs[i]);
+                // One fill or one stroke over all of them, as the group's own field needs.
+                CharPaint together;
+                if (!fits || ReadGroupingPaint(rs, all, together)) continue;
+                const RouteKind route = ChooseRoute(together);
+                if ((route != kRouteFill && route != kRouteStroke) || !GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter)) continue;
+                std::vector<AIArtHandle> loosened;
+                for (const Unit* u : set) {
+                    bool removed = false;
+                    if (!u->group) { loosened.insert(loosened.end(), u->frames.begin(), u->frames.end()); continue; }
+                    if (Unroute(rs, u->group, removed) != kNoErr) continue;   // stays a group, as it was
+                    routedGroups.erase(std::find(routedGroups.begin(), routedGroups.end(), u->group));
+                    const auto out = takeApart(u->group);
+                    loosened.insert(loosened.end(), out.begin(), out.end());
+                }
+                for (AIArtHandle f : loosened) rest.erase(std::remove(rest.begin(), rest.end(), f), rest.end());
+                joins.push_back(std::move(loosened));
+            }
         }
         // A story group the switches would no longer make (Strokes behind or Across a story's
         // threaded frames off, or several stories with Across separate stories off): its route
@@ -6413,12 +6574,8 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             }
             bool removed = false;
             if (keep || Unroute(rs, g, removed) != kNoErr) { kept.push_back(g); continue; }
-            const auto kids = children(g);
-            for (AIArtHandle ch : kids) A.ReorderArt(ch, kPlaceAbove, g);
-            AIArtHandle left = nullptr;
-            if (!A.GetArtFirstChild(g, &left) && !left) A.DisposeArt(g);
-            ++c.dissolved;
-            for (AIArtHandle ch : kids) { short t = kUnknownArt; if (!A.GetArtType(ch, &t) && t == kTextFrameArt) rest.push_back(ch); }
+            const auto out = takeApart(g);
+            rest.insert(rest.end(), out.begin(), out.end());
         }
         routedGroups = kept;
         frames = rest;
@@ -6514,6 +6671,15 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         if (visible) ++c.split;
         return any;
     };
+    // The overlapping stories taken out of their groups above; one by one below when a group refuses them.
+    for (const auto& set : joins) {
+        std::set<ai::int32> ids;
+        for (AIArtHandle f : set) { ai::int32 index = -1; if (!text->GetStoryIndex(f, &index)) ids.insert(index); }
+        const size_t before = lone.size();
+        if (groupStories(set, true)) { c.stories += static_cast<int>(ids.size()); continue; }
+        lone.resize(before);
+        for (AIArtHandle f : set) { ai::int32 index = -1; if (!text->GetStoryIndex(f, &index) && index >= 0) byStory[index].push_back(f); }
+    }
     std::vector<ai::int32> complete;
     // Stories selected whole, one-frame stories too: those take part in Across separate stories
     // (two one-frame stories were never grouped, hand test 14, 2026-10-30).
@@ -6527,7 +6693,7 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         for (ai::int32 index : complete) for (AIArtHandle f : byStory[index]) set.push_back(f);
         const size_t before = lone.size();
         separateDone = groupStories(set, true);
-        if (separateDone) c.stories = static_cast<int>(complete.size());
+        if (separateDone) c.stories += static_cast<int>(complete.size());
         else lone.resize(before);
     }
     if (!separateDone)

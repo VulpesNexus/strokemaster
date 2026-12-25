@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
 
 // What the plugin writes into an object's appearance: the glyph-tip fills, Close holes' fill, the
-// order of the fields, and the alignment commands. RegionProbe.cpp's own functions run against a
-// small imitation of Illustrator (paths, groups, styles, and dictionaries in memory). No
-// Illustrator, and nothing is drawn: how the result looks needs the host.
+// order of the fields, and the alignment commands; and how it groups stories. RegionProbe.cpp's own
+// functions run against a small imitation of Illustrator (paths, text frames, groups, styles, and
+// dictionaries in memory). No Illustrator, and nothing is drawn: how the result looks needs the host.
 #include "RegionProbe.cpp"
 #include <cstdlib>
 #include <iostream>
@@ -39,7 +39,17 @@ struct Item {
     std::vector<AIPathSegment> segments;
     bool closed = true;
     Dict* dict = nullptr;
+    // A text frame's story, and its characters' one fill and one stroke.
+    int story = -1;
+    bool charStroke = true;
+    AIFillStyle charFill{};
+    AIStrokeStyle charStrokeStyle{};
+    AIRealRect box{};
+    ai::int32 attributes = 0;
+    double opacity = 1;
 };
+struct Chars { Item* frame = nullptr; int stroke = -1; };   // a character feature set, read from a frame or to be written
+Item* page = nullptr;                   // the document's layer, which GetMatchingArt searches
 
 SPBasicSuite basic{};
 AILiveEffectSuite live{};
@@ -56,6 +66,8 @@ AIMdMemorySuite memory{};
 ATE::TextRangeSuite ranges{};
 ATE::CharFeaturesSuite features{};
 ATE::TextFrameSuite frames{};
+AIBlendStyleSuite blend{};
+AIATEPaintSuite atePaint{};
 
 template<class T, class U> T As(U u) { return reinterpret_cast<T>(u); }
 Item* I(AIArtHandle a) { return As<Item*>(a); }
@@ -83,7 +95,9 @@ void SetUp() {
     basic.AcquireSuite = [](const char* n, ai::int32, const void** o) -> SPErr {
         const std::pair<const char*, const void*> suites[] = {
             {kAILiveEffectSuite, &live}, {kAIDictionarySuite, &dict}, {kAIArtStyleParserSuite, &parser}, {kAIPaintStyleSuite, &paintStyle},
-            {kAIMatchingArtSuite, &matching}, {kAIMdMemorySuite, &memory}, {kAIArtSuite, &art}, {kAIPathSuite, &path}, {kAIPathStyleSuite, &paint}};
+            {kAIMatchingArtSuite, &matching}, {kAIMdMemorySuite, &memory}, {kAIArtSuite, &art}, {kAIPathSuite, &path}, {kAIPathStyleSuite, &paint},
+            {kAITextFrameSuite, &text}, {kTextRangeSuite, &ranges}, {kCharFeaturesSuite, &features}, {kTextFrameSuite, &frames},
+            {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIATEPaintSuite, &atePaint}};
         *o = nullptr;
         for (const auto& s : suites) if (!std::strcmp(n, s.first)) { *o = s.second; return 0; }
         return -1;
@@ -201,7 +215,120 @@ void SetUp() {
         *o = As<AIParserPaintField>(x);
         return 0;
     };
-    text.GetATETextRange = [](AIArtHandle, TextRangeRef* r) -> AIErr { *r = nullptr; return 1; };
+    // Stories, their frames' characters (one fill and one stroke in each frame), the selection, and
+    // the art tree, for Correct Selection as a whole. A frame made without a story has no characters.
+    text.GetATETextRange = [](AIArtHandle a, TextRangeRef* r) -> AIErr {
+        *r = I(a)->story < 0 ? nullptr : As<TextRangeRef>(a);
+        return I(a)->story < 0;
+    };
+    text.GetATETextFrame = [](AIArtHandle, TextFrameRef* f) -> AIErr { *f = nullptr; return 1; };
+    text.GetStoryIndex = [](AIArtHandle a, ai::int32* n) -> AIErr { *n = I(a)->story; return I(a)->story < 0; };
+    ranges.Release = [](TextRangeRef) {};
+    ranges.GetSize = [](TextRangeRef, ATETextDOM::Int32* n) -> ATE::ATEErr { *n = 6; return {}; };
+    ranges.GetUniqueCharFeatures = [](TextRangeRef r, ATE::CharFeaturesRef* f) -> ATE::ATEErr {
+        *f = As<ATE::CharFeaturesRef>(new Chars{As<Item*>(r)});
+        return {};
+    };
+    ranges.ReplaceOrAddLocalCharFeatures = [](TextRangeRef r, const ATE::CharFeaturesRef f) -> ATE::ATEErr {
+        if (As<Chars*>(f)->stroke >= 0) As<Item*>(r)->charStroke = As<Chars*>(f)->stroke != 0;
+        return {};
+    };
+    features.Release = [](ATE::CharFeaturesRef) {};
+    features.Initialize = [](ATE::CharFeaturesRef* f) -> ATE::ATEErr { *f = As<ATE::CharFeaturesRef>(new Chars); return {}; };
+    features.SetStroke = [](ATE::CharFeaturesRef f, ATE::ATEBool8 on) -> ATE::ATEErr { As<Chars*>(f)->stroke = on ? 1 : 0; return {}; };
+    features.SetFillFirst = [](ATE::CharFeaturesRef, ATE::ATEBool8) -> ATE::ATEErr { return {}; };
+    features.GetFill = [](ATE::CharFeaturesRef, ATE::ATEBool8* assigned, ATE::ATEBool8* on) -> ATE::ATEErr { *assigned = *on = true; return {}; };
+    atePaint.GetAIPathStyleAndMap = [](ATE::CharFeaturesRef f, AIPathStyle* o, AIPathStyleMap* m) -> AIErr {
+        const Item* i = As<Chars*>(f)->frame;
+        *o = AIPathStyle{};
+        o->fillPaint = true;
+        o->fill = i->charFill;
+        o->strokePaint = i->charStroke;
+        o->stroke = i->charStrokeStyle;
+        std::memset(m, 1, sizeof *m);   // the same for every character
+        return 0;
+    };
+    blend.GetOpacity = [](AIArtHandle a) -> AIReal { return static_cast<AIReal>(I(a)->opacity); };
+    blend.GetBlendingMode = [](AIArtHandle) -> AIBlendingMode { return kAINormalBlendingMode; };
+    parser.ContainsPaint = [](AIStyleParser p) -> AIBoolean {
+        for (const Field* f : S(p)->fields) if ((f->isFill ? f->fill.color.kind : f->stroke.color.kind) != kNoneColor) return true;
+        return false;
+    };
+    parser.NewPaintFieldStroke = [](const AIStrokeStyle* k, const AIArtStylePaintData*, AIParserPaintField* o) -> AIErr {
+        auto* x = new Field;
+        x->stroke = *k;
+        *o = As<AIParserPaintField>(x);
+        return 0;
+    };
+    memory.MdMemoryDisposeHandle = [](AIMdMemoryHandle) -> AIErr { return 0; };
+    matching.GetMatchingArt = [](AIMatchingArtSpec* specs, ai::int16 n, AIArtHandle*** o, ai::int32* count) -> AIErr {
+        auto* found = new std::vector<AIArtHandle>;
+        const auto walk = [&](const auto& self, Item* i) -> void {
+            for (int k = 0; k < n; ++k)
+                if (specs[k].type == i->type && (i->attributes & specs[k].whichAttr) == specs[k].attr) { found->push_back(Handle(i)); break; }
+            for (Item* c : i->children) self(self, c);
+        };
+        for (Item* c : page->children) walk(walk, c);
+        *count = static_cast<ai::int32>(found->size());
+        *o = new AIArtHandle*(found->data());
+        return 0;
+    };
+    matching.GetSelectedArt = [](AIArtHandle*** o, ai::int32* count) -> AIErr {
+        AIMatchingArtSpec specs[] = {{kTextFrameArt, kArtSelected, kArtSelected}, {kGroupArt, kArtSelected, kArtSelected},
+                                     {kPathArt, kArtSelected, kArtSelected}};
+        return matching.GetMatchingArt(specs, 3, o, count);
+    };
+    matching.IsSomeArtSelected = []() -> AIBoolean { ai::int32 n = 0; AIArtHandle** o = nullptr; matching.GetSelectedArt(&o, &n); return n > 0; };
+    matching.DeselectAll = []() -> AIErr {
+        const auto walk = [](const auto& self, Item* i) -> void { i->attributes &= ~kArtSelected; for (Item* c : i->children) self(self, c); };
+        walk(walk, page);
+        return 0;
+    };
+    art.ValidArt = [](AIArtHandle, AIBoolean) -> AIBoolean { return true; };
+    art.GetArtUserAttr = [](AIArtHandle a, ai::int32 which, ai::int32* v) -> AIErr { *v = I(a)->attributes & which; return 0; };
+    art.SetArtUserAttr = [](AIArtHandle a, ai::int32 which, ai::int32 v) -> AIErr {
+        I(a)->attributes = (I(a)->attributes & ~which) | (v & which);
+        return 0;
+    };
+    art.GetArtBounds = [](AIArtHandle a, AIRealRect* r) -> AIErr {
+        *r = I(a)->box;
+        if (I(a)->type == kGroupArt && !I(a)->children.empty()) {
+            *r = I(a)->children[0]->box;
+            for (const Item* c : I(a)->children) {
+                r->left = (std::min)(r->left, c->box.left); r->right = (std::max)(r->right, c->box.right);
+                r->bottom = (std::min)(r->bottom, c->box.bottom); r->top = (std::max)(r->top, c->box.top);
+            }
+        }
+        return 0;
+    };
+    art.DisposeArt = [](AIArtHandle a) -> AIErr {
+        auto& v = I(a)->parent->children;
+        v.erase(std::find(v.begin(), v.end(), I(a)));
+        I(a)->parent = nullptr;
+        return 0;
+    };
+    art.ReorderArt = [](AIArtHandle a, ai::int16 order, AIArtHandle prep) -> AIErr {
+        Item *x = I(a), *q = I(prep);
+        if (x->parent) { auto& v = x->parent->children; v.erase(std::find(v.begin(), v.end(), x)); }
+        x->parent = order == kPlaceInsideOnBottom ? q : q->parent;
+        auto& v = x->parent->children;
+        if (order == kPlaceInsideOnBottom) v.push_back(x);
+        else v.insert(std::find(v.begin(), v.end(), q) + (order == kPlaceBelow ? 1 : 0), x);
+        return 0;
+    };
+    art.NewArt = [](ai::int16 type, ai::int16 order, AIArtHandle prep, AIArtHandle* o) -> AIErr {
+        auto* x = new Item;
+        x->type = type;
+        // As Illustrator stores a group's style: a fill of no color above Contents (read back 2026-12-25).
+        auto* none = new Field;
+        none->isFill = true;
+        none->fill.color.kind = kNoneColor;
+        x->style = new Style;
+        x->style->fields = {none};
+        x->style->contents = 1;
+        *o = Handle(x);
+        return art.ReorderArt(*o, order, prep);
+    };
     gCloseHoles = As<AILiveEffectHandle>(Name(closeHolesIdentity));
     gFlatTips = As<AILiveEffectHandle>(Name(flatTipsIdentity));
 }
@@ -268,6 +395,42 @@ NativeFixStats Correct(const std::vector<Item*>& items, bool again = false) {
     return st;
 }
 NativeAlignStats Align(Item* i, const char* mode) { NativeAlignStats st; NativeAlignItem(&basic, suites, Handle(i), mode, st); return st; }
+
+// A threaded story of `count` frames at x, on top of the page, its stroke `gray` and 7 pt wide.
+struct Story { std::vector<Item*> frames; };
+Story Threaded(int index, double x, double gray = .5, int count = 2) {
+    Story s;
+    for (int k = 0; k < count; ++k) {
+        Item* f = Text({}, 0);
+        f->story = index;
+        f->charFill.color.kind = kGrayColor;
+        f->charFill.color.c.g.gray = static_cast<AIReal>(.1 * index);
+        f->charStrokeStyle = StrokeField(7, 4)->stroke;
+        f->charStrokeStyle.color.c.g.gray = static_cast<AIReal>(gray);
+        f->box.left = static_cast<AIReal>(x); f->box.right = static_cast<AIReal>(x + 185);
+        f->box.top = static_cast<AIReal>(200 - 25 * k); f->box.bottom = f->box.top - 100;
+        f->parent = page;
+        page->children.insert(page->children.begin(), f);
+        s.frames.push_back(f);
+    }
+    return s;
+}
+void MoveTo(const Story& s, double x) {
+    for (Item* f : s.frames) { f->box.left = static_cast<AIReal>(x); f->box.right = static_cast<AIReal>(x + 185); }
+}
+State& Plugin() { static State state; return state; }
+// Correct Selection on these stories; `alone`: as automatic correction runs it.
+CorrectStats Press(const std::vector<Story>& stories, bool alone = false) {
+    SPMessageData message{};
+    message.basic = &basic;
+    matching.DeselectAll();
+    for (const Story& s : stories) for (Item* f : s.frames) f->attributes |= kArtSelected;
+    if (alone) { const NoSeparate noSeparate; CorrectSelection(message, Plugin()); }
+    else CorrectSelection(message, Plugin());
+    return Plugin().correct;
+}
+void SwitchChanged(bool opening = false) { SPMessageData message{}; message.basic = &basic; Reapply(message, Plugin(), suites, opening); }
+bool Together(const Story& a, const Story& b) { return a.frames[0]->parent != page && a.frames[0]->parent == b.frames[0]->parent; }
 
 const Value* Param(const Field* f, const char* key) {
     for (const Effect* e : f->effects) { const auto it = e->params->v.find(key); if (it != e->params->v.end()) return &it->second; }
@@ -550,6 +713,104 @@ int main() {
         Item* ring = SquareRing(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside));
         Correct({ring});
         Check(TipsReach(ring, 2, 8), "an outlined letter's Outside stroke gets tip fills at its whole weight");
+    }
+    // Across other text objects: stories that automatic correction gave a group each, and that overlap.
+    for (bool holes : {false, true}) {
+        auto& sw = Switches();
+        const ai_settings::Settings was = sw;
+        sw.textStories = true;
+        sw.textMiter = false;   // reads glyph outlines, which the imitation has none of
+        sw.closeHoles = holes;
+        // Two stories 500 pt apart, each corrected on its own.
+        const auto two = [](double gray = .5) {
+            page = Group(true);
+            std::vector<Story> s{Threaded(1, 0), Threaded(2, 500, gray)};
+            Press(s, true);
+            return s;
+        };
+        {
+            auto s = two();
+            Check(s[0].frames[0]->parent == s[0].frames[1]->parent && s[0].frames[0]->parent != page && !Together(s[0], s[1]) &&
+                      !s[0].frames[0]->charStroke,
+                  "automatic correction gives each story a group of its own");
+            Press(s);
+            Check(!Together(s[0], s[1]), "stories that lie apart keep them");
+            MoveTo(s[1], 30);
+            const CorrectStats c = Press(s);
+            Check(Together(s[0], s[1]) && c.stories == 2 && c.runs == 1 && c.refused == 0, "moved over each other, Correct Selection joins them");
+            Item* g = s[0].frames[0]->parent;
+            Check(page->children.size() == 1 && g->children == std::vector<Item*>({s[1].frames[1], s[1].frames[0], s[0].frames[1], s[0].frames[0]}),
+                  "in one group, the frames in their order, and no empty group left");
+            Check(g->style && Near(FirstStroke(g)->stroke.width, 7) && !s[0].frames[0]->charStroke && !s[1].frames[1]->charStroke &&
+                      Holes(g) == (holes ? 1 : 0),
+                  "with one stroke beneath all the letters");
+            Press(s);
+            Check(s[0].frames[0]->parent == g, "and a second press leaves the group as it is");
+        }
+        {
+            auto s = two();
+            MoveTo(s[1], 30);
+            SwitchChanged();
+            Check(Together(s[0], s[1]), "a changed switch joins them too");
+            sw.textStories = false;
+            SwitchChanged();
+            Check(!Together(s[0], s[1]) && s[0].frames[0]->parent != page, "Across other text objects off puts each in its own group");
+            sw.textStories = true;
+            SwitchChanged();
+            Check(Together(s[0], s[1]), "and on again joins them again");
+            MoveTo(Threaded(3, 40, .5, 1), 40);
+            Story one{{page->children[0]}};
+            Press({s[0], s[1], one});
+            Check(Together(s[0], one) && Together(s[0], s[1]), "text in a frame of its own joins a group it overlaps");
+        }
+        {
+            auto s = two();
+            MoveTo(s[1], 30);
+            SwitchChanged(true);
+            Check(Together(s[0], s[1]), "so does a document opened with Also documents as they open");
+        }
+        // Stories whose stroke is their frames' own, from the Appearance panel, not their characters'.
+        {
+            page = Group(true);
+            std::vector<Story> s{Threaded(1, 0), Threaded(2, 500)};
+            for (const Story& each : s)
+                for (Item* f : each.frames) { f->charStroke = false; f->style->fields = {StrokeField(7, 4)}; f->style->contents = 1; }
+            sw.appearanceStrokes = true;
+            Press(s, true);
+            Check(!Together(s[0], s[1]) && s[0].frames[0]->parent == s[0].frames[1]->parent && FirstStroke(s[0].frames[0]->parent),
+                  "a story's strokes from the Appearance panel go to a group of its own too");
+            MoveTo(s[1], 30);
+            Press(s);
+            Check(Together(s[0], s[1]) && Near(FirstStroke(s[0].frames[0]->parent)->stroke.width, 7), "and two such stories are joined");
+            sw.appearanceStrokes = was.appearanceStrokes;
+        }
+        // Kept as they are: the same groups, not taken apart and made again.
+        const auto kept = [&](const char* what, const auto& change, bool automatic) {
+            auto s = two();
+            MoveTo(s[1], 30);
+            Item *g0 = s[0].frames[0]->parent, *g1 = s[1].frames[0]->parent;
+            change(g0, g1);
+            if (automatic) SwitchChanged(); else Press(s);
+            Check(s[0].frames[0]->parent == g0 && s[1].frames[0]->parent == g1 && !s[0].frames[0]->charStroke, what);
+        };
+        const auto shape = [] { return Path({{0, 0}, {9, 0}, {9, 9}}, StrokeOverFill(StrokeField(1, 4))); };
+        const auto between = [&](Item*, Item*) { Item* x = shape(); x->parent = page; page->children.insert(page->children.begin() + 1, x); };
+        kept("a shape that shows between two groups keeps them apart", between, false);
+        kept("so does one put into a group", [&](Item* g, Item*) { Put(g, shape()); }, false);
+        kept("so does a frame with an opacity of its own, which no new group could take", [](Item*, Item* g) { g->children[0]->opacity = .5; }, false);
+        kept("a group with an opacity of its own is left alone", [](Item* g, Item*) { g->opacity = .5; }, false);
+        kept("so is one with an effect of its own", [](Item*, Item* g) { g->style->post.push_back(new Effect{"Adobe Drop Shadow", new Dict}); }, false);
+        kept("so is one given another stroke in the Appearance panel", [](Item*, Item* g) { g->style->fields.push_back(StrokeField(12, 4)); }, false);
+        kept("a changed switch leaves a group alone that was taken back by hand", [](Item* g, Item*) { MarkReleased(art, dict, Handle(g)); }, true);
+        kept("and one whose miter limit was set by hand", [](Item*, Item* g) { FirstStroke(g)->stroke.miterLimit = 9; }, true);
+        if (holes) {
+            auto s = two(.8);   // another stroke color
+            MoveTo(s[1], 30);
+            Item *g0 = s[0].frames[0]->parent, *g1 = s[1].frames[0]->parent;
+            Press(s);
+            Check(s[0].frames[0]->parent == g0 && s[1].frames[0]->parent == g1, "different strokes keep their groups while Close holes is on");
+        }
+        sw = was;
     }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
