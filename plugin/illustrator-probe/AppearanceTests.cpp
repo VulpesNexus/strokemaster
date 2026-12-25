@@ -1609,6 +1609,7 @@ int main() {
             refuseBlank = false;
         }
         // Text as the mask of a clipping group: the group would lose it.
+        const auto bare = [](Item* i) { return !i->style || (!FirstStroke(i) && Tips(i).empty() && !Holes(i)); };   // nothing of StrokeMaster's in its appearance
         for (int count : {1, 2}) {
             page = Group(true);
             Item *layer = page, *clip = Put(page, Group(false));
@@ -1624,8 +1625,47 @@ int main() {
             for (int press = 0; press < 2; ++press) {
                 Press(s);
                 Check(mask->parent == clip && clip->children[0] == mask && s[0].frames[0]->parent == g, "a stroked text that is a clipping group's mask stays where it is");
+                Check(mask->charStroke && bare(mask), "and its characters keep their stroke, since none in its appearance would show");
             }
         }
+        // One that a version before 1.2.2 corrected, or that was made a mask since: the button gives the stroke
+        // back, or the timer, which sees the text moved into the clipping group.
+        for (bool pressed : {false, true}) {
+            page = Group(true);
+            Tick();
+            const std::vector<Story> s{Threaded(1, 0, .5, 1)};
+            Item* f = s[0].frames[0];
+            Edited(f);
+            const auto pass = [&] { Edited(f); if (pressed) Press(s); else Tick(); };
+            pass();
+            Check(!f->charStroke && FirstStroke(f), "text that is no mask has its stroke in its appearance");
+            f->attributes |= kArtIsClipMask;
+            for (int again = 0; again < 2; ++again) {
+                pass();
+                Check(f->charStroke && bare(f), "a mask that had it there gets it back on its characters");
+            }
+            f->attributes &= ~kArtIsClipMask;
+            pass();
+            Check(!f->charStroke && FirstStroke(f), "and no longer a mask, it is corrected as before");
+        }
+        // The same of one frame of a threaded text, which had its stroke from its group, or on itself since a shape lies between the two.
+        for (bool pressed : {false, true})
+            for (bool grouped : {false, true}) {
+                page = Group(true);
+                Tick();
+                Story s = Flowing(1, 0, 20, {10, 10});
+                if (!grouped) { Item* x = Path({{0, 0}, {9, 0}, {9, 9}}, StrokeOverFill(StrokeField(1, 4))); x->parent = page; page->children.insert(page->children.begin() + 1, x); }
+                Tick();
+                Check(Tree() == (grouped ? "[1 1]" : "1 x 1") && Painted(s) == "1 1" && !Letters(Extent(s.frames[1]))[0].stroke, "a threaded text is corrected");
+                Item *clip = Put(page, Group(false)), *f = s.frames[1];
+                art.ReorderArt(Handle(f), kPlaceInsideOnBottom, Handle(clip));
+                f->attributes |= kArtIsClipMask;
+                for (int again = 0; again < 2; ++again) {
+                    if (pressed) Press({s}); else Tick();
+                    Check(f->parent == clip && bare(f) && Painted(s) == "1 1" && Letters(Extent(f))[0].stroke, "a frame of it that is made a mask gets its stroke back on its characters");
+                    Edited(f);
+                }
+            }
         // Illustrator refuses one change of the characters, or of an appearance, each in turn, while two
         // groups are joined or taken apart: no text loses its stroke.
         for (bool panel : {false, true})   // strokes from the Appearance panel

@@ -1664,6 +1664,15 @@ std::vector<AIArtHandle> SettleFlow(const RouteSuites& s, const std::vector<AIAr
     return given;
 }
 
+// Whether text is a clipping mask. It shows its characters' strokes, but none of its own appearance: a
+// stroke moved there was gone from the picture (seen in Illustrator 30.8.3 and 31.0.1). So it gets no
+// route, and one it was given before goes back to its characters.
+bool ClippingMask(const AIArtSuite& art, AIArtHandle item) {
+    ai::int32 mask = 0;
+    return !art.GetArtUserAttr(item, kArtIsClipMask, &mask) && mask;
+}
+ASErr Unroute(const RouteSuites& s, AIArtHandle target, bool& removed);   // below
+
 // The re-fix of a routed frame or story group after an edit. A recolor of the characters is
 // followed: the route's fill takes the new color, or gives way to the stroke route or FillFirst
 // when the fills no longer agree; a stroke the user puts back on some characters of a stroke
@@ -1674,6 +1683,7 @@ ASErr Reroute(const RouteSuites& s, AIArtHandle target, bool& changed, bool& rel
     std::string sig;
     const RouteKind kind = ReadRouteRecord(s.art, s.dict, target, &sig);
     if (kind == kRouteNone) return kNoErr;
+    if (ClippingMask(s.art, target)) return Unroute(s, target, changed);
     const auto frames = RouteFrames(s.art, target);
     short type = kUnknownArt;
     if (frames.empty() || s.art.GetArtType(target, &type)) return kNoErr;
@@ -2114,6 +2124,11 @@ ASErr NativeRoute(SPMessageData& message, State& state, const std::vector<AIArtH
     for (ai::int32 i = 0; i < count; ++i) {
         AIArtHandle frame = only ? (*only)[static_cast<size_t>(i)] : (*matches)[i];
         if (InRoutedStory(s, frame)) continue;
+        if (ClippingMask(s.art, frame)) {
+            bool removed = false;
+            if (const ASErr e = Unroute(s, frame, removed)) { ++refused; Trace("route.clipping-mask", e, ""); }
+            continue;
+        }
         // The object's own strokes (the Appearance panel's) below its fills and Characters, by the
         // opt-in.
         if (Switches().appearanceStrokes) {
@@ -4833,7 +4848,7 @@ ASErr Refix(SPMessageData& message, State& state) {
         // A frame of threaded text corrected on its own (before it was threaded, or before
         // threading was grouped): grouped with its story's other frames, as Correct Selection
         // does it (retest T1, 2026-10-31: only the button grouped them).
-        if (!storyFrame && type == kTextFrameArt && Switches().textBehind && Switches().textStory && threaded(a)) {
+        if (!storyFrame && type == kTextFrameArt && Switches().textBehind && Switches().textStory && threaded(a) && !ClippingMask(*art.operator&(), a)) {
             regroup.push_back(a);
             next.push_back({a, stamp});
             continue;
@@ -4844,12 +4859,24 @@ ASErr Refix(SPMessageData& message, State& state) {
     // Before anything is corrected: text that has flowed into another frame of an edited story. A frame that gets a
     // stroke back is corrected with the edited ones, whether or not it counts as edited itself.
     if (Suite<AIATEPaintSuite> atePaint(message.basic, kAIATEPaintSuite, kAIATEPaintVersion); !atePaint.error && !(due.empty() && fresh.empty() && regroup.empty())) {
+        const RouteSuites rs{message.basic, *art.operator&(), *styles.operator&(), *parser.operator&(), *text.operator&(), *range.operator&(),
+                             *features.operator&(), *atePaint.operator&(), *dict.operator&()};
         std::vector<AIArtHandle> held = fresh;
         held.insert(held.end(), regroup.begin(), regroup.end());
-        for (AIArtHandle a : due) { const auto in = RouteFrames(*art.operator&(), a); held.insert(held.end(), in.begin(), in.end()); }
-        for (AIArtHandle f : SettleFlow({message.basic, *art.operator&(), *styles.operator&(), *parser.operator&(), *text.operator&(), *range.operator&(),
-                                         *features.operator&(), *atePaint.operator&(), *dict.operator&()}, held, true))
+        for (AIArtHandle a : due) { const auto in = RouteFrames(rs.art, a); held.insert(held.end(), in.begin(), in.end()); }
+        const auto again = [&](AIArtHandle f) {
             if (std::find(fresh.begin(), fresh.end(), f) == fresh.end() && std::find(regroup.begin(), regroup.end(), f) == regroup.end()) regroup.push_back(f);
+        };
+        for (AIArtHandle f : SettleFlow(rs, held, true)) again(f);
+        // Corrected text whose characters have a stroke and that has no route, for one because it was a clipping
+        // mask until now, gets one like new text.
+        if (Switches().textBehind)
+            for (AIArtHandle a : due) {
+                short type = kUnknownArt;
+                CharPaint c;
+                if (!art->GetArtType(a, &type) && type == kTextFrameArt && !InRoutedStory(rs, a) && ReadRouteRecord(rs.art, rs.dict, a) == kRouteNone &&
+                    !ReadCharPaint(rs, {a}, c) && c.any && !c.noStroke) again(a);
+            }
     }
     if (!fresh.empty()) {
         const size_t made = AutoCorrect(message, state, s, fresh);
