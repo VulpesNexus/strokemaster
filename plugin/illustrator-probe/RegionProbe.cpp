@@ -1368,12 +1368,21 @@ bool KeptIs(const RouteSuites& s, const Kept& k, const std::string& sig) {
     return !*a && !*b;
 }
 
-// Switches the stroke of these characters on or off. The default stroke gets kOffWeight while it is off.
+// Switches the stroke of these characters on or off. The default stroke gets kOffWeight while it is off. A style's stroke that
+// was switched off does not come on by setting it on: Illustrator leaves the characters as they are (30.8.3, 2026-12-26; text
+// stroked by a style lost its stroke with the correction, also in 1.2.0). What switched it off is taken away instead.
 bool SetRunStroke(const RouteSuites& s, TextRangeRef run, bool stroke, int fillFirst = -1) {   // fillFirst: -1, as it is
     ATE::CharFeaturesRef f = nullptr, was = nullptr;
     ATE::ATEBool8 on = false, assigned = false, colored = false, weighed = false;
     ATETextDOM::Float width = 0, weight = 0;
     if (stroke) {
+        ATE::CharFeaturesRef own = nullptr;
+        const bool against = !s.range.GetUniqueLocalCharFeatures(run, &own) && own && !s.features.GetStroke(own, &assigned, &on) && assigned && !on;
+        ATE::ATEErr done = against ? s.features.ClearStroke(own) : ATE::ATEErr{};
+        if (against && !done && fillFirst >= 0) done = s.features.SetFillFirst(own, fillFirst != 0);
+        if (against && !done) done = s.range.SetLocalCharFeatures(run, own);
+        if (own) s.features.Release(own);
+        if (against) return !done;
         if (!s.range.GetUniqueCharFeatures(run, &was) && was && !s.features.GetLineWidth(was, &assigned, &width) && assigned && OffWeight(width)) weight = 1;
     } else if (!s.range.GetUniqueLocalCharFeatures(run, &was) && was && !s.features.GetStroke(was, &assigned, &on) && assigned && on) {
         Suite<ATE::ApplicationPaintSuite> paints(s.basic, kApplicationPaintSuite, kApplicationPaintSuiteVersion);
@@ -1405,9 +1414,10 @@ bool StrokeColor(const RouteSuites& s, TextRangeRef run, AIColor& out) {
 
 // One character attribute over every frame: the stroke on or off, or FillFirst.
 bool SetFrameChars(const RouteSuites& s, AIArtHandle frame, bool fillFirst, bool on) {
-    // Run by run where the default stroke is among them; then all at once, which also reaches a frame without text.
+    // Run by run where the default stroke or a style's can be among them; then all at once, which also reaches a frame
+    // without text.
     if (!fillFirst) EachRun(s, frame, [&](TextRangeRef run, const AIPathStyle& has, bool) {
-        if (on ? OffWeight(KeptStroke(s, run).width) : has.strokePaint && has.stroke.width == 1) SetRunStroke(s, run, on);
+        if (on ? !has.strokePaint : has.strokePaint && has.stroke.width == 1) SetRunStroke(s, run, on);
     });
     TextRangeRef r = nullptr;
     if (s.text.GetATETextRange(frame, &r) || !r) return false;
@@ -1904,15 +1914,12 @@ ASErr Reroute(const RouteSuites& s, AIArtHandle target, bool& changed, bool& rel
 // The strokes that a stroke route switched off, on again in the frames it covers: those that their characters still have
 // (KeptStroke). Text without a stroke may have flowed in since; it got one of its own here, which SettleFlow then took for
 // one of the story's and gave to the rest of that text (2026-12-26). A default stroke that an earlier version switched off
-// looks like none: under its route of that stroke (no kOffWeighed), all characters get it but those set to None, unless some
-// are known to have one.
+// looks like none: under its route of that stroke (no kOffWeighed), all characters get it but those set to None.
 // Stops at a refusal; `given`: the characters changed until then.
 struct GivenBack { AIArtHandle frame; ATETextDOM::Int32 from, to; };
 bool GiveStrokesBack(const RouteSuites& s, AIArtHandle target, const std::vector<AIArtHandle>& frames, const std::string& sig, std::vector<GivenBack>& given) {
     const std::string base = BaseSig(sig);
-    bool unmarked = (base == "Sr0,0,0w1" || base == "Sf0,0,0,1w1") && !Flagged(s, target, kOffWeighed);
-    if (unmarked)
-        for (AIArtHandle f : frames) EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool) { if (!has.strokePaint && KeptStroke(s, run).any) unmarked = false; });
+    const bool unmarked = (base == "Sr0,0,0w1" || base == "Sf0,0,0,1w1") && !Flagged(s, target, kOffWeighed);
     for (AIArtHandle f : frames) {
         bool all = true;
         const bool read = EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool) {

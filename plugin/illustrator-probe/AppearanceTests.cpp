@@ -102,7 +102,7 @@ std::vector<Letter> Letters(const Span& s) {
 bool Alike(const Letter& a, const Letter& b) {
     return a.stroke == b.stroke && a.styled == b.styled && a.none == b.none && a.weighed == b.weighed && a.fillFirst == b.fillFirst && !std::memcmp(&a.fill, &b.fill, sizeof a.fill) && !std::memcmp(&a.line, &b.line, sizeof a.line);
 }
-struct Chars { std::vector<Letter> read; int stroke = -1, fillFirst = -1; double limit = 0, width = 0; bool local = false; };   // a character feature set, read from a range or to be written
+struct Chars { std::vector<Letter> read; int stroke = -1, fillFirst = -1; double limit = 0, width = 0; bool local = false, cleared = false; };   // a character feature set, read from a range or to be written
 struct Runs { std::vector<Span> each; size_t at = 0; };
 Item* page = nullptr;                   // the document's layer, which GetMatchingArt searches
 size_t edits = 1;                       // Illustrator's global time stamp: one more with every change of art
@@ -376,13 +376,30 @@ void SetUp() {
         }
         for (int i = s.from; i < s.to; ++i) {
             Letter& l = s.frame->words->text[static_cast<size_t>(i)];
-            if (to.stroke >= 0) l.stroke = to.stroke != 0;
+            // On, where a style has it on, too: Illustrator 30.8.3 leaves what switched it off (2026-12-26).
+            if (to.stroke >= 0 && !(to.stroke && l.styled)) l.stroke = to.stroke != 0;
             if (to.fillFirst >= 0) l.fillFirst = to.fillFirst != 0;
             if (to.limit > 0) l.line.miterLimit = static_cast<AIReal>(to.limit);
             if (to.width > 0) l.line.width = Weight(to.width);
         }
         return {};
     };
+    // The whole of what is set on the characters replaced by features that were read from them.
+    ranges.SetLocalCharFeatures = [](TextRangeRef r, const ATE::CharFeaturesRef f) -> ATE::ATEErr {
+        const Span& s = *As<Span*>(r);
+        const Chars& to = *As<Chars*>(f);
+        Check(to.local && static_cast<int>(to.read.size()) == s.to - s.from, "features that replace all were read from these characters");
+        if (Refused(s.frame, refuseChars)) return static_cast<ATE::ATEErr>(1);
+        Edited(s.frame);
+        if (!s.frame->words) return {};
+        for (int i = s.from; i < s.to; ++i) {
+            Letter& l = s.frame->words->text[static_cast<size_t>(i)];
+            if (to.cleared) l.stroke = l.styled;   // as the style has it
+            if (to.fillFirst >= 0) l.fillFirst = to.fillFirst != 0;
+        }
+        return {};
+    };
+    features.ClearStroke = [](ATE::CharFeaturesRef f) -> ATE::ATEErr { As<Chars*>(f)->cleared = true; return {}; };
     ranges.GetTextRunsIterator = [](TextRangeRef r, ATE::TextRunsIteratorRef* o) -> ATE::ATEErr {
         const Span all = *As<Span*>(r);
         const auto letters = Letters(all);
