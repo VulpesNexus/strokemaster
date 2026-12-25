@@ -657,6 +657,8 @@ void Resize(Item* f, int room) {
     bool after = false;
     for (Item* each : f->words->frames) if ((after = after || each == f)) Edited(each);
 }
+// Hidden, or shown again, in the Layers panel, which counts as an edit of the object (the SDK's note on its time stamps).
+void Hide(Item* i, bool on) { i->attributes = on ? i->attributes | kArtHidden : i->attributes & ~kArtHidden; Edited(i); }
 void Deleted(Story& s, Item* f) {
     auto& v = f->words->frames;
     const size_t at = static_cast<size_t>(std::find(v.begin(), v.end(), f) - v.begin());
@@ -982,6 +984,14 @@ int main() {
             part->attributes &= ~kArtHidden;
             Correct({a}, true);
             Check(Tips(word).size() == 2, "which come back once it shows again");
+        }
+        // A corrected letter hidden and shown again, which the timer sees as an edit of it.
+        page = word->parent;
+        Tick();
+        for (bool hidden : {true, false}) {
+            Hide(b, hidden);
+            Tick();
+            Check(Tips(word).size() == (hidden ? 0u : 2u) && FirstStroke(word), "the timer, too, takes them off for a letter just hidden, and gives them back");
         }
         Item* inner = Put(word, Group(false));
         Item* c = Put(inner, Path({{160, 0}, {160, 70}, {230, 70}, {230, 0}}, filled()));
@@ -1588,9 +1598,13 @@ int main() {
         {
             auto s = two();
             MoveTo(s[1], 30);
-            s[0].frames[0]->attributes |= kArtHidden;
+            Hide(s[0].frames[0], true);
             Press(s);
-            Check(Together(s[0], s[1]) && (s[0].frames[0]->attributes & kArtHidden), "a hidden frame is joined and stays hidden");
+            Check(Tree() == "[2 2] 1 1" && Painted(s[0]) == "1 1" && (s[0].frames[0]->attributes & kArtHidden),
+                  "a story with a hidden frame is not joined, and its group, which would draw that frame's stroke, goes");
+            Hide(s[0].frames[0], false);
+            Press(s);
+            Check(Together(s[0], s[1]) && Painted(s[0]) == "1 1" && Painted(s[1]) == "1 1", "once the frame shows again, it is");
         }
         // A story whose last frame is empty: whether Illustrator refuses to change its characters is not known.
         for (bool refuses : {false, true}) {
@@ -1821,6 +1835,61 @@ int main() {
             Edited(f);
             Tick();
             is(s, kind == 2 ? "1 1 0" : "1 1 1", kind == 2 ? "1 [1 1]" : "[1 1 1]", "but once it is neither locked nor hidden");
+        }
+        // One frame of a story group is hidden, and shows again. What the group draws goes through effects, which would draw
+        // the hidden frame's letters too, so the frames are without the group meanwhile.
+        for (bool pressed : {false, true})
+            for (int kind = 0; kind < 5; ++kind) {   // a threaded text; three frames; two texts joined; two threaded ones; a group at 50%
+                if ((kind == 2 || kind == 3) && route != 2) continue;
+                start();
+                std::vector<Story> s{Flowing(1, 0, 60, kind == 1 ? std::vector<int>{10, 10, 100} : kind == 2 ? std::vector<int>{100} : std::vector<int>{10, 100})};
+                if (kind == 2 || kind == 3) s.push_back(Flowing(2, 30, 60, kind == 2 ? std::vector<int>{100} : std::vector<int>{10, 100}));
+                const auto pass = [&] { if (pressed) Press(s); else Tick(); };
+                Tick();
+                Press(s);
+                Tick();
+                Item *f = s[0].frames.back(), *g = f->parent;
+                Check(g != page && Together(s[0], s.back()), "the frames are in one group");
+                if (kind == 4) { g->opacity = .5; Edited(g); Tick(); }
+                const std::string tree = Tree();
+                std::string loose = tree;
+                loose.erase(std::remove_if(loose.begin(), loose.end(), [](char c) { return c == '[' || c == ']'; }), loose.end());
+                for (int turn = 0; turn < 2; ++turn) {
+                    Hide(f, true);
+                    for (int again = 0; again < 3; ++again) {
+                        pass();
+                        std::string all;
+                        for (const Story& each : s) all += Painted(each) + ' ';
+                        const std::string now = Tree(), want = kind == 4 ? tree : kind == 3 ? "[2 2] 1 1" : loose;
+                        const bool right = now == want && all.find_first_not_of("1 ") == std::string::npos && (f->attributes & kArtHidden) &&
+                                           (f->parent == page || (kind == 4 && !FirstStroke(g) && Tips(g).empty() && !Holes(g)));
+                        if (!right) std::cerr << all << "in " << now << ", not in " << want << ", kind " << kind << ", switches " << route << '\n';
+                        Check(right, "a hidden frame is in no group that draws strokes, and no letter has lost its own");
+                        for (const Story& each : s)
+                            for (Item* x : each.frames) Check(x == f || !Letters(Extent(x))[0].stroke, "the others are corrected without it");
+                    }
+                    Hide(f, false);
+                    pass();
+                    pass();
+                    for (const Story& each : s) Check(Painted(each) == (each.frames.size() == 1 ? "1" : each.frames.size() == 2 ? "1 1" : "1 1 1"), "shown again, every letter has one stroke");
+                    if (kind < 2) Check(Tree() == tree, "in the group again");
+                    if (kind == 4) Check(f->parent->parent == g && Together(s[0], s[0]) && g->opacity == .5, "in a group inside the one with the opacity");
+                    if (kind == 4) break;
+                    if (kind > 1) { Press(s); Check(Together(s[0], s[1]), "and joined by the button"); }
+                }
+            }
+        // Hidden where the timer did not see it, as in an older document: at the next edit of the text, a changed switch, or an opening.
+        // And both frames hidden, one after the other: the group would draw them all the same.
+        for (int how = 0; how < 4; ++how) {
+            start();
+            Story s = Flowing(1, 0, 60, {10, 100});
+            Tick();
+            is(s, "1 1", "[1 1]", "a threaded text gets a group");
+            s.frames[1]->attributes |= kArtHidden;
+            if (how == 0) { Edited(s.frames[0]); Tick(); }
+            if (how == 1 || how == 2) SwitchChanged(how == 2);
+            if (how == 3) { s.frames[0]->attributes |= kArtHidden; Edited(s.frames[0]); Tick(); }
+            is(s, "1 1", "1 1", "a group that already holds a hidden frame goes at the next pass");
         }
         // Text without its stroke flows back into a frame whose letters kept theirs, and what had a route is gone.
         for (bool pressed : {false, true}) {

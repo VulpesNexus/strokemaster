@@ -3715,15 +3715,17 @@ bool RoundedByEffect(const FixSuites& s, AIArtHandle art) {
     return false;
 }
 
-// Whether a path, a compound path, or a group has an open contour, or holds anything hidden: also in a
-// group inside it, whose paths its stroke draws too. Its stroke leaves out what is hidden, but Offset
-// Path does not: the hidden part showed in the stroke's color (seen in Illustrator 30.8.3 and 31.0.1).
-bool OpenOrPartlyHidden(const FixSuites& s, AIArtHandle art, int depth = 0) {
+// Whether a path, a compound path, or a group has an open contour (unless `open` is false), or holds
+// anything hidden: also in a group inside it, whose paths its stroke draws too. Its stroke leaves out
+// what is hidden, but Offset Path does not: the hidden part showed in the stroke's color (seen in
+// Illustrator 30.8.3 and 31.0.1).
+bool OpenOrPartlyHidden(const FixSuites& s, AIArtHandle art, bool open = true, int depth = 0) {
     short type = kUnknownArt;
     ai::int32 hidden = 0;
     if (depth && !s.art.GetArtUserAttr(art, kArtHidden, &hidden) && hidden) return true;
     if (depth > 8 || s.art.GetArtType(art, &type)) return false;
     if (type == kPathArt) {
+        if (!open) return false;
         ai::int16 count = 0;
         AIBoolean closed = true;
         return !s.path.GetPathSegmentCount(art, &count) && count > 1 && !s.path.GetPathClosed(art, &closed) && !closed;
@@ -3731,7 +3733,7 @@ bool OpenOrPartlyHidden(const FixSuites& s, AIArtHandle art, int depth = 0) {
     AIArtHandle child = nullptr;
     if (type == kCompoundPathArt || type == kGroupArt)
         for (s.art.GetArtFirstChild(art, &child); child;)
-            if (OpenOrPartlyHidden(s, child, depth + 1)) return true;
+            if (OpenOrPartlyHidden(s, child, open, depth + 1)) return true;
             else if (s.art.GetArtSibling(child, &child)) break;
     return false;
 }
@@ -4294,6 +4296,32 @@ size_t RefixDashes(SPBasicSuite* basic, const FixSuites& s, const std::vector<AI
 
 // Defined below: the panel's Correct Selection.
 ASErr CorrectSelection(SPMessageData& message, State& state);
+
+namespace correct_detail {
+bool LockedOrHidden(const AIArtSuite& art, AIArtHandle a);   // below
+bool AsRouted(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite& blend, AIArtHandle g);   // below
+bool TakeApart(const AIArtSuite& art, AIArtHandle g);   // below
+
+// A story group with a hidden part in it. All that a route puts on a group is drawn through effects, and
+// those are given what is hidden too (OpenOrPartlyHidden): the letters of a hidden frame would stay on
+// the page in the stroke's color (seen with Offset Path on a group of paths, not tried with text). So the
+// route is taken off, each frame has its characters' strokes again, and the group goes too, unless
+// something set by hand would go with it. The frames are then corrected one by one, as those of a story
+// that had a hidden frame to begin with. Returns whether the route is off.
+bool OpenPartlyHidden(const RouteSuites& rs, const FixSuites& s, AIArtHandle g) {
+    short type = kUnknownArt;
+    if (rs.art.GetArtType(g, &type) || type != kGroupArt || ReadRouteRecord(rs.art, rs.dict, g) == kRouteNone ||
+        !OpenOrPartlyHidden(s, g, false) || LockedOrHidden(rs.art, g) || (gAutomatic && Released(rs.art, rs.dict, g))) return false;
+    Suite<AIBlendStyleSuite> blend(rs.basic, kAIBlendStyleSuite, kAIBlendStyleVersion);
+    const bool plain = !blend.error && AsRouted(rs, s, *blend.operator&(), g);
+    bool removed = false, holes = false, tips = false;
+    if (Unroute(rs, g, removed) || !removed) return false;
+    if (plain && TakeApart(rs.art, g)) return true;
+    CloseHolesField(rs.basic, s, g, false, 1, holes);
+    TipFields(rs.basic, s, g, false, true, 1, 0, tips);
+    return true;
+}
+} // namespace correct_detail
 
 // Automatic correction (region-prep-31): what Correct Selection does, on art never corrected that
 // is new or was just edited, in the undo step of that edit, or on everything in a document as it
@@ -4868,6 +4896,12 @@ ASErr Refix(SPMessageData& message, State& state) {
             if (std::find(fresh.begin(), fresh.end(), f) == fresh.end() && std::find(regroup.begin(), regroup.end(), f) == regroup.end()) regroup.push_back(f);
         };
         for (AIArtHandle f : SettleFlow(rs, held, true)) again(f);
+        // A part of a story group hidden: its frames without the group.
+        for (AIArtHandle a : std::vector<AIArtHandle>(due)) {
+            const Automatic automatic;
+            const auto in = RouteFrames(rs.art, a);
+            if (correct_detail::OpenPartlyHidden(rs, s, a)) for (AIArtHandle f : in) again(f);
+        }
         // Corrected text whose characters have a stroke and that has no route, for one because it was a clipping
         // mask until now, gets one like new text.
         if (Switches().textBehind)
@@ -6667,6 +6701,17 @@ bool AsRouted(const RouteSuites& rs, const FixSuites& s, const AIBlendStyleSuite
     return true;
 }
 
+// Taken apart: what a group holds goes where the group was, in its order. False when Illustrator refuses
+// to move a part of it: that and those below it stay in the group, so the order is kept.
+bool TakeApart(const AIArtSuite& art, AIArtHandle g) {
+    std::vector<AIArtHandle> kids;
+    AIArtHandle child = nullptr;
+    for (art.GetArtFirstChild(g, &child); child;) { kids.push_back(child); if (art.GetArtSibling(child, &child)) break; }
+    for (AIArtHandle kid : kids) if (art.ReorderArt(kid, kPlaceAbove, g)) return false;
+    child = nullptr;
+    return !art.GetArtFirstChild(g, &child) && !child && !art.DisposeArt(g);
+}
+
 void SelectOnly(const AIMatchingArtSuite& matching, const AIArtSuite& art, const std::vector<AIArtHandle>& items) {
     matching.DeselectAll();
     for (AIArtHandle a : items) art.SetArtUserAttr(a, kArtSelected, kArtSelected);
@@ -6718,6 +6763,8 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         short type = kUnknownArt, ptype = kUnknownArt;
         if (A.GetArtType(a, &type)) continue;
         if (!A.GetArtParent(a, &parent) && parent && !A.GetArtType(parent, &ptype) && ptype == kCompoundPathArt) continue;
+        ai::int32 hidden = 0;   // Illustrator selects nothing hidden; if it did, no group could take it
+        if (type == kTextFrameArt && !A.GetArtUserAttr(a, kArtHidden, &hidden) && hidden) continue;
         (type == kTextFrameArt ? frames : paths).push_back(a);
     }
     SettleFlow(rs, frames);
@@ -6744,17 +6791,23 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
         return out;
     };
     {
-        std::vector<AIArtHandle> rest;
+        std::vector<AIArtHandle> rest, opened;
         for (AIArtHandle f : frames) {
             AIArtHandle parent = nullptr;
             short ptype = kUnknownArt;
             if (!A.GetArtParent(f, &parent) && parent && !A.GetArtType(parent, &ptype) && ptype == kGroupArt &&
                 ReadRouteRecord(A, *dictionary.operator&(), parent) != kRouteNone) {
-                if (std::find(routedGroups.begin(), routedGroups.end(), parent) == routedGroups.end()) routedGroups.push_back(parent);
-                continue;
+                if (std::find(routedGroups.begin(), routedGroups.end(), parent) != routedGroups.end()) continue;
+                const auto in = RouteFrames(A, parent);
+                if (!correct_detail::OpenPartlyHidden(rs, fs, parent)) { routedGroups.push_back(parent); continue; }
+                // One with a hidden part is no group from here on. Its other frames, selected or not, come along.
+                ++c.dissolved;
+                for (AIArtHandle x : in)
+                    if (!correct_detail::LockedOrHidden(A, x) && std::find(frames.begin(), frames.end(), x) == frames.end()) opened.push_back(x);
             }
             rest.push_back(f);
         }
+        rest.insert(rest.end(), opened.begin(), opened.end());
         Suite<AIBlendStyleSuite> blend(message.basic, kAIBlendStyleSuite, kAIBlendStyleVersion);
         const auto storyOf = [&](AIArtHandle f) { ai::int32 index = -1; return text->GetStoryIndex(f, &index) ? -1 : index; };
         // Whether a frame fits in a group, and whether a group can be taken apart for a new one.
@@ -6805,15 +6858,11 @@ ASErr CorrectSelection(SPMessageData& message, State& state) {
             if (route == kRouteNone) return sw.appearanceStrokes && p.own;
             return !p.lifted && route != kRouteFillFirst && GroupRouteSupportsFields(route, sw.closeHoles, sw.textMiter);
         };
-        // Taken apart: its children back where it was, in their order. Returns its frames. When Illustrator
-        // refuses to move one, it and those below it stay in the group, so the order is kept.
+        // Taken apart. Returns its frames.
         auto takeApart = [&](AIArtHandle g) {
             std::vector<AIArtHandle> out;
             const auto kids = children(g);
-            bool moved = true;
-            for (AIArtHandle ch : kids) if (moved) moved = !A.ReorderArt(ch, kPlaceAbove, g);
-            AIArtHandle left = nullptr;
-            if (!moved || A.GetArtFirstChild(g, &left) || left || A.DisposeArt(g)) {
+            if (!correct_detail::TakeApart(A, g)) {
                 partial = true;
                 ++c.refused;
                 c.refusal = "correct.take-apart";
