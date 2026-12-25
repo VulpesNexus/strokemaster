@@ -2269,7 +2269,23 @@ int main() {
             Tick();
             same(s, "0 0", "1 1", "its stroke, changed or taken off after that, does not come back either");
         }
-        // 15: a text whose miter limit was set by hand, made a clipping mask afterward.
+        // 15: a stroke that a character or paragraph style gives, which is not set on the characters themselves.
+        for (int how = 0; how < 4; ++how) {   // a frame threaded on, or the group ungrouped; and the switch off and on again
+            start();
+            Story s = Flowing(1, 0, 60, how % 2 ? std::vector<int>{10, 100} : std::vector<int>{10});
+            for (Letter& l : s.frames[0]->words->text) l.colored = false;
+            Tick();
+            Tick();
+            if (how % 2) TakeApart(s.frames[0]->parent); else Further(s, 100);
+            Tick();
+            same(s, "1 1", "[1 1]", "comes back like any other");
+            if (how < 2) continue;
+            sw.textBehind = false;
+            Tick();
+            Check(std::all_of(s.frames[0]->words->text.begin(), s.frames[0]->words->text.end(), [](const Letter& l) { return l.stroke; }), "and goes back to the letters when its switch is turned off");
+            sw.textBehind = true;
+        }
+        // 16: a text whose miter limit was set by hand, made a clipping mask afterward.
         {
             start();
             Story s = Flowing(1, 0, 60, {100});

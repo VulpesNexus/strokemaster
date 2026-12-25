@@ -1588,8 +1588,13 @@ template <class Each> bool EachRun(const RouteSuites& s, AIArtHandle frame, cons
     }
     return read;
 }
-// Whether a stroke color was ever set on these characters.
-bool StrokeSet(const RouteSuites& s, TextRangeRef run) {
+// Whether these characters were ever given a stroke: its color set on them, or, for one that a character or paragraph
+// style gives and that is not set on them, a stroke other than the 1 pt black that text without any reads.
+bool StrokeSet(const RouteSuites& s, TextRangeRef run, const AIStrokeStyle& has) {
+    const AIColor& c = has.color;
+    const bool black = (c.kind == kGrayColor && c.c.g.gray == 0) || (c.kind == kThreeColor && c.c.rgb.red == 0 && c.c.rgb.green == 0 && c.c.rgb.blue == 0) ||
+                       (c.kind == kFourColor && c.c.f.black == 1);
+    if (!black || has.width != 1) return true;
     ATE::CharFeaturesRef f = nullptr;
     AIPathStyle style{};
     AIPathStyleMap map{};
@@ -1681,7 +1686,7 @@ std::vector<AIArtHandle> SettleFlow(const RouteSuites& s, const std::vector<AIAr
             EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool behind) {
                 if (has.strokePaint) return;
                 const auto from = one(has.stroke);
-                if ((from != shown.end() || (!group.empty() && StrokeSig(s.basic, has.stroke) == group)) && StrokeSet(s, run))
+                if ((from != shown.end() || (!group.empty() && StrokeSig(s.basic, has.stroke) == group)) && StrokeSet(s, run, has.stroke))
                     any |= SetRunStroke(s, run, true, behindFills ? 0 : behind && from != shown.end() && from->route && FillFirstOffMarked(s, from->route) ? 1 : -1);
             });
             if (!any) continue;
@@ -1827,7 +1832,7 @@ bool SwitchRouteStrokes(const RouteSuites& s, const std::vector<AIArtHandle>& fr
     bool known = false, others = false;   // characters with the route's color; with another one
     for (AIArtHandle f : frames)
         EachRun(s, f, [&](TextRangeRef run, const AIPathStyle& has, bool) {
-            if (StrokeSet(s, run)) (shown.count(color(StrokeSig(s.basic, has.stroke))) ? known : others) = true;
+            if (StrokeSet(s, run, has.stroke)) (shown.count(color(StrokeSig(s.basic, has.stroke))) ? known : others) = true;
         });
     if (known && others)
         for (AIArtHandle f : StoryFrames(s, frames)) {
@@ -1841,7 +1846,7 @@ bool SwitchRouteStrokes(const RouteSuites& s, const std::vector<AIArtHandle>& fr
     for (done = 0; done < frames.size(); ++done) {
         bool all = true;
         const bool read = EachRun(s, frames[done], [&](TextRangeRef run, const AIPathStyle& has, bool) {
-            if (!has.strokePaint == on && (!known || (shown.count(color(StrokeSig(s.basic, has.stroke))) && StrokeSet(s, run)))) all = SetRunStroke(s, run, on) && all;
+            if (!has.strokePaint == on && (!known || (shown.count(color(StrokeSig(s.basic, has.stroke))) && StrokeSet(s, run, has.stroke)))) all = SetRunStroke(s, run, on) && all;
         });
         if ((!read || !all) && !Blank(s, frames[done])) return false;
     }
