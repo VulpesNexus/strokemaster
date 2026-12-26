@@ -6,6 +6,7 @@
 // functions run against a small imitation of Illustrator (paths, text frames, groups, styles, and
 // dictionaries in memory). No Illustrator, and nothing is drawn: how the result looks needs the host.
 #include "RegionProbe.cpp"
+#include "AINotifier.h"
 #include <cstdlib>
 #include <functional>
 #include <iostream>
@@ -135,7 +136,23 @@ AIBlendStyleSuite blend{};
 AIMaskSuite masks{};
 AIATEPaintSuite atePaint{};
 AIDocumentSuite document{};
+AIDocumentListSuite documentList{};
+AINotifierSuite notifier{};
+AITimerSuite timer{};
 AIUndoSuite undo{};
+
+// Documents as Illustrator 30.8.3 and 31.0.1 handled them on 2026-12-26: a document opened later can have the handle of a closed
+// one; File > Revert, Save, and Save As keep the handle, and Revert makes all art anew, with later time stamps, which are the
+// application's, not the document's. Illustrator tells the plugins at once that a document was opened (made, or reverted, too)
+// or closed, with its handle, also several times within one script, and with the document already gone from the list. Unless a
+// check opens one of these, each page is a document of its own, and nothing is told.
+struct Document { char* handle = nullptr; Item* page = nullptr; };
+std::vector<Document> opened;                       // the active one first
+std::vector<char*> closedHandles;
+std::vector<std::string> wanted;                    // the notifiers the plugin asked for
+bool listed = false, notifies = false;              // the two suites are there
+void* globals = nullptr;                            // the plugin's, once it was started
+int undoSteps = 0;                                  // undo steps asked for (AIUndoSuite::SetKind)
 
 template<class T, class U> T As(U u) { return reinterpret_cast<T>(u); }
 Item* I(AIArtHandle a) { return As<Item*>(a); }
@@ -166,7 +183,8 @@ void SetUp() {
             {kAIMatchingArtSuite, &matching}, {kAIMdMemorySuite, &memory}, {kAIArtSuite, &art}, {kAIPathSuite, &path}, {kAIPathStyleSuite, &paint},
             {kAITextFrameSuite, &text}, {kTextRangeSuite, &ranges}, {kCharFeaturesSuite, &features}, {kTextFrameSuite, &frames},
             {kTextRunsIteratorSuite, &runs}, {kApplicationPaintSuite, &paints}, {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIMaskSuite, &masks}, {kAIATEPaintSuite, &atePaint},
-            {kAIDocumentSuite, &document}, {kAIUndoSuite, &undo}};
+            {kAIDocumentSuite, &document}, {kAIUndoSuite, &undo}, {kAITimerSuite, &timer},
+            {listed ? kAIDocumentListSuite : "", &documentList}, {notifies ? kAINotifierSuite : "", &notifier}};
         *o = nullptr;
         for (const auto& s : suites) if (!std::strcmp(n, s.first)) { *o = s.second; return 0; }
         return -1;
@@ -514,11 +532,30 @@ void SetUp() {
         *t = latest(latest, I(a));
         return 0;
     };
-    document.GetDocument = [](AIDocumentHandle* d) -> AIErr { *d = As<AIDocumentHandle>(page); return 0; };
+    document.GetDocument = [](AIDocumentHandle* d) -> AIErr {
+        *d = !globals ? As<AIDocumentHandle>(page) : opened.empty() ? nullptr : As<AIDocumentHandle>(opened[0].handle);
+        return *d ? 0 : 1;
+    };
+    documentList.Count = [](ai::int32* n) -> AIErr { *n = static_cast<ai::int32>(opened.size()); return 0; };
+    documentList.GetNthDocument = [](AIDocumentHandle* d, ai::int32 n) -> AIErr {
+        if (n < 0 || static_cast<size_t>(n) >= opened.size()) return 1;
+        *d = As<AIDocumentHandle>(opened[static_cast<size_t>(n)].handle);
+        return 0;
+    };
+    notifier.AddNotifier = [](SPPluginRef, const char*, const char* type, AINotifierHandle* h) -> AIErr {
+        wanted.push_back(type);
+        *h = As<AINotifierHandle>(Name(type));
+        return 0;
+    };
+    timer.AddTimerWithOptions = [](SPPluginRef, const char*, ai::int32, AITimerOptions, AITimerHandle* h) -> AIErr { *h = As<AITimerHandle>(Name("timer")); return 0; };
+    live.CountLiveEffects = [](ai::int32* n) -> AIErr { *n = 0; return 0; };
+    live.AddLiveEffect = [](AILiveEffectData* d, AILiveEffectHandle* h) -> AIErr { *h = As<AILiveEffectHandle>(Name(d->name)); return 0; };
+    basic.AllocateBlock = [](size_t size, void** o) -> SPErr { *o = std::malloc(size); return 0; };
+    basic.FreeBlock = [](void* b) -> SPErr { std::free(b); return 0; };
     document.HasTextFocus = [](AIBoolean* typing) -> AIErr { *typing = false; return 0; };
     document.RedrawDocument = []() -> AIErr { return 0; };
     undo.CountTransactions = [](ai::int32* past, ai::int32* future) -> AIErr { *past = *future = 0; return 0; };
-    undo.SetKind = [](ai::int32) -> AIErr { return 0; };
+    undo.SetKind = [](ai::int32) -> AIErr { ++undoSteps; return 0; };
     memory.MdMemoryDisposeHandle = [](AIMdMemoryHandle) -> AIErr { return 0; };
     matching.GetMatchingArt = [](AIMatchingArtSpec* specs, ai::int16 n, AIArtHandle*** o, ai::int32* count) -> AIErr {
         auto* found = new std::vector<AIArtHandle>;
@@ -703,6 +740,71 @@ void Auto(const std::vector<Item*>& fresh) {
 void SwitchChanged(bool opening = false) { SPMessageData message{}; message.basic = &basic; Reapply(message, Plugin(), suites, opening); }
 // The plugin's timer: the first tick on a page takes everything there as seen.
 void Tick() { SPMessageData message{}; message.basic = &basic; Refix(message, Plugin()); }
+// The same through the plugin's entry, as Illustrator calls it: its start, a tick of its timer, and a notifier it asked for.
+State& Started() { return *As<State*>(globals); }
+SPMessageData Sent() { SPMessageData d{}; d.basic = &basic; d.globals = globals; return d; }
+char* Writable(const char* s) { return const_cast<char*>(s); }
+void Start(bool withList, bool withNotifiers) {
+    listed = withList; notifies = withNotifiers;
+    wanted.clear(); opened.clear(); closedHandles.clear();
+    globals = nullptr;
+    SPInterfaceMessage m{};
+    m.d = Sent();
+    Check(!PluginMain(Writable(kSPInterfaceCaller), Writable(kSPInterfaceStartupSelector), &m) && m.d.globals, "the plugin starts");
+    globals = m.d.globals;
+}
+void Stop() {
+    SPInterfaceMessage m{};
+    m.d = Sent();
+    PluginMain(Writable(kSPInterfaceCaller), Writable(kSPInterfaceShutdownSelector), &m);
+    globals = nullptr; listed = notifies = false;
+}
+void Pulse(int times = 1) {
+    while (times--) {
+        AITimerMessage m{};
+        m.d = Sent();
+        m.timer = As<AITimerHandle>(Name("timer"));
+        Check(!PluginMain(Writable(kCallerAITimer), Writable(kSelectorAIGoTimer), &m), "a tick");
+    }
+}
+void Tell(const char* type, char* handle) {
+    if (std::find(wanted.begin(), wanted.end(), type) == wanted.end()) return;
+    AINotifierMessage m{};
+    m.d = Sent();
+    m.type = type;
+    m.notifyData = handle;
+    Check(!PluginMain(Writable(kCallerAINotify), Writable(kSelectorAINotify), &m), "a notifier");
+}
+// A file's contents: its art is made as it is read, with new time stamps.
+using File = std::function<void()>;
+void Read(Document& d, const File& file) {
+    page = d.page = Group(true);
+    file();
+    const auto made = [](const auto& self, Item* i) -> void { Edited(i); for (Item* c : i->children) self(self, c); };
+    made(made, page);
+    ++edits;
+}
+void Open(const File& file, bool reused = true) {
+    Document d;
+    if (reused && !closedHandles.empty()) { d.handle = closedHandles.back(); closedHandles.pop_back(); }
+    else d.handle = new char;
+    opened.insert(opened.begin(), d);
+    Read(opened[0], file);
+    Tell(kAIDocumentOpenedNotifier, opened[0].handle);
+}
+void Close() {
+    char* const handle = opened[0].handle;
+    closedHandles.push_back(handle);
+    opened.erase(opened.begin());
+    page = opened.empty() ? nullptr : opened[0].page;
+    Tell(kAIDocumentClosedNotifier, handle);
+}
+void Revert(const File& file) { Read(opened[0], file); Tell(kAIDocumentOpenedNotifier, opened[0].handle); }
+void Activate(const Item* wantedPage) {
+    const auto at = std::find_if(opened.begin(), opened.end(), [&](const Document& d) { return d.page == wantedPage; });
+    std::rotate(opened.begin(), at, at + 1);
+    page = opened[0].page;
+}
 // A threaded story whose frames show as many letters as `rooms` says. All
 // `letters` have the story's one fill and one stroke; what the frames do not show is overset.
 Story Flowing(int index, double x, int letters, const std::vector<int>& rooms, double gray = .5) {
@@ -2887,6 +2989,185 @@ int main() {
             Check(!removed && Flagged(rs, Handle(s.frames[0]), kHandStroke), "a stroke that is gone when its route is taken off counts as taken off by hand");
             is(s, whole ? "0 0" : "0", "", "and stays off");
         }
+        sw = was;
+    }
+    // Documents opened, closed, reverted, and switched between. Each holds two threaded stories that overlap: as they are when
+    // nothing corrected them, each in a group of its own once an edit was followed, in one group once the document was corrected
+    // as it opened.
+    {
+        auto& sw = Switches();
+        const ai_settings::Settings was = sw;
+        std::vector<Story> s;
+        const File two = [&] { s = {Flowing(1, 0, 30, {10, 100}), Flowing(2, 30, 30, {10, 100})}; };
+        const File corrected = [&] { two(); Press(s); };
+        const char *const plain = "2 2 1 1", *const apart = "[2 2] [1 1]", *const joined = "[2 2 1 1]";
+        const auto is = [&](const char* tree, const char* what) {
+            if (Tree() != tree) std::cerr << Tree() << ", not " << tree << '\n';
+            Check(Tree() == tree, what);
+        };
+        // The timer runs on: nothing is changed, and no undo step is made.
+        const auto untouched = [&](const char* tree, const char* what) {
+            const size_t before = edits;
+            const int steps = undoSteps;
+            Pulse(3);
+            is(tree, what);
+            Check(edits == before && undoSteps == steps, what);
+        };
+        const auto edited = [&](const char* tree, const char* what) { Edited(s[0].frames[0]); Edited(s[1].frames[0]); Pulse(2); is(tree, what); };
+        const auto begin = [&](bool openDocuments, bool withList = true, bool withNotifiers = true) {
+            if (globals) Stop();
+            sw = ai_settings::Settings{};
+            sw.textStories = true;
+            sw.openDocuments = openDocuments;
+            Start(withList, withNotifiers);
+        };
+        for (bool all : {false, true}) {   // Also documents as they open
+            const char* const left = all ? joined : plain;
+            const auto now = [&](const char* what) { if (all) { Pulse(2); is(joined, what); } untouched(left, what); };
+            for (bool list : {true, false}) {
+                begin(all, list);
+                Check(wanted.size() == 2, "the plugin asks to be told of documents opened and closed");
+                Open(two);
+                now("a document opened");
+                for (int how = 0; how < 4; ++how) {
+                    // 0: the document before was edited; 1: and corrected; 2: only opened; 3: closed before any tick.
+                    if (how < 2) { edited(all ? joined : apart, "an edit is followed"); if (how == 1) { Press(s); Pulse(2); is(joined, "Correct Selection"); } }
+                    for (bool pause : {true, false}) {   // the timer runs with no document open, or everything is between two ticks
+                        Close();
+                        if (pause) { Pulse(2); Check(!Started().refix.docCount && !Started().refix.document, "nothing is kept of a closed document, also when none is left open"); }
+                        Open(two);
+                        if (how == 3) { Close(); Open(two); }
+                        now("a document opened with the handle of a closed one is new");
+                        Close();
+                        if (pause) Pulse(1);
+                        Open(corrected);
+                        if (all) Pulse(2);
+                        untouched(joined, "one with corrected text, too");
+                        Close();
+                        Open(two);
+                        now("and so is the next");
+                    }
+                    edited(all ? joined : apart, "whose edits are followed");
+                }
+                // File > Revert.
+                for (int how = 0; how < 3; ++how) {
+                    if (how == 1) Edited(s[0].frames[0]);        // edited since the last tick
+                    if (how == 2) edited(all ? joined : apart, "an edit is followed");
+                    Revert(two);
+                    now("a document is new after Revert");
+                }
+                edited(all ? joined : apart, "and its edits are followed");
+            }
+            // Several documents: opened at once, and each is looked at when it is active for the first time.
+            begin(all);
+            std::vector<std::pair<Item*, std::vector<Story>>> each;
+            const auto keep = [&] { each.push_back({page, s}); };
+            const auto turn = [&](size_t i) { each[i].second.swap(s); s = each[i].second; Activate(each[i].first); };
+            for (int i = 0; i < 3; ++i) { Open(two); keep(); }
+            for (size_t i : {2, 0, 1}) { s = each[i].second; Activate(each[i].first); now("a document opened together with others"); }
+            // A group taken apart while automatic correction is off stays so: to come back to a document is no opening.
+            sw.followEdits = false;
+            Pulse();
+            for (size_t i : {0, 1, 2}) { Activate(each[i].first); while (page->children[0]->type == kGroupArt) TakeApart(page->children[0]); }
+            sw.followEdits = true;
+            for (size_t i : {1, 2, 0, 1, 0, 2}) { Activate(each[i].first); untouched(plain, "a document that one comes back to is not opened"); }
+            // One that is closed and one that is opened with its handle change nothing about the others.
+            Activate(each[1].first);
+            Close();
+            Open(two);
+            now("a new one with the handle of one of several");
+            for (size_t i : {0, 2, 0}) { Activate(each[i].first); untouched(plain, "beside which the others stay as they were"); }
+            // Opened and closed while automatic correction is paused.
+            for (int off = 0; off < 3; ++off) {
+                auto& refix = Started();
+                const auto paused = [&](bool on) { if (off == 0) sw.followEdits = !on; else if (off == 1) sw.enabled = !on; else refix.refixPaused = on; };
+                Close();
+                Open(two);
+                now("a document before a pause");
+                for (bool ticks : {true, false}) {
+                    paused(true);
+                    Pulse(ticks);
+                    Close();
+                    Pulse(ticks);
+                    Open(two);
+                    Pulse(ticks);
+                    Edited(s[0].frames[0]);
+                    Pulse(ticks);
+                    paused(false);
+                    now("a document opened in a pause of the correction");
+                }
+                paused(true);
+                Pulse();
+                Edited(s[0].frames[0]);
+                paused(false);
+                untouched(left, "an edit made in a pause is not followed");
+            }
+        }
+        // Seventy documents: none that is still open is ever new again.
+        begin(true);
+        {
+            std::vector<Item*> pages;
+            for (int i = 0; i < 70; ++i) { Open(two); Pulse(2); is(joined, "every document is corrected as it opens"); pages.push_back(page); }
+            sw.followEdits = false;
+            Pulse();
+            for (Item* p : pages) { Activate(p); TakeApart(page->children[0]); }
+            sw.followEdits = true;
+            for (Item* p : pages) { Activate(p); untouched(plain, "and only then, however many are open"); }
+        }
+        // A switch changed while another document is active reaches a corrected document when it is active again, but never one that
+        // was opened since, by the handle of the one before.
+        for (bool reopened : {false, true}) {
+            begin(false);
+            Open(corrected);
+            Pulse(2);
+            Item* const first = page;
+            Open(two);
+            Pulse(2);
+            if (reopened) { Activate(first); Pulse(2); Close(); }
+            sw.closeHoles = true;
+            Pulse(2);
+            const auto holes = [] { return std::any_of(page->children.begin(), page->children.end(), [](const Item* i) { return Holes(i) > 0; }); };
+            if (reopened) {
+                Open([&] { sw.closeHoles = false; corrected(); sw.closeHoles = true; });   // a file corrected without it
+                Check(!holes(), "a file without that correction");
+            } else Activate(first);
+            const size_t before = edits;
+            Pulse(3);
+            if (reopened) Check(edits == before, "a switch changed before a document was opened changes nothing in it");
+            else Check(holes(), "a switch changed in another document follows");
+        }
+        // The same with nothing open while the switch was changed, and as the only document.
+        for (bool ticks : {true, false}) {
+            begin(false);
+            Open(corrected);
+            Pulse(2);
+            Close();
+            Pulse(ticks);
+            sw.glyphTips = false;
+            Pulse(ticks);
+            Open(corrected);
+            untouched(joined, "nor when nothing was open meanwhile");
+        }
+        // Without the document list, or without notifiers, documents with handles of their own are told apart as before.
+        for (bool list : {true, false}) {
+            begin(true, list, false);
+            Open(two, false);
+            Pulse(2);
+            is(joined, "without notifiers, a document is corrected as it opens");
+            Item* const first = page;
+            Open(two, false);
+            Pulse(2);
+            is(joined, "and the next");
+            Activate(first);
+            untouched(joined, "and one comes back to the first");
+            Close();
+            Pulse(2);
+            Open(two, false);
+            Pulse(2);
+            is(joined, "and a later one, after one was closed");
+        }
+        Stop();
+        page = Group(true);
         sw = was;
     }
     std::cout << "appearance: " << checks << " checks passed\n";
