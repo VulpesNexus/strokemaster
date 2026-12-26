@@ -9,7 +9,8 @@
 #     bash plugin/illustrator-probe/build-mac.sh <Illustrator SDK> [<output folder>]
 #
 # The SDK's year decides which Illustrator the build is for (30 is 2026, 31 is 2027); 103 of its files are read.
-# Environment: STROKEMASTER_ROOT, ARCHS ("arm64 x86_64"), MIN_MACOS (12.0), DEVELOPER_DIR (else Xcode 16.2 if installed).
+# Environment: STROKEMASTER_ROOT, ARCHS ("arm64 x86_64"), MIN_MACOS (12.0), DEVELOPER_DIR (else Xcode 16.2 if installed), JOBS (how many
+# programs at a time, else as many as the machine has cores), CORES_FROM (the output folder of the other year's build, just made).
 # macOS brings bash 3.2: "set -e" passes over a failing subshell there, and an empty array counts as unset. In every bash, it
 # passes over a program that fails inside "$(...)" among the words of another command.
 
@@ -51,7 +52,7 @@ out=${2:-$probe/build/region-mac-AI$major}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 bundle="$out/$name.aip"
-rm -rf "$out/obj" "$out/tests" "$out/log" "$out/$name.dSYM" "$bundle"
+rm -rf "$out/obj" "$out/tests" "$out/log" "$out/cores.txt" "$out/$name.dSYM" "$bundle"
 mkdir -p "$out/obj" "$out/tests" "$out/log" "$bundle/Contents/MacOS" "$bundle/Contents/Resources/pipl"
 
 if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode_16.2.app ]; then   # Adobe names this one for both years
@@ -69,60 +70,124 @@ common=(-isysroot "$sysroot" "-mmacosx-version-min=$min_macos" -std=c++17 -stdli
     -fno-caret-diagnostics "-ffile-prefix-map=$root=strokemaster" "-ffile-prefix-map=$sdk=illustrator-sdk" -I "$root/plugin/third_party/clipper2/include")
 host=(-O0 -DPROBE_TRACE -include "$probe/MacPrefix.h" -isystem "$api/illustrator" -isystem "$api/ate" -isystem "$api/pica_sp")
 
-# A compiler's messages go into a file; the log gets each message's place and text, never a line of source.
-clang() {   # <what> <arguments>
-    local what=$1 log
+# --- At the same time --------------------------------------------------------------------------------------------------
+# As many programs run at a time as the machine has cores. Each has a file for what it says, and one for how it ended, because
+# bash 3.2 cannot wait for whichever ends first. "finish" waits for all of them and names every one that failed. Of a compiler's
+# messages, the log gets their places and texts, never a line of source.
+lanes=${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || echo 2)}
+started=""
+busy() { local what n=0; for what in $started; do [ -e "$out/obj/$what.ended" ] || n=$((n + 1)); done; echo "$n"; }
+start() {    # <what> <program> <arguments>
+    local what=$1
     shift
-    log="$out/log/$what.txt"
-    if ! "$cxx" "${common[@]}" "$@" > "$log" 2>&1; then
-        grep -E ': (fatal )?error: |^ld: |Undefined symbols' "$log" | sed -e 's|^.*/\([^/]*:[0-9]\)|\1|' | head -20 >&2 || true
-        die "$what does not compile or link"
-    fi
+    while [ "$(busy)" -ge "$lanes" ]; do sleep 0.2; done
+    { code=0; "$@" > "$out/log/$what.txt" 2>&1 || code=$?; echo "$code" > "$out/obj/$what.ended"; } &
+    started="$started $what"
+}
+finish() {   # <what a failure is called>
+    local what failed=""
+    wait
+    for what in $started; do
+        if [ "$(cat "$out/obj/$what.ended" 2>/dev/null)" = 0 ]; then continue; fi
+        failed="$failed $what"
+        echo "-- $what:" >&2
+        case $what in
+            *-run) tail -5 "$out/log/$what.txt" ;;
+            *) grep -E ': (fatal )?error: |^ld: |Undefined symbols' "$out/log/$what.txt" | sed -e 's|^.*/\([^/]*:[0-9]\)|\1|' | head -20 ;;
+        esac >&2 || true
+    done
+    started=""
+    [ -z "$failed" ] || die "$1:$failed"
+}
+object() {   # <source> <options>: compiles it for each processor
+    local source=$1 what arch
+    shift
+    what=${source##*/}
+    what=${what%.cpp}
+    for arch in $archs; do start "$what-$arch" "$cxx" "${common[@]}" -arch "$arch" "$@" -c "$source" -o "$out/obj/$arch/$what.o"; done
+}
+suite() {    # <its object> <further objects>: links it for each processor
+    local arch each parts
+    for arch in $archs; do
+        parts=()
+        for each; do parts+=("$out/obj/$arch/$each.o"); done
+        start "$1-$arch-link" "$cxx" "${common[@]}" -arch "$arch" "${parts[@]}" -framework CoreFoundation -o "$out/tests/$1.$arch"
+    done
 }
 can_run() { arch "-$1" /usr/bin/true 2>/dev/null; }   # Intel code runs on Apple silicon through Rosetta
-not_run=""      # set where this machine could not run something: the archive is not for testers then
-
-# --- The suites, for each processor --------------------------------------------------------------------------------
-suite() {   # <name> <arguments>
-    local suite=$1 arch
-    shift
-    for arch in $archs; do
-        clang "$suite-$arch" -arch "$arch" "$@" -o "$out/tests/$suite.$arch"
-        if can_run "$arch"; then
-            "arch" "-$arch" "$out/tests/$suite.$arch" > "$out/log/$suite-$arch-run.txt" 2>&1 || { tail -5 "$out/log/$suite-$arch-run.txt" >&2; die "$suite fails on $arch"; }
-            echo "-- $arch $suite: $(grep -E '[0-9]+ ' "$out/log/$suite-$arch-run.txt" | tail -1)"
-        else
-            echo "-- $arch $suite: built, but this machine cannot run it"
-            not_run=yes
-        fi
-    done
-}
-say "Suites without Adobe's SDK"
-cores=("$root/plugin/source/IseRegionCore.cpp" "$root/plugin/source/IseClipper2.cpp")
-suite TopologyAdapterTests -O2 "$probe/TopologyAdapterTests.cpp" "$probe/TopologyNone.cpp"
-suite MiterCoreTests -O2 "$native/MiterCoreTests.cpp" "${cores[@]}"
-suite IllustratorContourTests -O2 "$native/IllustratorContourTests.cpp" "${cores[@]}"
-suite StrokeBehindCoreTests -O2 "$native/StrokeBehindCoreTests.cpp"
-say "Suites that imitate Illustrator"
-for t in RegionSdkOutputTests StrokeBehindTests TextBehindTests; do suite "$t" "${host[@]}" "$probe/$t.cpp" -framework CoreFoundation; done
-for t in RegionProbeTests AppearanceTests MenuTests; do
-    suite "$t" "${host[@]}" "$probe/$t.cpp" "${cores[@]}" "$api/illustrator/IAIUnicodeString.cpp" -framework CoreFoundation
-done
-
-# --- The plugin: a Mach-O bundle that exports the entry point only, as Probe.def does --------------------------------
-say "The plugin"
-slices=()
+runs=""
+not_run=""      # set where this machine cannot run something: the archive is not for testers then
 for arch in $archs; do
     mkdir -p "$out/obj/$arch"
-    for source in "$probe/RegionProbe.cpp" "$probe/TopologyNone.cpp" "$api/illustrator/IAIUnicodeString.cpp"; do
-        object=${source##*/}; clang "${object%.cpp}-$arch" -arch "$arch" "${host[@]}" -c "$source" -o "$out/obj/$arch/${object%.cpp}.o"
+    if can_run "$arch"; then runs="$runs $arch"; else not_run=yes; fi
+done
+
+# --- The suites and the plugin -------------------------------------------------------------------------------------------
+# The geometry and the suites that need no Adobe SDK are the same for both years. A second build in the same run takes them from the
+# first (CORES_FROM) if the first one's record names the same commit, compiler, and machine.
+core_suites="MiterCoreTests IllustratorContourTests StrokeBehindCoreTests TopologyAdapterTests"
+host_suites="AppearanceTests RegionProbeTests MenuTests RegionSdkOutputTests StrokeBehindTests TextBehindTests"
+commit=$(git -C "$root" rev-parse HEAD 2>/dev/null || true)
+changes() { git -C "$root" status --porcelain 2>/dev/null || echo "not known"; }      # says nothing when nothing is changed
+key="commit ${commit:-not known}$([ -z "$(changes)" ] || echo ", changed since"); $("$cxx" --version | sed -n 1p); $sysroot; macOS $min_macos; built for $archs; run on$runs"
+taken=""
+if [ -n "${CORES_FROM:-}" ] && [ -n "$commit" ] && [ -z "$(changes)" ] && [ "$(sed -n 1p "$CORES_FROM/cores.txt" 2>/dev/null)" = "$key" ]; then
+    taken=${CORES_FROM##*/}
+    for arch in $archs; do
+        for t in IseRegionCore IseClipper2 TopologyNone; do cp -p "$CORES_FROM/obj/$arch/$t.o" "$out/obj/$arch/" 2>/dev/null || taken=""; done
     done
-    for source in "${cores[@]}"; do
-        object=${source##*/}; clang "${object%.cpp}-$arch" -arch "$arch" -O2 -c "$source" -o "$out/obj/$arch/${object%.cpp}.o"
-    done
-    clang "link-$arch" -arch "$arch" -bundle -Wl,-dead_strip "-Wl,-exported_symbol,_$entry" "$out/obj/$arch"/*.o -framework CoreFoundation -o "$out/obj/$name.$arch"
+fi
+
+say "Compiling, $lanes at a time"
+if [ -z "$taken" ]; then
+    for t in "$native/MiterCoreTests" "$native/IllustratorContourTests" "$native/StrokeBehindCoreTests" "$probe/TopologyAdapterTests" "$probe/TopologyNone" \
+        "$root/plugin/source/IseRegionCore" "$root/plugin/source/IseClipper2"; do object "$t.cpp" -O2; done
+fi
+for t in RegionProbe $host_suites; do object "$probe/$t.cpp" "${host[@]}"; done
+object "$api/illustrator/IAIUnicodeString.cpp" "${host[@]}"
+finish "does not compile"
+
+if [ -z "$taken" ]; then
+    for t in MiterCoreTests IllustratorContourTests; do suite "$t" IseRegionCore IseClipper2; done
+    suite StrokeBehindCoreTests
+    suite TopologyAdapterTests TopologyNone
+fi
+for t in AppearanceTests RegionProbeTests MenuTests; do suite "$t" IseRegionCore IseClipper2 IAIUnicodeString; done
+for t in RegionSdkOutputTests StrokeBehindTests TextBehindTests; do suite "$t"; done
+# The plugin is a Mach-O bundle that exports the entry point only, as Probe.def does.
+slices=()
+for arch in $archs; do
+    parts=()
+    for t in RegionProbe TopologyNone IAIUnicodeString IseRegionCore IseClipper2; do parts+=("$out/obj/$arch/$t.o"); done
+    start "$name-$arch-link" "$cxx" "${common[@]}" -arch "$arch" -bundle -Wl,-dead_strip "-Wl,-exported_symbol,_$entry" "${parts[@]}" -framework CoreFoundation -o "$out/obj/$name.$arch"
     slices+=("$out/obj/$name.$arch")
 done
+finish "does not link"
+
+say "The suites, $lanes at a time"
+tell() {     # <suites>: what each one said, for each processor
+    local suite arch said
+    for suite; do
+        for arch in $archs; do
+            said="built, but this machine cannot run it"
+            case " $runs " in *" $arch "*) said=$(grep -E '[0-9]+ ' "$out/log/$suite-$arch-run.txt" | tail -1) || die "$suite says nothing on $arch" ;; esac
+            echo "-- $arch $suite: $said"
+        done
+    done
+}
+to_run=$host_suites
+[ -n "$taken" ] || to_run="$host_suites $core_suites"
+for t in $to_run; do
+    for arch in $runs; do start "$t-$arch-run" arch "-$arch" "$out/tests/$t.$arch"; done
+done
+finish "fails"
+if [ -n "$taken" ]; then cp "$CORES_FROM/cores.txt" "$out/cores.txt"; else { echo "$key"; tell $core_suites; } > "$out/cores.txt"; fi
+echo "Those without Adobe's SDK${taken:+, taken from the build in $taken (same commit, compiler, and machine)}:"
+sed 1d "$out/cores.txt"
+echo "Those that imitate Illustrator:"
+tell $host_suites
+
+say "The plugin"
 xcrun lipo -create "${slices[@]}" -output "$out/obj/$name"
 xcrun dsymutil "$out/obj/$name" -o "$out/$name.dSYM"        # reads a crash report from the tester's Mac; never handed on
 xcrun strip -S -x -o "$bundle/Contents/MacOS/$name" "$out/obj/$name"
@@ -234,7 +299,6 @@ other=$((year == 2026 ? 2027 : 2026))
 sed -e "s/\\\$version/$version/g" -e "s/\\\$test/$test_/g" -e "s/\\\$year/$year/g" -e "s/\\\$least/$least/g" -e "s/\\\$other/$other/g" \
     < "$release/INSTALL-Illustrator-macOS.txt" | tr -d '\r' > "$stage/INSTALL.txt"
 if grep -q '\$[a-z]' "$stage/INSTALL.txt"; then die "INSTALL.txt has a word that was not filled in"; fi
-commit=$(git -C "$root" rev-parse HEAD 2>/dev/null || true)
 cat > "$stage/SOURCE.txt" <<EOF
 Corresponding source: https://github.com/VulpesNexus/strokemaster/tree/$commit
 Build instructions: plugin/illustrator-probe/build-mac.sh.
@@ -245,8 +309,7 @@ EOF
 # An archive that lacks something is still made, to look at, but its name keeps it from being handed out.
 lacks=""
 if [ -f "$release/mac-test-page.png" ]; then cp "$release/mac-test-page.png" "$stage/expected.png"; else lacks="$lacks, expected.png (the test page after Correct Selection)"; fi
-changes=$(git -C "$root" status --porcelain 2>/dev/null) || changes="not known"
-if [ -z "$commit" ] || [ -n "$changes" ]; then lacks="$lacks, a commit that SOURCE.txt can name"; fi
+if [ -z "$commit" ] || [ -n "$(changes)" ]; then lacks="$lacks, a commit that SOURCE.txt can name"; fi
 if [ -n "$not_run" ]; then lacks="$lacks, a run of every suite and of the load check on every processor"; fi
 if grep -r -a -q -F -e "$HOME" -e "$root" -e "$sdk" "$stage"; then die "a file for the tester names a folder of this machine"; fi
 
@@ -264,6 +327,7 @@ cat > "$out/artifact.json" <<EOF
   "binarySha256": "$digest",
   "signature": "ad hoc",
   "loadedOn": "$(echo $ran)",
+  "suitesWithoutSdk": "${taken:-run in this build}",
   "commit": "$commit",
   "hostTested": false
 }
