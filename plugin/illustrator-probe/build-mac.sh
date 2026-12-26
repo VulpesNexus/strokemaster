@@ -1,0 +1,222 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
+#
+# StrokeMaster for Illustrator on macOS, with its menu in place of the panel: runs the suites, builds a universal bundle,
+# signs it ad hoc, checks it, and packs it. The counterpart of build_region_native.py. It installs nothing and starts no
+# Adobe program.
+#
+#     bash plugin/illustrator-probe/build-mac.sh <Illustrator SDK> [<output folder>]
+#
+# The SDK's year decides which Illustrator the build is for (30 is 2026, 31 is 2027); 105 of its files are read.
+# Environment: STROKEMASTER_ROOT, ARCHS ("arm64 x86_64"), MIN_MACOS (12.0), DEVELOPER_DIR (else Xcode 16.2 if installed).
+# macOS brings bash 3.2: "set -e" passes over a failing subshell there, and an empty array counts as unset. In every bash, it
+# passes over a program that fails inside "$(...)" among the words of another command.
+
+set -euo pipefail
+export LC_ALL=C                      # Adobe's headers are not all UTF-8, which macOS' own tr and sed refuse
+unset MACOSX_DEPLOYMENT_TARGET       # the options below say it
+
+die() { echo "build-mac: $*" >&2; exit 1; }
+say() { echo "== $*"; }
+
+[ $# -ge 1 ] || die "usage: build-mac.sh <Illustrator SDK> [<output folder>]"
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd "${STROKEMASTER_ROOT:-$here/../..}" && pwd)
+sdk=$(cd "$1" && pwd)
+archs=${ARCHS:-arm64 x86_64}
+min_macos=${MIN_MACOS:-12.0}
+probe="$root/plugin/illustrator-probe"
+native="$root/tests/native-repaint"
+api="$sdk/illustratorapi"
+name=StrokeMasterRegionProbe         # the name scripts address, on both systems
+entry=PluginMain
+bundle_id=org.strokemaster.illustrator
+
+for f in "$probe/RegionProbe.cpp" "$probe/StrokeMasterMenu.h" "$api/illustrator/AITypes.h" "$api/illustrator/AIUser.h" "$sdk/tools/pipl/create_pipl.py"; do
+    [ -f "$f" ] || die "missing: ${f##*/}"
+done
+major=$(tr -d '\r' < "$api/illustrator/AITypes.h" |
+    sed -n 's/^#define[[:space:]][[:space:]]*kPluginInterfaceVersion[[:space:]][[:space:]]*kPluginInterfaceVersion\([0-9][0-9]\)[0-9][0-9][0-9].*/\1/p')
+[ -n "$major" ] || die "cannot read the Illustrator version from the SDK (kPluginInterfaceVersion in AITypes.h)"
+year=$((major + 1996))
+version=$(tr -d '\r' < "$root/plugin/ui/StrokeMasterAboutRes.h" |
+    awk '$1 == "#define" && $2 ~ /^SM_VERSION_(MAJOR|MINOR|PATCH)$/ { printf "%s%s", dot, $3; dot = "." }')
+[ -n "$version" ] || die "cannot read the version from plugin/ui/StrokeMasterAboutRes.h"
+
+out=${2:-$probe/build/region-mac-AI$major}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+bundle="$out/$name.aip"
+rm -rf "$out/obj" "$out/tests" "$out/log" "$out/$name.dSYM" "$bundle"
+mkdir -p "$out/obj" "$out/tests" "$out/log" "$bundle/Contents/MacOS" "$bundle/Contents/Resources/pipl"
+
+if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode_16.2.app ]; then   # Adobe names this one for both years
+    export DEVELOPER_DIR=/Applications/Xcode_16.2.app/Contents/Developer
+fi
+cxx=$(xcrun --find clang++)
+sysroot=$(xcrun --sdk macosx --show-sdk-path)
+say "StrokeMaster $version for Illustrator $year, macOS $min_macos and later: $archs"
+"$cxx" --version | sed -n 1p
+
+# --- Options ----------------------------------------------------------------------------------------------------
+# As the Windows project: what sees Adobe's headers is not optimized, the geometry is. -ffp-contract=off: clang would
+# otherwise fuse multiplications and additions on Apple silicon, and the geometry would round differently from Windows.
+common=(-isysroot "$sysroot" "-mmacosx-version-min=$min_macos" -std=c++17 -stdlib=libc++ -g -DNDEBUG -ffp-contract=off -fno-strict-aliasing
+    -fno-caret-diagnostics "-ffile-prefix-map=$root=strokemaster" "-ffile-prefix-map=$sdk=illustrator-sdk" -I "$root/plugin/third_party/clipper2/include")
+host=(-O0 -DPROBE_TRACE -include "$probe/MacPrefix.h" -isystem "$api/illustrator" -isystem "$api/ate" -isystem "$api/pica_sp")
+
+# A compiler's messages go into a file; the log gets each message's place and text, never a line of source.
+clang() {   # <what> <arguments>
+    local what=$1 log
+    shift
+    log="$out/log/$what.txt"
+    if ! "$cxx" "${common[@]}" "$@" > "$log" 2>&1; then
+        grep -E ': (fatal )?error: |^ld: |Undefined symbols' "$log" | sed -e 's|^.*/\([^/]*:[0-9]\)|\1|' | head -20 >&2 || true
+        die "$what does not compile or link"
+    fi
+}
+can_run() { arch "-$1" /usr/bin/true 2>/dev/null; }   # Intel code runs on Apple silicon through Rosetta
+
+# --- The suites, for each processor --------------------------------------------------------------------------------
+suite() {   # <name> <arguments>
+    local suite=$1 arch
+    shift
+    for arch in $archs; do
+        clang "$suite-$arch" -arch "$arch" "$@" -o "$out/tests/$suite.$arch"
+        if can_run "$arch"; then
+            "arch" "-$arch" "$out/tests/$suite.$arch" > "$out/log/$suite-$arch-run.txt" 2>&1 || { tail -5 "$out/log/$suite-$arch-run.txt" >&2; die "$suite fails on $arch"; }
+            echo "-- $arch $suite: $(grep -E '[0-9]+ ' "$out/log/$suite-$arch-run.txt" | tail -1)"
+        else
+            echo "-- $arch $suite: built, but this machine cannot run it"
+        fi
+    done
+}
+say "Suites without Adobe's SDK"
+cores=("$root/plugin/source/IseRegionCore.cpp" "$root/plugin/source/IseClipper2.cpp")
+suite TopologyAdapterTests -O2 "$probe/TopologyAdapterTests.cpp" "$probe/TopologyNone.cpp"
+suite MiterCoreTests -O2 "$native/MiterCoreTests.cpp" "${cores[@]}"
+suite IllustratorContourTests -O2 "$native/IllustratorContourTests.cpp" "${cores[@]}"
+suite StrokeBehindCoreTests -O2 "$native/StrokeBehindCoreTests.cpp"
+say "Suites that imitate Illustrator"
+for t in RegionSdkOutputTests StrokeBehindTests TextBehindTests; do suite "$t" "${host[@]}" "$probe/$t.cpp" -framework CoreFoundation; done
+for t in RegionProbeTests AppearanceTests MenuTests; do
+    suite "$t" "${host[@]}" "$probe/$t.cpp" "${cores[@]}" "$api/illustrator/IAIUnicodeString.cpp" -framework CoreFoundation
+done
+
+# --- The plugin: a Mach-O bundle that exports the entry point only, as Probe.def does --------------------------------
+say "The plugin"
+slices=()
+for arch in $archs; do
+    mkdir -p "$out/obj/$arch"
+    for source in "$probe/RegionProbe.cpp" "$probe/TopologyNone.cpp" "$api/illustrator/IAIUnicodeString.cpp"; do
+        object=${source##*/}; clang "${object%.cpp}-$arch" -arch "$arch" "${host[@]}" -c "$source" -o "$out/obj/$arch/${object%.cpp}.o"
+    done
+    for source in "${cores[@]}"; do
+        object=${source##*/}; clang "${object%.cpp}-$arch" -arch "$arch" -O2 -c "$source" -o "$out/obj/$arch/${object%.cpp}.o"
+    done
+    clang "link-$arch" -arch "$arch" -bundle -Wl,-dead_strip "-Wl,-exported_symbol,_$entry" "$out/obj/$arch"/*.o -framework CoreFoundation -o "$out/obj/$name.$arch"
+    slices+=("$out/obj/$name.$arch")
+done
+xcrun lipo -create "${slices[@]}" -output "$out/obj/$name"
+xcrun dsymutil "$out/obj/$name" -o "$out/$name.dSYM"        # reads a crash report from the tester's Mac; never handed on
+xcrun strip -S -x -o "$bundle/Contents/MacOS/$name" "$out/obj/$name"
+
+# --- The bundle -----------------------------------------------------------------------------------------------------
+res="$bundle/Contents/Resources"
+(cd "$res/pipl" && python3 -B "$sdk/tools/pipl/create_pipl.py" -input "[{\"name\":\"$name\",\"entry_point\":\"$entry\"}]") > "$out/log/pipl.txt" 2>&1 || die "create_pipl.py failed"
+for word in SPEA mi32 "$entry" "$name"; do grep -a -q "$word" "$res/pipl/plugin.pipl" || die "the PiPL lacks $word"; done
+# A resource file without resources, as Apple's Rez writes it: Illustrator 2027 refuses a bundle that has none. The map at
+# its end repeats the header, as in every published plugin looked at.
+rsrc_head() { printf '\0\0\1\0\0\0\1\0\0\0\0\0\0\0\0\036'; }
+{ rsrc_head; head -c 240 /dev/zero; rsrc_head; printf '\0\0\0\0\0\0\0\0\0\034\0\036\377\377'; } > "$res/$name.rsrc"
+[ "$(shasum -a 256 < "$res/$name.rsrc" | cut -c1-16)" = 40dc81615e0c31b2 ] || die "the empty resource file is not the one Rez writes"
+printf 'ARPIART5' > "$bundle/Contents/PkgInfo"
+{
+    printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' '<plist version="1.0">' '<dict>'
+    while IFS='=' read -r key value; do printf '\t<key>%s</key>\n\t<string>%s</string>\n' "$key" "$value"; done <<EOF
+CFBundleDevelopmentRegion=en
+CFBundleDisplayName=StrokeMaster
+CFBundleExecutable=$name
+CFBundleGetInfoString=StrokeMaster $version for Illustrator $year
+CFBundleIdentifier=$bundle_id
+CFBundleInfoDictionaryVersion=6.0
+CFBundleName=$name
+CFBundlePackageType=ARPI
+CFBundleShortVersionString=$version
+CFBundleSignature=ART5
+CFBundleVersion=$version
+LSMinimumSystemVersion=$min_macos
+EOF
+    printf '\t<key>%s</key>\n\t<true/>\n' CSResourcesFileMapped LSRequiresCarbon
+    printf '%s\n' '</dict>' '</plist>'
+} > "$bundle/Contents/Info.plist"
+plutil -lint "$bundle/Contents/Info.plist"
+codesign --force --sign - --timestamp=none "$bundle"        # last: it seals every file above
+codesign --verify --strict --verbose=2 "$bundle"
+
+# --- What can be checked without Illustrator --------------------------------------------------------------------------
+say "Checks"
+binary="$bundle/Contents/MacOS/$name"
+sorted() { tr ' ' '\n' | sort | xargs; }
+[ "$(xcrun lipo -archs "$binary" | sorted)" = "$(echo "$archs" | sorted)" ] || die "not all processors are in the binary"
+for arch in $archs; do
+    exported=$(xcrun nm -arch "$arch" -gUj "$binary" | tr -d '\r' | sort -u | xargs)
+    [ "$exported" = "_$entry" ] || die "$arch exports: $exported"
+    foreign=$(xcrun otool -arch "$arch" -L "$binary" | tr -d '\r' | sed 1d | awk '{ print $1 }' | grep -v -E '^(/usr/lib/|/System/Library/)' || true)
+    [ -z "$foreign" ] || die "$arch needs a library that a Mac does not bring: $foreign"
+done
+if grep -a -q -F -e "$HOME" -e "$root" -e "$sdk" "$binary"; then die "the binary names a folder of this machine"; fi
+cat > "$out/obj/loadcheck.c" <<'EOF'
+#include <CoreFoundation/CoreFoundation.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <string.h>
+int main(int argc, char** argv) {   /* as a host does: load the bundle, find the entry point and the PiPL, call it once without a message */
+    if (argc < 2) return 2;
+    CFURLRef url = CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8*)argv[1], (CFIndex)strlen(argv[1]), true);
+    CFBundleRef bundle = url ? CFBundleCreate(NULL, url) : NULL;
+    CFErrorRef error = NULL;
+    if (!bundle) { puts("not a bundle"); return 3; }
+    if (!CFBundleLoadExecutableAndReturnError(bundle, &error)) { if (error) CFShow(error); return 4; }
+    int (*entry)(char*, char*, void*) = (int (*)(char*, char*, void*))CFBundleGetFunctionPointerForName(bundle, CFSTR("PluginMain"));
+    CFURLRef pipl = CFBundleCopyResourceURL(bundle, CFSTR("plugin"), CFSTR("pipl"), CFSTR("pipl"));
+    UInt32 type = 0, creator = 0;
+    CFBundleGetPackageInfo(bundle, &type, &creator);
+    int answer = entry ? entry(NULL, NULL, NULL) : 0;
+    printf("entry point %s, answer %08x, PiPL %s, type %08x\n", entry ? "found" : "MISSING", (unsigned)answer, pipl ? "found" : "MISSING", (unsigned)type);
+    return entry && pipl && answer == 0x5041524d && type == 0x41525049 ? 0 : 5;   /* 'PARM', 'ARPI' */
+}
+EOF
+ran=""
+for arch in $archs; do
+    "$cxx" -arch "$arch" -isysroot "$sysroot" "-mmacosx-version-min=$min_macos" -Wno-deprecated-declarations -x c "$out/obj/loadcheck.c" -framework CoreFoundation -o "$out/tests/loadcheck.$arch"
+    if can_run "$arch"; then
+        said=$(arch "-$arch" "$out/tests/loadcheck.$arch" "$bundle" 2>&1) || die "$arch does not load: $said"
+        echo "-- $arch loads: $said"
+        ran="$ran $arch"
+    else
+        echo "-- $arch: this machine cannot load it"
+    fi
+done
+
+# --- The record and the archive -----------------------------------------------------------------------------------------
+echo "$major" > "$out/host-major.txt"
+cat > "$out/artifact.json" <<EOF
+{
+  "plugin": "$name",
+  "version": "$version",
+  "illustratorMajor": $major,
+  "architectures": "$archs",
+  "minimumMacOS": "$min_macos",
+  "binarySha256": "$(shasum -a 256 < "$binary" | cut -c1-64)",
+  "signature": "ad hoc",
+  "loadedOn": "$(echo $ran)",
+  "hostTested": false
+}
+EOF
+cat "$out/artifact.json"
+archive="$out/StrokeMaster-$version-Illustrator-$year-macOS.zip"
+rm -f "$archive"
+ditto -c -k --norsrc --noextattr --noqtn --keepParent "$bundle" "$archive"
+say "Done: ${archive##*/}"

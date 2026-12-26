@@ -1,0 +1,2 @@
+# The scripts for macOS keep their line endings in a checkout on Windows, too.
+*.sh text eol=lf
