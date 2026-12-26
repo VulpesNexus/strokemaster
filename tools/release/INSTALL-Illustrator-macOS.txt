@@ -7,6 +7,8 @@ You need Illustrator $year, version $least or later. In Illustrator, choose
 Illustrator > About Illustrator to see your version. If it is older, update
 Illustrator first. For Illustrator $other, there is an archive of its own.
 
+The menus have their English names here.
+
 
 INSTALL
 
@@ -26,79 +28,98 @@ INSTALL
 
       /usr/bin/xattr -dr com.apple.quarantine
 
- 8. Type a space.
- 9. Drag StrokeMasterRegionProbe.aip from the Finder window into the Terminal
+ 8. The cursor has to stand right behind the line. If it stands at the start of a
+    new line, press the Delete key once.
+ 9. Type a space.
+10. Drag StrokeMasterRegionProbe.aip from the Finder window into the Terminal
     window. The place of the file now stands behind the line.
-10. Press Return. If Terminal shows no message, only a new line, it worked.
-11. In Finder, choose File > New Finder Window. The first window stays open.
-12. Choose Go > Applications.
-13. Open the folder Adobe Illustrator $year, and in it the folder Plug-ins.
-14. Drag StrokeMasterRegionProbe.aip from the first window into the folder
+11. Press Return. If Terminal shows no message, only a new line, it worked.
+12. In Finder, choose File > New Finder Window. The first window stays open.
+13. Choose Go > Applications.
+14. Open the folder Adobe Illustrator $year, and in it the folder Plug-ins. On a
+    Mac in another language, it can have a translated name. It is the folder with
+    many files that end in .aip.
+15. Drag StrokeMasterRegionProbe.aip from the first window into the folder
     Plug-ins. macOS may ask for an administrator's password. Keep only one copy
     of the file there.
-15. Start Illustrator.
-16. Open the Window menu. It now has the entry StrokeMaster, with a menu of its
+16. Start Illustrator.
+17. Open the Window menu. It now has the entry StrokeMaster, with a menu of its
     own. If it does not, see IF SOMETHING IS IN THE WAY below.
 
 
-TRY IT (about ten minutes)
+TRY IT (about fifteen minutes)
 
 Please note for each step whether it works, or what happens instead.
 
 1. Choose File > Scripts > Other Script. Go to the folder from step 4 above, and
    choose 1 Test page.jsx. A new page with five numbered samples opens.
-2. Choose Select > All, then Window > StrokeMaster > Correct Selection. About a
-   second later, the page looks like the picture expected.png in the same folder.
+2. Choose Select > All, then Window > StrokeMaster > Correct Selection. After a
+   few seconds at most, the page is corrected.
+3. Choose Edit > Undo once. The page is as it was before.
+   Choose Edit > Redo. The page is corrected again.
+   Choose Select > Deselect. The page looks like the picture expected.png in the
+   same folder.
    Take a screenshot of the page only: press Shift, Command, and 4 together, and
    draw a frame around the page with the mouse. The picture is on your desktop.
-3. Choose Edit > Undo once. The page is as it was before. Then choose Edit > Redo.
-   The page is corrected again.
-4. Choose Window > StrokeMaster > Correct automatically. It now has a check mark.
+4. Open 1 Test page.jsx once more, as in step 1. This page is not corrected yet.
+   Open Window > StrokeMaster. If Correct automatically has no check mark, choose
+   it.
    Click into the text of sample 1 with the Type tool, and type a few letters.
-   Then click an empty spot of the page with the Selection tool. About a second
-   later, the new letters look like the others.
-5. Save the page, close it, and open it again. It looks the same.
-6. Quit Illustrator, and start it again. The check marks in Window > StrokeMaster
-   are as you left them.
-7. Choose File > Scripts > Other Script, and this time 2 Report.jsx. It puts the
-   file StrokeMaster report.txt on your desktop.
+   Click an empty spot of the page with the Selection tool. After a few seconds at
+   most, all strokes of sample 1 lie behind the letters.
+5. Save this page, close it, and open it again. It looks the same.
+6. Before you quit Illustrator, open 2 Report.jsx in the same way as the test
+   page. It puts the file StrokeMaster report.txt on your desktop.
+7. Quit Illustrator, and start it again. In Window > StrokeMaster, Correct
+   automatically still has its check mark.
+8. Choose Window > StrokeMaster > Restore Defaults. Correct automatically is off
+   again, so that your own documents are left alone.
 
 
 SEND BACK
 
 - The file StrokeMaster report.txt.
-- The screenshot from step 2.
-- Your notes about the seven steps.
-- After a crash, the text of the window that macOS shows.
+- The screenshot from step 3.
+- Your notes about the eight steps.
+- After a crash, the text of the window that appears.
 
-The report holds version numbers, switches, and counters, but no names of
-documents or people. The page where you post it is public, so please look through
-everything first.
+Please post them here. To attach the files, drag them into the comment field.
+
+  https://github.com/VulpesNexus/strokemaster/issues/1
+
+That page is public, so please look through everything first. The report holds
+version numbers, switches, and counters, but no names of documents or people.
 
 
 IF SOMETHING IS IN THE WAY
 
+- Illustrator crashes, does not start, or says something about plugins or safe
+  mode: write the message down. Run If it does not load.sh (next entry). Then
+  remove the plugin as described at the end. Illustrator is then as before.
+- There is no StrokeMaster in the Window menu: do steps 5 and 6 again. Type bash
+  and a space. Drag the file If it does not load.sh into the Terminal window, and
+  press Return. After a minute or two, the file StrokeMaster load report.txt is on
+  your desktop. It says in what kind of place each copy of the plugin is. Please
+  look through it, and then post it, too.
 - No search field opens in step 5: in Finder, choose Go > Utilities, and
   double-click Terminal. Go on with step 7.
 - macOS asks whether Terminal may use your Downloads folder or your desktop:
   allow it.
 - macOS says that a paste was blocked: click Paste Anyway, or type the line.
-- Terminal shows a message during steps 7 to 10: start again with step 7, with one
-  space between the line and the place of the file. If the same message comes
-  again, note it, and go on with step 11.
+- Terminal shows a message during steps 7 to 11: most likely, the line was pasted
+  with its end, and ran without the file. Start again with step 7, and mind step
+  8. If a message comes again, write it down, and go on with step 12. Leave out
+  the name behind /Users/, which is yours. Please post no picture of this window:
+  its lines begin with your name.
 - When Illustrator starts, macOS says "Not Opened" or "can't be opened": click
-  Done or OK, not Move to Trash. Quit Illustrator. Do steps 5 to 10 again, with
-  the file that is now in the folder Plug-ins, and with this line:
+  Done, OK, or Cancel, but not Move to Trash. Quit Illustrator. Do steps 5 to 11
+  again, with the file that is now in the folder Plug-ins, and with this line:
 
       sudo /usr/bin/xattr -dr com.apple.quarantine
 
   Terminal then asks for your password. Type it and press Return. Terminal shows
   nothing while you type.
-- There is no StrokeMaster in the Window menu: do steps 5 and 6 again. Type bash
-  and a space. Drag the file If it does not load.sh into the Terminal window, and
-  press Return. After a minute or two, the file StrokeMaster load report.txt is on
-  your desktop. Please send it.
-- You have no administrator's password: after step 10, make a folder of your own,
+- You have no administrator's password: after step 11, make a folder of your own,
   and drag StrokeMasterRegionProbe.aip into it. Start Illustrator, and choose
   Illustrator > Settings (or Preferences) > Plug-ins & Scratch Disks. Turn on
   Additional Plug-ins Folder, and choose your folder. If a folder is chosen there
@@ -108,8 +129,11 @@ IF SOMETHING IS IN THE WAY
 
 REMOVE IT
 
-Quit Illustrator. Open the folder Plug-ins as in steps 12 and 13, and drag
+Quit Illustrator. Open the folder Plug-ins as in steps 13 and 14, and drag
 StrokeMasterRegionProbe.aip to the Trash. Corrected documents stay as they are.
+Your switches stay, too. To remove them, choose Go > Go to Folder in Finder, type
+~/Library/Application Support, and press Return. Drag the folder StrokeMaster to
+the Trash.
 
 
 StrokeMaster is free software under the GNU General Public License, version 3 or
