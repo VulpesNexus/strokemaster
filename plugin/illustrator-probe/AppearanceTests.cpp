@@ -1231,6 +1231,24 @@ void AlignSelection() {
             choose(kOutside);
         }
     }
+    // An Inside of these commands is none of that option's business, and a fill that somebody has put above the stroke stays there.
+    for (const Kind& k : kinds) {
+        if (!k.inside || k.what[0] != 'a') continue;   // the shapes
+        sw = ai_settings::Settings{};
+        sw.outsideDashes = true;
+        fresh({k.what, true, false, [&] { k.draw(); for (Field* f : page->children[0]->style->fields) if (!f->isFill) dashed(f); }});
+        const std::string inside = choose(kInside), noted = aligned();
+        if (noted.find("2 ") == std::string::npos) continue;   // no Inside for this kind with dashes
+        Edited(items[0]);
+        Pulse(2);
+        is(looks(), inside, "Dashed outside strokes leaves an Inside alone when the item is edited", false);
+        is(aligned(), noted, "and what is noted of it");
+    }
+    sw = ai_settings::Settings{};
+    sw.followEdits = false;
+    fresh({"a ring with its fill on top", true, true, [&] { Style* s = StrokeOverFill(StrokeField(8, 4)); std::swap(s->fields[0], s->fields[1]); ring(s); }});
+    choose(kInside);
+    Check(items[0]->style->fields[0]->isFill, "a fill that was put above the stroke by hand stays there");
     // A dashed Outside stroke that Dashed outside strokes had doubled is Outside again after Restore Alignment, and the fill of Close holes
     // reaches as far as it does.
     sw = ai_settings::Settings{};
