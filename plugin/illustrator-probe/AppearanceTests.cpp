@@ -100,8 +100,16 @@ std::vector<Letter> Letters(const Span& s) {
     if (s.frame->words) return {s.frame->words->text.begin() + s.from, s.frame->words->text.begin() + s.to};
     return std::vector<Letter>(static_cast<size_t>(s.to - s.from), Letter{s.frame->charStroke, true, s.frame->charFill, s.frame->charStrokeStyle});
 }
+// To the last digit, as Illustrator puts letters into one run, and member by member: the bytes between them can be anything.
+bool Alike(const AIStrokeStyle& a, const AIStrokeStyle& b) {
+    bool same = Identical(a.color, b.color) && !a.overprint == !b.overprint && a.width == b.width && a.cap == b.cap && a.join == b.join &&
+                a.miterLimit == b.miterLimit && a.dash.length == b.dash.length && a.dash.offset == b.dash.offset;
+    for (ai::int16 i = 0; same && i < a.dash.length; ++i) same = a.dash.array[i] == b.dash.array[i];
+    return same;
+}
 bool Alike(const Letter& a, const Letter& b) {
-    return a.stroke == b.stroke && a.styled == b.styled && a.none == b.none && a.weighed == b.weighed && a.fillFirst == b.fillFirst && !std::memcmp(&a.fill, &b.fill, sizeof a.fill) && !std::memcmp(&a.line, &b.line, sizeof a.line);
+    return a.stroke == b.stroke && a.styled == b.styled && a.none == b.none && a.weighed == b.weighed && a.fillFirst == b.fillFirst &&
+           Identical(a.fill.color, b.fill.color) && !a.fill.overprint == !b.fill.overprint && Alike(a.line, b.line);
 }
 struct Chars { std::vector<Letter> read; int stroke = -1, fillFirst = -1; double limit = 0, width = 0; bool local = false, cleared = false; };   // a character feature set, read from a range or to be written
 struct Runs { std::vector<Span> each; size_t at = 0; };
@@ -471,8 +479,7 @@ void SetUp() {
         const auto has = [&](const Letter& l) { return local ? (l.none ? NoColor() : l.line.color) : PathStroke(l).color; };
         auto* found = new Paint;
         found->assigned = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Letter& l) {
-            const AIColor one = has(l), first = has(all[0]);
-            return !std::memcmp(&one, &first, sizeof one) && (local ? OwnColor(l) : l.stroke); });
+            return Identical(has(l), has(all[0])) && (local ? OwnColor(l) : l.stroke); });
         if (found->assigned) found->color = has(all[0]);
         *assigned = found->assigned;
         *color = As<ATE::ApplicationPaintRef>(found);
@@ -506,8 +513,8 @@ void SetUp() {
         for (const Letter& l : all) {
             const AIStrokeStyle one = PathStroke(l);
             if (l.stroke != all[0].stroke || (local && (!l.stroke || l.styled))) m->strokePaint = false;
-            if (std::memcmp(&l.fill.color, &all[0].fill.color, sizeof l.fill.color)) std::memset(&m->fill.color, 0, sizeof m->fill.color);
-            if (!l.stroke || std::memcmp(&one.color, &first.color, sizeof one.color) || (local && !OwnColor(l))) std::memset(&m->stroke.color, 0, sizeof m->stroke.color);
+            if (!Identical(l.fill.color, all[0].fill.color)) std::memset(&m->fill.color, 0, sizeof m->fill.color);
+            if (!l.stroke || !Identical(one.color, first.color) || (local && !OwnColor(l))) std::memset(&m->stroke.color, 0, sizeof m->stroke.color);
             if (one.width != first.width || (local && !OwnWidth(l))) m->stroke.width = false;
         }
         return 0;
@@ -937,9 +944,9 @@ bool TipsReach(const Item* i, size_t count, double reach) {
     return tips.size() == count;
 }
 bool Near(double a, double b, double by = 1e-3) { return std::fabs(a - b) <= by; }
-}
 
-int main() {
+// In this namespace, because Apple's headers have a Handle and a Style of their own.
+void All() {
     _putenv_s("STROKEMASTER_SETTINGS", "no-such-file");   // the defaults, never this machine's switches
     SetUp();
     // The imitation says of a character's stroke what Illustrator 30.8.3 and 31.0.1 said on 2026-12-26.
@@ -1038,6 +1045,30 @@ int main() {
         Check(Tips(ring).empty() && Holes(ring) == 0, "a stroke since made semi-transparent loses both");
         Switches().closeHoles = false;
     }
+#ifndef _WIN32
+    // A pattern as the stroke's color, in two copies that differ between their members, as Illustrator may return them.
+    {
+        Switches().closeHoles = true;
+        Field* stroke = StrokeField(8, 4);
+        AIColor& color = stroke->stroke.color;
+        color.kind = kPattern;
+        color.c.p.Init();
+        color.c.p.pattern = stroke;
+        Item* ring = SquareRing(stroke);
+        Correct({ring});
+        Check(Holes(ring) == 1 && Param(ring->style->fields.back(), kCloseHolesReach), "Close holes fills with a pattern, too, last of the fields");
+        AIColor& hole = ring->style->fields.back()->fill.color;
+        std::memset(reinterpret_cast<char*>(&hole.c.p.reflect) + sizeof hole.c.p.reflect, 0x5A, 3);
+        Check(std::memcmp(&hole, &FirstStroke(ring)->stroke.color, sizeof hole) != 0, "the two copies differ in their bytes");
+        const size_t before = edits;
+        Correct({ring}, true);
+        Check(edits == before && Holes(ring) == 1, "and still count as the same color: nothing is written again");
+        hole.c.p.rotate = 30;
+        Correct({ring}, true);
+        Check(edits > before && Identical(ring->style->fields.back()->fill.color, FirstStroke(ring)->stroke.color), "a pattern turned since is another one, and followed");
+        Switches().closeHoles = false;
+    }
+#endif
     // StrokeMaster's own fills are not the user's: one fill and one stroke still count as that.
     {
         Item* ring = SquareRing(StrokeField(8, 4));
@@ -3276,6 +3307,8 @@ int main() {
     }
     std::cout << "appearance: " << checks << " checks passed\n";
 }
+}
+int main() { All(); }
 namespace ise { namespace topology {
 // The linker needs the topology core's symbol; nothing here reaches it.
 Result process(Request const&) noexcept { Result r{}; r.status = Status::Refused; return r; }

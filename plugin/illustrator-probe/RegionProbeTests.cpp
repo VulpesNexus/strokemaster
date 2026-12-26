@@ -102,7 +102,11 @@ Result process(Request const&) noexcept { Result r{};r.status=Status::Refused;re
 }}
 int main(){
     // Never the user's switches: a settings file of the tests' own (IllustratorSettings.h).
+#ifdef _WIN32
     { wchar_t tmp[MAX_PATH] = {}; GetTempPathW(MAX_PATH, tmp); wcscat_s(tmp, L"strokemaster-mock-settings.txt"); DeleteFileW(tmp); SetEnvironmentVariableW(L"STROKEMASTER_SETTINGS", tmp); }
+#else
+    const platform::Path own = platform::OwnSettingsFile("strokemaster-mock-settings.txt");
+#endif
 
     {
         AITextFrameSuite text{};
@@ -291,9 +295,13 @@ int main(){
             ai_settings::Settings b;
             ai_settings::Parse("\xEF\xBB\xBF" "enabled = 0\r\n  glyph_tips=\t0",b);
             Check(!b.enabled&&!b.glyphTips,"a BOM and spaces around '=' are read, as InDesign's reader");
+#ifdef _WIN32
             wchar_t over[MAX_PATH]={};
             Check(GetEnvironmentVariableW(L"STROKEMASTER_SETTINGS",over,MAX_PATH)>0&&ai_settings::Path()==over,
                   "the tests use a settings file of their own");
+#else
+            Check(!own.empty()&&ai_settings::Path()==own,"the tests use a settings file of their own");
+#endif
         }
         // The text route's decision (2026-10-30): one stroke below first, so a recolor of the
         // fills stays drawn without the plugin; then one fill above; then FillFirst off.
@@ -323,6 +331,32 @@ int main(){
             Check(region_probe::SameSolid(red,red2)&&!region_probe::SameSolid(red,gray),"solid colors compare by kind and components");
             red2.c.rgb.blue=0.2f;
             Check(!region_probe::SameSolid(red,red2),"one component apart is another color");
+#ifndef _WIN32
+            // Identical, which takes the place of a comparison of bytes: two copies whose bytes between the members differ, the
+            // second one with a change.
+            const auto same=[](AIColorTag kind,void(*change)(AIColor&)){
+                AIColor a,b;
+                std::memset(&a,0x55,sizeof a);std::memset(&b,0xAA,sizeof b);
+                a.kind=b.kind=kind;
+                if(kind==kPattern){a.c.p.Init();b.c.p.Init();}else if(kind==kGradient){a.c.b.Init();b.c.b.Init();}
+                if(!std::memcmp(&a,&b,sizeof a))return false;
+                change(b);
+                return region_probe::Identical(a,b);
+            };
+            for(AIColorTag kind:{kPattern,kGradient,kNoneColor})Check(same(kind,[](AIColor&){}),"a pattern, a gradient, or none is the same, whatever lies between the members");
+            Check(!same(kPattern,[](AIColor& c){c.kind=kGradient;}),"but not one of another kind");
+            for(void(*change)(AIColor&):{+[](AIColor& c){c.c.p.pattern=&checks;},+[](AIColor& c){c.c.p.shiftDist=1;},+[](AIColor& c){c.c.p.shiftAngle=1;},
+                                         +[](AIColor& c){c.c.p.scale.v=1;},+[](AIColor& c){c.c.p.rotate=1;},+[](AIColor& c){c.c.p.reflect=true;},
+                                         +[](AIColor& c){c.c.p.reflectAngle=1;},+[](AIColor& c){c.c.p.shearAngle=1;},+[](AIColor& c){c.c.p.shearAxis=1;},
+                                         +[](AIColor& c){c.c.p.transform.ty=1;}})
+                Check(!same(kPattern,change),"a pattern with one member changed is another");
+            for(void(*change)(AIColor&):{+[](AIColor& c){c.c.b.gradient=&checks;},+[](AIColor& c){c.c.b.gradientOrigin.v=1;},+[](AIColor& c){c.c.b.gradientAngle=1;},
+                                         +[](AIColor& c){c.c.b.gradientLength=1;},+[](AIColor& c){c.c.b.matrix.ty=1;},+[](AIColor& c){c.c.b.hiliteAngle=1;},
+                                         +[](AIColor& c){c.c.b.hiliteLength=1;}})
+                Check(!same(kGradient,change),"a gradient with one member changed is another");
+            red2=red;red2.c.rgb.green+=1e-6f;
+            Check(region_probe::Identical(red,red)&&region_probe::SameSolid(red,red2)&&!region_probe::Identical(red,red2)&&!region_probe::Identical(red,gray),"a solid color counts to the last digit");
+#endif
             AIStrokeStyle s1{},s2{};
             s1.color=s2.color=red;s1.width=s2.width=7;s1.join=s2.join=kAIMiterJoin;s1.miterLimit=s2.miterLimit=4;
             Check(region_probe::SameStroke(s1,s2),"identical strokes compare equal");
