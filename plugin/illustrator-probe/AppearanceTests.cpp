@@ -142,10 +142,11 @@ AITimerSuite timer{};
 AIUndoSuite undo{};
 
 // Documents as Illustrator 30.8.3 and 31.0.1 handled them on 2026-12-26: a document opened later can have the handle of a closed
-// one; File > Revert, Save, and Save As keep the handle, and Revert makes all art anew, with later time stamps, which are the
-// application's, not the document's. Illustrator tells the plugins at once that a document was opened (made, or reverted, too)
-// or closed, with its handle, also several times within one script, and with the document already gone from the list. Unless a
-// check opens one of these, each page is a document of its own, and nothing is told.
+// one. File > Revert closes the document and opens it again, with the same handle or another; Save and Save As keep the handle. What
+// is opened has art with later time stamps, which are the application's, not the document's. Illustrator tells the plugins at once
+// that a document was opened (made, too) or closed, with its handle, also several times within one script, and of a closed one when
+// it is gone from the list. After a Revert that is called off it says "opened" as well. Unless a check opens one of these, each
+// page is a document of its own, and nothing is told.
 struct Document { char* handle = nullptr; Item* page = nullptr; };
 std::vector<Document> opened;                       // the active one first
 std::vector<char*> closedHandles;
@@ -799,7 +800,8 @@ void Close() {
     page = opened.empty() ? nullptr : opened[0].page;
     Tell(kAIDocumentClosedNotifier, handle);
 }
-void Revert(const File& file) { Read(opened[0], file); Tell(kAIDocumentOpenedNotifier, opened[0].handle); }
+void Revert(const File& file, bool sameHandle = true) { Close(); Open(file, sameHandle); }
+void RevertCalledOff() { Tell(kAIDocumentOpenedNotifier, opened[0].handle); }
 void Activate(const Item* wantedPage) {
     const auto at = std::find_if(opened.begin(), opened.end(), [&](const Document& d) { return d.page == wantedPage; });
     std::rotate(opened.begin(), at, at + 1);
@@ -3026,7 +3028,7 @@ int main() {
             const auto now = [&](const char* what) { if (all) { Pulse(2); is(joined, what); } untouched(left, what); };
             for (bool list : {true, false}) {
                 begin(all, list);
-                Check(wanted.size() == 2, "the plugin asks to be told of documents opened and closed");
+                Check(std::count(wanted.begin(), wanted.end(), kAIDocumentClosedNotifier) == 1, "the plugin asks to be told of closed documents");
                 Open(two);
                 now("a document opened");
                 for (int how = 0; how < 4; ++how) {
@@ -3050,13 +3052,20 @@ int main() {
                     edited(all ? joined : apart, "whose edits are followed");
                 }
                 // File > Revert.
-                for (int how = 0; how < 3; ++how) {
-                    if (how == 1) Edited(s[0].frames[0]);        // edited since the last tick
+                for (int how = 0; how < 4; ++how) {
+                    if (how == 1) Edited(s[0].frames[0]);        // edited since the last tick; 3: with another handle
                     if (how == 2) edited(all ? joined : apart, "an edit is followed");
-                    Revert(two);
+                    Revert(two, how != 3);
                     now("a document is new after Revert");
                 }
                 edited(all ? joined : apart, "and its edits are followed");
+                RevertCalledOff();
+                untouched(all ? joined : apart, "a Revert that is called off is no opening");
+                const auto runs = Started().refix.runs;
+                Edited(s[0].frames[0]);
+                RevertCalledOff();
+                Pulse(2);
+                Check(Started().refix.runs == runs + 1, "and an edit just before it is followed");
             }
             // Several documents: opened at once, and each is looked at when it is active for the first time.
             begin(all);
