@@ -6341,7 +6341,11 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
                 e = s.paint.SetPathStyle(art, &partial);
                 if (e) return e;
             }
-            paintStyle->SetStrokeAlignment(art, kAIStrokeAlignmentOutside);   // refused on an open contour: Center
+            // Outside again, but for a stroke with an open contour, for which Illustrator knows Center only. It takes Outside even so, drops it
+            // when the command is over at the latest, and still within it shows the stroke again that an Inside had hidden (2026-12-27).
+            std::vector<ise_miter::Contour> contours;
+            if (!Contours(s, art, contours) || std::all_of(contours.begin(), contours.end(), [](const auto& c) { return c.closed; }))
+                paintStyle->SetStrokeAlignment(art, kAIStrokeAlignmentOutside);
             // The tip fills reach as far as the doubled stroke did: off, until the next correction.
             bool tipped = false;
             TipFields(basic, s, art, false, false, 1, 0, tipped, true);
@@ -6507,7 +6511,43 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
         if (outside) return kNoErr;
         return Realign(basic, s, art, kAIStrokeAlignmentInside) ? kNoErr : refuse("realign");
     }
-    if (!ar.as.empty()) return refuse("already-aligned");   // restore first
+    // Aligned by these commands before. The same side again changes nothing. For the other side, what they made is taken back first;
+    // when that or the new alignment is refused, the item is put back as it was, with the old one (Inside after Outside did
+    // nothing, without a word: 2026-12-27).
+    if (!ar.as.empty()) {
+        if (dashes || inside == (ar.side == 2)) return refuse("already-aligned");
+        Suite<AIDictionarySuite> dict(basic, kAIDictionarySuite, kAIDictionaryVersion);
+        Suite<AIATEPaintSuite> atePaint(basic, kAIATEPaintSuite, kAIATEPaintVersion);
+        AIArtStyleHandle was = nullptr;
+        if (dict.error || atePaint.error || s.styles.GetArtStyle(art, &was)) return refuse("style");
+        std::vector<std::pair<TextRangeRef, ATE::CharFeaturesRef>> letters;   // what is set on the characters, run by run
+        struct Release {
+            const FixSuites& s; decltype(letters)& all;
+            ~Release() { for (const auto& [r, f] : all) { if (f) s.features.Release(f); if (r) s.range.Release(r); } }
+        } release{s, letters};
+        bool read = true, own = false;   // own: characters given a stroke since, which taking the alignment back would replace
+        const auto keep = [&](TextRangeRef run, const AIPathStyle& has, bool) {
+            TextRangeRef r = nullptr;
+            ATE::CharFeaturesRef f = nullptr;
+            if (s.range.Clone(run, &r) || !r || s.range.GetUniqueLocalCharFeatures(run, &f) || !f) read = false;
+            letters.push_back({r, f});
+            own = own || (has.strokePaint && ar.as != "type-chars");
+        };
+        if (type == kTextFrameArt &&
+            !EachRun(RouteSuites{basic, s.art, s.styles, s.parser, s.text, s.range, s.features, *atePaint.operator&(), *dict.operator&()}, art, keep))
+            read = false;
+        if (!read || own) return refuse("characters");
+        const int refused = st.refused;
+        NativeAlignStats back;
+        auto e = NativeAlignItem(basic, s, art, "restore", back);
+        if (!e && back.refused) refuse(back.reasons.substr(0, back.reasons.find(' ')).c_str());
+        if (!e && st.refused == refused) e = NativeAlignItem(basic, s, art, mode, st);
+        if (!e && st.refused == refused) return kNoErr;
+        if (const ASErr lost = s.styles.SetArtStyle(art, was)) return lost;
+        for (const auto& [r, f] : letters) s.range.SetLocalCharFeatures(r, f);
+        WriteAlignRecord(basic, s.art, art, ar);
+        return e ? refuse("other-side") : kNoErr;   // an error would keep the correction from the rest of the selection
+    }
 
     if (type == kTextFrameArt) {
         if (dashes) return kNoErr;
@@ -6715,6 +6755,8 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     if (!(outside || inside)) return refuse("mode");
     if (!anyOpen) {
         const ai::uint32 want = outside ? kAIStrokeAlignmentOutside : kAIStrokeAlignmentInside;
+        // The correction has moved an Outside stroke on several contours beneath the fill. An Inside one would not show there at all.
+        if (inside && rec.reordered) if (const ASErr e = StrokeAboveFill(basic, s, art)) return e;
         if (paintStyle->SetStrokeAlignment(art, want) || ReadAlignment(basic, s, art) != want) return refuse("native-refused");
         ++st.native;
         // A dashed stroke set Outside takes the dashed Outside opt-in, as one set Outside in the
