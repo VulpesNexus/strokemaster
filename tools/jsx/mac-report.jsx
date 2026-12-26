@@ -20,7 +20,7 @@
         return m ? m[1].replace(/"/g, '').replace(/:/g, ' ').replace(/,/g, ', ') : 'unknown';
     }
 
-    var ui = ask('ui-status'), status = ask('status'), items = ui.split('{"item":').slice(1), answered = /"build":/.test(status);
+    var ui = ask('ui-status'), status = ask('status'), items = ui.split('{"item":').slice(1), answered = !!(ui || status);
     var now = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; };
     lines.push('Date: ' + now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate()));
     lines.push('Illustrator: ' + app.version + ', ' + app.locale);
@@ -28,9 +28,9 @@
     lines.push('Processor: ' + (ui ? value(ui, 'processor') : 'unknown, since the plugin does not answer'));
     lines.push('Plugin: ' + (answered ? 'answers' : 'DOES NOT ANSWER'));
     if (answered) {
-        lines.push('Test build: ' + value(ui, 'version') + ' (' + value(status, 'build') + ')');
+        lines.push('Test build: ' + value(ui, 'version') + ' (' + value(status || ui, 'build') + ')');
         lines.push('Menu: ' + (items.length ? items.length - 1 + ' entries under ' + value(items[0], 'text') : 'NOT THERE'));
-        lines.push('Switches could be saved: ' + (value(ui, 'saved') === 'true' ? 'yes' : 'NO'));
+        lines.push('Switches could be saved: ' + value(ui, 'saved').replace('true', 'yes').replace('false', 'NO'));
         lines.push('', 'Switches, as the menu shows them:');
         for (i = 0; i < items.length; i++) {
             if (!/^"(menu|correct|align-|restore|about)/.test(items[i]))
