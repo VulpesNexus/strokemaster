@@ -11,7 +11,8 @@
     // The value of a key in an answer of the plugin (JSON, which ExtendScript does not read by itself).
     function value(json, key) {
         var m = new RegExp('"' + key + '":("[^"]*"|[^,{}\\[\\]]+)').exec(json);
-        return !m ? 'unknown' : m[1].charAt(0) === '"' ? m[1].substring(1, m[1].length - 1) : m[1];
+        if (!m) return 'unknown';
+        return m[1].charAt(0) === '"' ? m[1].substring(1, m[1].length - 1) : m[1];
     }
     // A block of counters, without the quotation marks.
     function block(json, key) {
@@ -35,7 +36,11 @@
             if (!/^"(menu|correct|align-|restore|about)/.test(items[i]))
                 lines.push((value(items[i], 'checked') === 'true' ? '  [x] ' : '  [ ] ') + value(items[i], 'text') + (value(items[i], 'enabled') === 'true' ? '' : ' (grayed out)'));
         }
-        lines.push('', 'Counters:');
+        // The plugin counts anew each time that Illustrator starts. "Last correction" is that of Correct Selection, or of Correct automatically
+        // where it corrected threaded text.
+        lines.push('', 'Counters since Illustrator was started:');
+        lines.push('  Correct Selection: chosen ' + value(ui, 'pressed') + ' times');
+        lines.push('  last correction: ' + block(ui, 'correct'));
         var blocks = ['refix', 'nativeFix', 'align', 'appearance', 'closeHoles'];
         for (i = 0; i < blocks.length; i++) lines.push('  ' + blocks[i] + ': ' + block(status, blocks[i]));
     }
