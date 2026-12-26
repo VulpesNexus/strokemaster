@@ -3207,6 +3207,22 @@ int main() {
             Pulse(2);
             regrouped("and one made while text had it from the moment of coming back");
         }
+        // That first look waits while text has the focus. A document opened meanwhile is not the one that one came back to: what is
+        // in it is seen for the first time.
+        for (bool list : {true, false}) {
+            begin(false, list);
+            Open(corrected);
+            Item* const first = page;
+            Pulse(2);
+            Open(corrected);
+            Pulse(2);
+            Activate(first);
+            typingNow = true;
+            Pulse();
+            Open(corrected);
+            typingNow = false;
+            untouched(joined, "a document opened before the first look at another is not taken for that one");
+        }
         // One look at a document that one comes back to is enough, an empty one included.
         for (const File& file : {corrected, File([] {})}) {
             begin(false);
