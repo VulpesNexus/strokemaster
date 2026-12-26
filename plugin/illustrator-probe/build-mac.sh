@@ -204,7 +204,41 @@ for arch in $archs; do
     fi
 done
 
-# --- The record and the archive -----------------------------------------------------------------------------------------
+# --- What the tester gets -------------------------------------------------------------------------------------------------
+# The plugin, how to install it, a page to try it on, a report, a script for when it does not load, the licenses, and where the
+# source is. The texts are written with Unix line ends, whatever the checkout has.
+folder="StrokeMaster-$version-Illustrator-$year-macOS-test$test_"
+stage="$out/pack/$folder"
+release="$root/tools/release"
+rm -rf "$out/pack"
+mkdir -p "$stage/THIRD-PARTY"
+cp -R "$bundle" "$stage/"
+unix() { tr -d '\r' < "$1" > "$stage/$2"; }
+unix "$root/tools/jsx/mac-test-page.jsx" "1 Test page.jsx"
+unix "$root/tools/jsx/mac-report.jsx" "2 Report.jsx"
+unix "$release/If it does not load.sh" "If it does not load.sh"
+unix "$root/LICENSE" LICENSE
+unix "$root/LICENSE-EXCEPTION" LICENSE-EXCEPTION
+unix "$root/plugin/third_party/clipper2/LICENSE" THIRD-PARTY/Clipper2-LICENSE.txt
+case $major in 30) least=30.8 ;; *) least=$major.0 ;; esac    # the oldest that the plugin was tried in
+other=$((year == 2026 ? 2027 : 2026))
+sed -e "s/\\\$version/$version/g" -e "s/\\\$test/$test_/g" -e "s/\\\$year/$year/g" -e "s/\\\$least/$least/g" -e "s/\\\$other/$other/g" \
+    < "$release/INSTALL-Illustrator-macOS.txt" | tr -d '\r' > "$stage/INSTALL.txt"
+if grep -q '\$[a-z]' "$stage/INSTALL.txt"; then die "INSTALL.txt has a word that was not filled in"; fi
+commit=$(git -C "$root" rev-parse HEAD 2>/dev/null || true)
+cat > "$stage/SOURCE.txt" <<EOF
+Corresponding source: https://github.com/VulpesNexus/strokemaster/tree/$commit
+Build instructions: plugin/illustrator-probe/build-mac.sh.
+Xcode and the Adobe Illustrator $year SDK are required. SDK files are not redistributed.
+Usage and limitations: https://github.com/VulpesNexus/strokemaster/blob/v$version/docs/WHAT_TO_KNOW.md
+EOF
+# An archive that lacks something is still made, to look at, but its name keeps it from being handed out.
+lacks=""
+if [ -f "$release/mac-test-page.png" ]; then cp "$release/mac-test-page.png" "$stage/expected.png"; else lacks="$lacks, expected.png (the test page after Correct Selection)"; fi
+if [ -z "$commit" ] || [ -n "$(git -C "$root" status --porcelain 2>/dev/null)" ]; then lacks="$lacks, a commit that SOURCE.txt can name"; fi
+if grep -r -a -q -F -e "$HOME" -e "$root" -e "$sdk" "$stage"; then die "a file for the tester names a folder of this machine"; fi
+
+# --- The archive and the record -------------------------------------------------------------------------------------------
 echo "$major" > "$out/host-major.txt"
 cat > "$out/artifact.json" <<EOF
 {
@@ -216,11 +250,17 @@ cat > "$out/artifact.json" <<EOF
   "binarySha256": "$(shasum -a 256 < "$binary" | cut -c1-64)",
   "signature": "ad hoc",
   "loadedOn": "$(echo $ran)",
+  "commit": "$commit",
   "hostTested": false
 }
 EOF
 cat "$out/artifact.json"
-archive="$out/StrokeMaster-$version-Illustrator-$year-macOS-test$test_.zip"
-rm -f "$archive"
-ditto -c -k --norsrc --noextattr --noqtn --keepParent "$bundle" "$archive"
+archive="$out/$folder${lacks:+-NOT-FOR-TESTERS}.zip"
+rm -f "$out"/StrokeMaster-*.zip
+ditto -c -k --norsrc --noextattr --noqtn --keepParent "$stage" "$archive"
+mkdir "$out/pack/again"
+ditto -x -k "$archive" "$out/pack/again"
+diff -r "$stage" "$out/pack/again/$folder" || die "the archive does not unpack to what was packed"
+codesign --verify --strict "$out/pack/again/$folder/$name.aip"
+[ -z "$lacks" ] || echo "-- not for testers yet: it lacks${lacks#,}"
 say "Done: ${archive##*/}"
