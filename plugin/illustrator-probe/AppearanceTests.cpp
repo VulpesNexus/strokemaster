@@ -1146,6 +1146,18 @@ void AlignSelection() {
         is(choose(kInside), inside, "Inside after Outside is what it is at once", false);
         is(choose(kRestore), restored, "and Restore Alignment brings back what was there", k.exact);
     }
+    // Edited afterward, an item is corrected like new art, and is not taken for one changed by hand.
+    sw = ai_settings::Settings{};
+    for (const Kind& k : kinds) {
+        const auto edited = [&] { for (Item* i : items) Edited(i); Pulse(2); return looks(); };
+        fresh(k);
+        const std::string usual = edited();
+        fresh(k);
+        choose(kOutside);
+        choose(kRestore);
+        is(edited(), usual, "after Restore Alignment, an edit is corrected as in new art");
+        for (Item* i : items) Check(Marked(art, dict, Handle(i), nullptr) && !Released(art, dict, Handle(i)), "and stays with automatic correction");
+    }
     // Refused by Illustrator at any step of the way, the item is as it was, with the old alignment.
     sw = ai_settings::Settings{};
     sw.followEdits = false;

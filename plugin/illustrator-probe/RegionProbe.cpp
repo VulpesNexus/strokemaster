@@ -6879,6 +6879,7 @@ ASErr NativeAlign(SPMessageData& message, const char* mode, NativeAlignStats& st
         ~Release() { if (matches) memory.MdMemoryDisposeHandle(reinterpret_cast<AIMdMemoryHandle>(matches)); }
     } release{*memory.operator&(), matches};
     ASErr first = kNoErr;
+    Suite<AIDictionarySuite> dict(message.basic, kAIDictionarySuite, kAIDictionaryVersion);
     for (ai::int32 i = 0; i < count; ++i) {
         AIArtHandle a = (*matches)[i], parent = nullptr;
         AIBoolean layerGroup = false, parentLayer = false;
@@ -6886,7 +6887,14 @@ ASErr NativeAlign(SPMessageData& message, const char* mode, NativeAlignStats& st
         if (!art->IsArtLayerGroup(a, &layerGroup) && layerGroup) continue;
         if (!art->GetArtParent(a, &parent) && parent && !art->IsArtLayerGroup(parent, &parentLayer) && !parentLayer &&
             !art->GetArtUserAttr(parent, kArtSelected, &attr) && (attr & kArtSelected)) continue;
+        const int restored = st.restored;
         const ASErr e = NativeAlignItem(message.basic, s, a, mode, st);
+        // Restore Alignment has put the item's fields in another order, which is no change by hand: noted, or the next edit would take the item
+        // out of automatic correction for good.
+        if (FixRecord rec; !e && st.restored > restored && !dict.error && Marked(s.art, *dict.operator&(), a, &rec)) {
+            rec.order = FieldOrderOf(s.styles, s.parser, a);
+            Mark(s.art, *dict.operator&(), a, rec);
+        }
         if (e) { ++st.refused; st.reasons += "error "; if (!first) first = e; Trace("align.item", e, mode); }
     }
     return first;
