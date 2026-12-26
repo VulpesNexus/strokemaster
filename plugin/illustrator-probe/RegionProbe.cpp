@@ -417,13 +417,10 @@ ASErr Register(SPMessageData& message, State& state) {
     if (timer->AddTimerWithOptions(message.self, "StrokeMaster native re-fix", kTicksPerSecond / 2,
                                    kAITimerOptionUndoableContext, &state.refix.timer))
         state.refix.timer = nullptr;
-    // Without them, a document is known by its handle alone (Forget).
+    // Without it, a document is known by its handle alone (Forget).
     Suite<AINotifierSuite> notifier(message.basic, kAINotifierSuite, kAINotifierVersion);
-    AINotifierHandle opened = nullptr, closed = nullptr;
-    if (!notifier.error) {
-        notifier->AddNotifier(message.self, "StrokeMaster document opened", kAIDocumentOpenedNotifier, &opened);
-        notifier->AddNotifier(message.self, "StrokeMaster document closed", kAIDocumentClosedNotifier, &closed);
-    }
+    AINotifierHandle closed = nullptr;
+    if (!notifier.error) notifier->AddNotifier(message.self, "StrokeMaster document closed", kAIDocumentClosedNotifier, &closed);
     return kNoErr;
 }
 
@@ -4969,11 +4966,11 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
     return made;
 }
 
-// A document that has just been opened (a new or a reverted one, too) or closed is none that the
-// timer has seen, whatever its handle: Illustrator gives the handle of a closed document to a later
-// one, and a reverted one keeps its own while all its art is made anew. A document opened with a
-// known handle was corrected although nobody had edited it, or left out by Also documents as they
-// open (found on 2026-12-26). Illustrator tells both at once, not only between two ticks.
+// A closed document is forgotten at once, because Illustrator can give its handle to the next one it
+// opens, also between two ticks. File > Revert closes and opens a document, too. A document opened
+// with a known handle was corrected although nobody had edited it, or left out by Also documents as
+// they open (found on 2026-12-26). That a document was opened proves nothing: Illustrator says so
+// after a Revert that was called off as well.
 void Forget(RefixState& r, AIDocumentHandle doc) {
     if (!doc) return;
     r.docCount = static_cast<int>(std::remove_if(r.docs, r.docs + r.docCount, [&](const RefixState::DocMemo& m) { return m.doc == doc; }) - r.docs);
@@ -8151,7 +8148,7 @@ extern "C" ASAPI ASErr PluginMain(char* caller, char* selector, void* raw) {
         }
         if (std::strcmp(caller, kCallerAINotify) == 0) {
             const auto& note = *static_cast<AINotifierMessage*>(raw);
-            if (note.type && (std::strcmp(note.type, kAIDocumentOpenedNotifier) == 0 || std::strcmp(note.type, kAIDocumentClosedNotifier) == 0))
+            if (note.type && std::strcmp(note.type, kAIDocumentClosedNotifier) == 0)
                 region_probe::Forget(state->refix, static_cast<AIDocumentHandle>(note.notifyData));
             return finish(kNoErr);
         }
