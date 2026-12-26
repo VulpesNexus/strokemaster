@@ -255,6 +255,7 @@ struct RefixState {
     bool opening = false;              // the active document has just opened (Also documents as they open)
     bool paused = false;               // automatic correction was off or paused at the last tick
     bool waiting = false;              // a changed text frame waits for typing to end
+    bool returned = false;             // back in a document, until its first scan: a later stamp than `global` is an edit not followed yet
     int lastError = 0;
 };
 
@@ -5050,9 +5051,12 @@ ASErr Refix(SPMessageData& message, State& state) {
             for (ai::int32 j = 0; j < open && !leftOpen; ++j) { AIDocumentHandle d = nullptr; leftOpen = !list->GetNthDocument(&d, j) && d == r.document; }
         }
         if (leftOpen) keep();
-        r.count = 0; r.waiting = false; ++r.docSwitches;
+        // Scanned at once, also when nothing has changed since: the table is empty, and the first edit after coming back would
+        // be taken for art seen for the first time (found on 2026-12-26; 1.2.0 did so).
+        r.count = 0; r.waiting = true; r.returned = false; ++r.docSwitches;
         if (const RefixState::DocMemo* m = memo(doc)) {
             r.global = m->global;
+            r.returned = m->global != 0;
             r.applied = m->adopt ? Switches() : m->applied;
             r.opening = false;
         } else {
@@ -5123,6 +5127,7 @@ ASErr Refix(SPMessageData& message, State& state) {
         ++r.redraws;
         r.count = 0;
         r.waiting = true;   // scanned at the next tick, so that the first edit after it is seen as one
+        r.returned = false;
         r.global = art->GetGlobalTimeStamp();
         return kNoErr;
     }
@@ -5130,7 +5135,7 @@ ASErr Refix(SPMessageData& message, State& state) {
                                   AIMatchingArtSpec(kTextFrameArt, 0, 0), AIMatchingArtSpec(kGroupArt, 0, 0)};
     AIArtHandle** matches = nullptr;
     ai::int32 count = 0;
-    if (matching->GetMatchingArt(specs, 4, &matches, &count) || !matches) { r.global = global; return kNoErr; }
+    if (matching->GetMatchingArt(specs, 4, &matches, &count) || !matches) { r.global = global; r.waiting = r.returned = false; return kNoErr; }
     struct Release {
         const AIMdMemorySuite& memory; AIArtHandle** matches;
         ~Release() { if (matches) memory.MdMemoryDisposeHandle(reinterpret_cast<AIMdMemoryHandle>(matches)); }
@@ -5188,8 +5193,9 @@ ASErr Refix(SPMessageData& message, State& state) {
         const size_t stamp = stampOf(a);
         const RefixState::Seen* seen = find(a);
         // First sight (just fixed, opened, pasted, duplicated): taken as fixed, and followed from
-        // here, so opening a document changes nothing in it.
-        if (!seen || seen->stamp == stamp || undoing) { next.push_back({a, stamp}); continue; }
+        // here, so opening a document changes nothing in it. In a document that one comes back to, what is later than its
+        // last scan was edited just before it was left, or while text had the focus.
+        if (undoing || (seen ? seen->stamp == stamp : !r.returned || stamp <= r.global)) { next.push_back({a, stamp}); continue; }
         if (storyFrame) {
             addDue(parent);
             if (!marked) { next.push_back({a, stamp}); continue; }
@@ -5279,6 +5285,7 @@ ASErr Refix(SPMessageData& message, State& state) {
     std::sort(r.seen, r.seen + r.count, [](const RefixState::Seen& x, const RefixState::Seen& y) { return std::less<AIArtHandle>()(x.art, y.art); });
     // Once more after new art: the groups made of it are first seen then, so that the first edit of one is followed.
     r.waiting = !fresh.empty() || !regroup.empty();
+    r.returned = false;
     if (undoing) ++r.deferred;
     r.global = art->GetGlobalTimeStamp();
     return kNoErr;
