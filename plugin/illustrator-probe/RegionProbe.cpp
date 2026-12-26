@@ -8140,6 +8140,9 @@ extern "C" ASAPI ASErr PluginMain(char* caller, char* selector, void* raw) {
                     // (the mock host) simply has none.
                     sm_panel::Startup(message.basic, message.self, &state->correctPending, &state->alignPending,
                                       state->refix.timer != nullptr);
+#ifdef STROKEMASTER_MENU
+                    sm_panel::The().state = state;
+#endif
                 }
                 return kNoErr;
             }

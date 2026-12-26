@@ -181,6 +181,15 @@ int main() {
     const std::string status = sm_panel::Status();
     std::cout << status << "\n";
     Check(status.find("{\"version\":\"" + version + "\",\"processor\":\"") == 0, "ui-status says which build this is, too");
+    Check(status.find("\"pressed\":1,") != std::string::npos && status.find(",\"correct\":{\"gate\":\"ready\",") != std::string::npos,
+          "that Correct Selection was chosen once, and that nothing came of it yet");
+    State().correctPending = true;
+    AITimerMessage tick{};
+    tick.d.basic = &basic; tick.d.globals = globals;
+    tick.timer = reinterpret_cast<AITimerHandle>(static_cast<std::intptr_t>(77));
+    PluginMain(Writable(kCallerAITimer), Writable(kSelectorAIGoTimer), &tick);
+    Check(!State().correctPending && sm_panel::Status().find(",\"correct\":{\"gate\":\"correct.suites\",") != std::string::npos,
+          "and, after the timer, what came of it: here, that suites are missing");
     size_t listed = 0;
     for (size_t at = 0; (at = status.find("{\"item\":", at)) != std::string::npos; ++at) ++listed;
     Check(listed == items.size() && status.find("{\"item\":\"menu\",\"group\":\"" kOtherPalettesMenuGroup "\",\"text\":\"StrokeMaster\"") != std::string::npos &&

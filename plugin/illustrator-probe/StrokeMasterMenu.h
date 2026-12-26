@@ -39,6 +39,7 @@ struct Menu {
     const Entry* asked = nullptr;     // the item that PluginMain asked OwnsMenuItem about
     bool saved = true;                // whether the switches could be saved the last time
     int pressed = 0;                  // Correct Selection chosen (ui-status)
+    const region_probe::State* state = nullptr;   // set by PluginMain, for what came of the last correction (ui-status)
 };
 inline Menu& The() { static Menu menu; return menu; }
 
@@ -190,12 +191,14 @@ inline const char* Processor() {
 #endif
 }
 
-// The bridge's "ui-status": this build, and the menu as Illustrator itself has it, as JSON.
+// The bridge's "ui-status", as JSON: this build, what came of the last correction ("correct", as the bridge's own "correct" says it), and the
+// menu as Illustrator itself has it. The report is made from it.
 std::string Status() {
     const Menu& m = The();
     const auto yes = [](bool on) { return on ? "true" : "false"; };
     std::string out = std::string("{\"version\":\"") + kVersion + "\",\"processor\":\"" + Processor() + "\",\"panel\":false,\"menu\":" + yes(m.title) +
-                      ",\"pressed\":" + std::to_string(m.pressed) + ",\"saved\":" + yes(m.saved) + ",\"items\":[";
+                      ",\"pressed\":" + std::to_string(m.pressed) + ",\"saved\":" + yes(m.saved) +
+                      (m.state ? ",\"correct\":" + region_probe::CorrectJson(*m.state) : "") + ",\"items\":[";
     const auto item = [&](const char* what, AIMenuItemHandle handle) {
         AIMenuGroup group = nullptr;
         const char* name = nullptr;
