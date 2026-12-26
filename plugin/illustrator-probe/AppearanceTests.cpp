@@ -1184,6 +1184,20 @@ void AlignSelection() {
         is(choose(kInside), inside, "Inside after Outside is above it again");
         is(choose(kOutside), outside, "and Outside goes beneath it as before");
     }
+    // The same with a dashed stroke that was set Outside in the Stroke panel and that Dashed outside strokes has doubled.
+    for (bool follow : {false, true}) {
+        sw = ai_settings::Settings{};
+        sw.followEdits = follow;
+        sw.outsideDashes = true;
+        fresh({"a dashed ring", true, true, [&] { ring(StrokeOverFill(dashed(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside)))); }});
+        if (follow) { Edited(items[0]); Pulse(2); } else choose(kCorrect);
+        Check(ReadAlignRecord(&basic, art, Handle(items[0])).dashes, "the dashed Outside stroke of a ring is doubled");
+        for (int again = 0; again < 2; ++again) {
+            choose(kInside);
+            Check(!items[0]->style->fields[0]->isFill && ReadAlignment(&basic, suites, Handle(items[0])) == kAIStrokeAlignmentInside && FirstStroke(items[0])->stroke.width == 8, "Inside is above the fill, where it shows");
+            choose(kOutside);
+        }
+    }
     // A dashed Outside stroke that Dashed outside strokes had doubled is Outside again after Restore Alignment, and the fill of Close holes
     // reaches as far as it does.
     sw = ai_settings::Settings{};

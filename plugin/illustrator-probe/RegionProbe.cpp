@@ -6511,7 +6511,9 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     // (retest V4, 2026-10-31). Outside it is already.
     if (ar.as == "doubled" && ar.dashes && (inside || outside)) {
         if (outside) return kNoErr;
-        return Realign(basic, s, art, kAIStrokeAlignmentInside) ? kNoErr : refuse("realign");
+        if (!Realign(basic, s, art, kAIStrokeAlignmentInside)) return refuse("realign");
+        // The correction had moved the stroke beneath the fill before it doubled it. An Inside one would not show there at all.
+        return rec.reordered ? StrokeAboveFill(basic, s, art) : kNoErr;
     }
     // Aligned by these commands before. The same side again changes nothing. For the other side, what they made is taken back first;
     // when that or the new alignment is refused, the item is put back as it was, with the old one (Inside after Outside did
