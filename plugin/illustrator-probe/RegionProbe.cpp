@@ -1137,6 +1137,30 @@ bool SameSolid(const AIColor& a, const AIColor& b) {
     }
 }
 
+// The same color to the last digit, member by member: also a pattern or a gradient with its placement, which SameSolid leaves
+// out. The Windows plugin compares the bytes of those instead. Between the members lie some that can be anything.
+inline bool Identical(const AIColor& a, const AIColor& b) {
+    if (a.kind != b.kind) return false;
+    switch (a.kind) {
+    case kGrayColor: return a.c.g.gray == b.c.g.gray;
+    case kFourColor: return a.c.f.cyan == b.c.f.cyan && a.c.f.magenta == b.c.f.magenta && a.c.f.yellow == b.c.f.yellow && a.c.f.black == b.c.f.black;
+    case kThreeColor: return a.c.rgb.red == b.c.rgb.red && a.c.rgb.green == b.c.rgb.green && a.c.rgb.blue == b.c.rgb.blue;
+    case kCustomColor: return a.c.c.color == b.c.c.color && a.c.c.tint == b.c.c.tint;
+    case kPattern: {
+        const AIPatternStyle &p = a.c.p, &q = b.c.p;
+        return p.pattern == q.pattern && p.shiftDist == q.shiftDist && p.shiftAngle == q.shiftAngle && p.scale == q.scale && p.rotate == q.rotate &&
+               !p.reflect == !q.reflect && p.reflectAngle == q.reflectAngle && p.shearAngle == q.shearAngle && p.shearAxis == q.shearAxis &&
+               p.transform == q.transform;
+    }
+    case kGradient: {
+        const AIGradientStyle &p = a.c.b, &q = b.c.b;
+        return p.gradient == q.gradient && p.gradientOrigin == q.gradientOrigin && p.gradientAngle == q.gradientAngle &&
+               p.gradientLength == q.gradientLength && p.matrix == q.matrix && p.hiliteAngle == q.hiliteAngle && p.hiliteLength == q.hiliteLength;
+    }
+    default: return true;   // none, and a kind whose value is not in the color
+    }
+}
+
 // Two strokes the route takes for one: color, overprint, weight, cap, join, and dashes. The
 // miter limit is left out: native-fix gives each character its own, and sets the route's
 // stroke's afterward (review 2026-10-30: per-character limits had kept fixed frames off the
@@ -3754,7 +3778,11 @@ ASErr CloseHolesField(SPBasicSuite* basic, const FixSuites& s, AIArtHandle targe
             }
         }
         if (!s.parser.GetFill(hole, &fill, &data) && !fill.overprint == !widest.overprint &&
+#ifdef _WIN32
             (SameSolid(fill.color, widest.color) || std::memcmp(&fill.color, &widest.color, sizeof fill.color) == 0) &&
+#else
+            (SameSolid(fill.color, widest.color) || Identical(fill.color, widest.color)) &&
+#endif
             std::fabs(had - reach) <= 1e-4 && hadJoin == static_cast<ai::int32>(widest.join) &&
             std::fabs(hadLimit - widest.miterLimit) <= 1e-4 && hadRevision == kCloseHolesRevision && hadPattern == pattern &&
             hadHollow == hollow)
@@ -4055,7 +4083,11 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
                    (wanted[k].first == 2 || std::fabs(wanted[k].second.second - hadKinds[k].second.second) <= 1e-4);
         if (same && !had.empty())
             same = !hadFill.overprint == !lead.overprint &&
+#ifdef _WIN32
                    (SameSolid(hadFill.color, lead.color) || std::memcmp(&hadFill.color, &lead.color, sizeof hadFill.color) == 0);
+#else
+                   (SameSolid(hadFill.color, lead.color) || Identical(hadFill.color, lead.color));
+#endif
         if (same) return kNoErr;
     }
     AILiveEffectHandle offset = nullptr, outline = nullptr;
