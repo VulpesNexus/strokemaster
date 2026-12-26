@@ -6760,9 +6760,9 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     if (!(outside || inside)) return refuse("mode");
     if (!anyOpen) {
         const ai::uint32 want = outside ? kAIStrokeAlignmentOutside : kAIStrokeAlignmentInside;
+        if (paintStyle->SetStrokeAlignment(art, want) || ReadAlignment(basic, s, art) != want) return refuse("native-refused");
         // The correction has moved an Outside stroke on several contours beneath the fill. An Inside one would not show there at all.
         if (inside && rec.reordered) if (const ASErr e = StrokeAboveFill(basic, s, art)) return e;
-        if (paintStyle->SetStrokeAlignment(art, want) || ReadAlignment(basic, s, art) != want) return refuse("native-refused");
         ++st.native;
         // A dashed stroke set Outside takes the dashed Outside opt-in, as one set Outside in the
         // Stroke panel does through the re-fix (retest W2, 2026-10-31: Align Selection Outside

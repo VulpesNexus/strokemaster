@@ -112,6 +112,7 @@ size_t edits = 1;                       // Illustrator's global time stamp: one 
 void Edited(Item* i) { i->stamp = ++edits; }
 // Illustrator refuses the change these count down to: a move, a change of characters, an appearance, a path's paint.
 int refuseMove = 0, refuseChars = 0, refuseStyle = 0, refusePaint = 0;
+int refuseAlign = 0;    // its own alignment of a stroke
 int refuseDelete = 0;   // an entry of a dictionary taken off; -1, always
 bool longRuns = false;                  // a frame's runs go on into the next frame (seen to end with the frame, but not promised)
 bool refuseBlank = false;               // and changes of the characters of a frame without text (whether it does is not known)
@@ -269,6 +270,7 @@ void SetUp() {
     };
     // Taken for a compound path with an open contour, too, and read back so until the command is over (DropAlignments).
     paintStyle.SetStrokeAlignment = [](AIArtHandle a, ai::uint32 align) -> AIErr {
+        if (refuseAlign > 0 && --refuseAlign == 0) return 1;
         I(a)->style = Copy(I(a)->style);
         if (Field* f = FirstStroke(I(a))) {
             f->paintEffect = align == kAIStrokeAlignmentCenter ? "" : "Adobe Stroke Offset";
@@ -1211,6 +1213,9 @@ void AlignSelection() {
         Check(items[0]->style->fields[0]->isFill, "the Outside stroke of a ring goes beneath its fill");
         is(choose(kInside), inside, "Inside after Outside is above it again");
         is(choose(kOutside), outside, "and Outside goes beneath it as before");
+        refuseAlign = 1;
+        Check(Align(items[0], "inside").refused == 1, "Illustrator can refuse the Inside of a ring");
+        is(looks(), outside, "then nothing has changed");
     }
     // The same with a dashed stroke that was set Outside in the Stroke panel and that Dashed outside strokes has doubled.
     for (bool follow : {false, true}) {
