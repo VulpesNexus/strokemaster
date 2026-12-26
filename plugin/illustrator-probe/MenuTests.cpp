@@ -169,7 +169,9 @@ int main() {
     Check(Named("enabled")->checked, "an update shows the switches as they are");
     Check(messages.empty(), "nothing so far has shown a message");
     Choose("about");
-    Check(messages.size() == 1 && Said("StrokeMaster 1.2.2") && Said("ABSOLUTELY NO WARRANTY"), "About StrokeMaster is a message");
+    const std::string version = sm_panel::kVersion;
+    Check(messages.size() == 1 && version.find("1.2.2, Mac test ") == 0 && messages[0].find("StrokeMaster " + version + "\n") == 0, "About StrokeMaster says which build this is");
+    Check(Said("While \"Correct automatically\" is on,") && Said("on copies") && Said("ABSOLUTELY NO WARRANTY"), "what it does to documents, and its license");
     Send(kSelectorAIGoMenuItem, items[0]);
     Send(kSelectorAIGoMenuItem, nullptr);
     Check(messages.size() == 1 && sw == d, "an item that is another's does nothing");
@@ -178,6 +180,7 @@ int main() {
     Check(sm_panel::Press("overlaps") && !sw.overlaps && !sm_panel::Press("nothing") && !sm_panel::Press("about") && messages.size() == 1, "ui-press chooses an item, but not the message");
     const std::string status = sm_panel::Status();
     std::cout << status << "\n";
+    Check(status.find("{\"version\":\"" + version + "\",\"processor\":\"") == 0, "ui-status says which build this is, too");
     size_t listed = 0;
     for (size_t at = 0; (at = status.find("{\"item\":", at)) != std::string::npos; ++at) ++listed;
     Check(listed == items.size() && status.find("{\"item\":\"menu\",\"group\":\"" kOtherPalettesMenuGroup "\",\"text\":\"StrokeMaster\"") != std::string::npos &&

@@ -11,8 +11,17 @@
 #include "AIMenuGroups.h"
 #include "AIUser.h"
 #include "../ui/StrokeMasterAboutRes.h"
+#ifdef __APPLE__
+#include <sys/sysctl.h>
+#endif
+
+// The number of the test build, the only place that sets it: About StrokeMaster and the report show it, and build-mac.sh reads
+// it here for the archive's name. Every build that is handed out takes the next one.
+#define SM_MAC_TEST 1
 
 namespace sm_panel {
+
+constexpr char kVersion[] = SM_STRINGIFY(SM_VERSION_MAJOR) "." SM_STRINGIFY(SM_VERSION_MINOR) "." SM_STRINGIFY(SM_VERSION_PATCH) ", Mac test " SM_STRINGIFY(SM_MAC_TEST);
 
 struct Menu {
     SPBasicSuite* basic = nullptr;
@@ -84,8 +93,10 @@ inline bool Do(const char* what) {
         return true;
     }
     if (std::strcmp(what, "about") == 0) {
-        Alert("StrokeMaster " SM_STRINGIFY(SM_VERSION_MAJOR) "." SM_STRINGIFY(SM_VERSION_MINOR) "." SM_STRINGIFY(SM_VERSION_PATCH) " for macOS\n\n"
-              "New and edited art is corrected as you work, and saved in the file as Illustrator's own attributes.\n\n"
+        Alert(std::string("StrokeMaster ") + kVersion + "\n\n"
+              "This is a first trial on the Mac. Use it on new documents or on copies.\n\n"
+              "\"Correct Selection\" corrects the strokes of the selected text and shapes. While \"Correct automatically\" is on, new and "
+              "edited art is corrected as you work. The corrections are saved in the file as Illustrator's own attributes.\n\n"
               "https://github.com/VulpesNexus/strokemaster\n\n"
               "Copyright \xC2\xA9 2026 Vixen420. Free software under the GNU General Public License, version 3 or later, with an "
               "Adobe Illustrator SDK linking exception. It comes with ABSOLUTELY NO WARRANTY.");
@@ -166,11 +177,25 @@ inline void Shutdown() {
     m = Menu{};
 }
 
-// The bridge's "ui-status": the menu as Illustrator itself has it, as JSON.
+// Which half of the plugin runs, for the report: a script cannot tell.
+inline const char* Processor() {
+#if defined(__aarch64__)
+    return "Apple silicon";
+#elif defined(__APPLE__)
+    int translated = 0;
+    size_t size = sizeof translated;
+    return !sysctlbyname("sysctl.proc_translated", &translated, &size, nullptr, 0) && translated ? "Apple silicon, through Rosetta" : "Intel";
+#else
+    return "not a Mac";
+#endif
+}
+
+// The bridge's "ui-status": this build, and the menu as Illustrator itself has it, as JSON.
 std::string Status() {
     const Menu& m = The();
     const auto yes = [](bool on) { return on ? "true" : "false"; };
-    std::string out = std::string("{\"panel\":false,\"menu\":") + yes(m.title) + ",\"pressed\":" + std::to_string(m.pressed) + ",\"saved\":" + yes(m.saved) + ",\"items\":[";
+    std::string out = std::string("{\"version\":\"") + kVersion + "\",\"processor\":\"" + Processor() + "\",\"panel\":false,\"menu\":" + yes(m.title) +
+                      ",\"pressed\":" + std::to_string(m.pressed) + ",\"saved\":" + yes(m.saved) + ",\"items\":[";
     const auto item = [&](const char* what, AIMenuItemHandle handle) {
         AIMenuGroup group = nullptr;
         const char* name = nullptr;

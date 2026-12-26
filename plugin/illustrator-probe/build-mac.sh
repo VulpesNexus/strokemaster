@@ -43,6 +43,9 @@ year=$((major + 1996))
 version=$(tr -d '\r' < "$root/plugin/ui/StrokeMasterAboutRes.h" |
     awk '$1 == "#define" && $2 ~ /^SM_VERSION_(MAJOR|MINOR|PATCH)$/ { printf "%s%s", dot, $3; dot = "." }')
 [ -n "$version" ] || die "cannot read the version from plugin/ui/StrokeMasterAboutRes.h"
+test_=$(tr -d '\r' < "$probe/StrokeMasterMenu.h" | awk '$1 == "#define" && $2 == "SM_MAC_TEST" { print $3 }')
+[ -n "$test_" ] || die "cannot read the number of the test build from StrokeMasterMenu.h (SM_MAC_TEST)"
+label="$version, Mac test $test_"    # as the plugin says it
 
 out=${2:-$probe/build/region-mac-AI$major}
 mkdir -p "$out"
@@ -56,7 +59,7 @@ if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode_16.2.app ]; then   # 
 fi
 cxx=$(xcrun --find clang++)
 sysroot=$(xcrun --sdk macosx --show-sdk-path)
-say "StrokeMaster $version for Illustrator $year, macOS $min_macos and later: $archs"
+say "StrokeMaster $label, for Illustrator $year, macOS $min_macos and later: $archs"
 "$cxx" --version | sed -n 1p
 
 # --- Options ----------------------------------------------------------------------------------------------------
@@ -138,7 +141,7 @@ printf 'ARPIART5' > "$bundle/Contents/PkgInfo"
 CFBundleDevelopmentRegion=en
 CFBundleDisplayName=StrokeMaster
 CFBundleExecutable=$name
-CFBundleGetInfoString=StrokeMaster $version for Illustrator $year
+CFBundleGetInfoString=StrokeMaster $label, for Illustrator $year
 CFBundleIdentifier=$bundle_id
 CFBundleInfoDictionaryVersion=6.0
 CFBundleName=$name
@@ -167,6 +170,7 @@ for arch in $archs; do
     [ -z "$foreign" ] || die "$arch needs a library that a Mac does not bring: $foreign"
 done
 if grep -a -q -F -e "$HOME" -e "$root" -e "$sdk" "$binary"; then die "the binary names a folder of this machine"; fi
+grep -a -q -F "$label" "$binary" || die "the binary does not say that it is $label"
 cat > "$out/obj/loadcheck.c" <<'EOF'
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdbool.h>
@@ -205,7 +209,7 @@ echo "$major" > "$out/host-major.txt"
 cat > "$out/artifact.json" <<EOF
 {
   "plugin": "$name",
-  "version": "$version",
+  "version": "$label",
   "illustratorMajor": $major,
   "architectures": "$archs",
   "minimumMacOS": "$min_macos",
@@ -216,7 +220,7 @@ cat > "$out/artifact.json" <<EOF
 }
 EOF
 cat "$out/artifact.json"
-archive="$out/StrokeMaster-$version-Illustrator-$year-macOS.zip"
+archive="$out/StrokeMaster-$version-Illustrator-$year-macOS-test$test_.zip"
 rm -f "$archive"
 ditto -c -k --norsrc --noextattr --noqtn --keepParent "$bundle" "$archive"
 say "Done: ${archive##*/}"
