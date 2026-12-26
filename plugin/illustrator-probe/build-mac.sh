@@ -252,7 +252,7 @@ if grep -r -a -q -F -e "$HOME" -e "$root" -e "$sdk" "$stage"; then die "a file f
 
 # --- The archive and the record -------------------------------------------------------------------------------------------
 echo "$major" > "$out/host-major.txt"
-digest=$(shasum -a 256 < "$binary" | cut -c1-64)
+digest=$(shasum -a 256 < "$binary" | cut -c1-64) || digest=""
 [ ${#digest} -eq 64 ] || die "no SHA-256 of the binary"
 cat > "$out/artifact.json" <<EOF
 {
