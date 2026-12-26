@@ -30,6 +30,7 @@
 #include "AIUndo.h"
 #include "AIGroup.h"
 #include "AIDocumentList.h"
+#include "AINotifier.h"
 #include "../source/IseRegionCore.h"
 #include <Windows.h>
 #include <array>
@@ -247,7 +248,8 @@ struct RefixState {
     // between documents is no opening, and each follows a switch changed while another was active
     // (chosen on 2026-10-31: the active document at once, the others when they come back).
     struct DocMemo { AIDocumentHandle doc; size_t global; ai_settings::Settings applied; bool adopt; };
-    DocMemo docs[32] = {};
+    static constexpr int kDocs = 1024;   // more than anybody opens: one that is dropped from here counts as just opened when it is active again
+    DocMemo docs[kDocs] = {};
     int docCount = 0;
     ai_settings::Settings applied{};   // the switches the active document's corrections follow
     bool opening = false;              // the active document has just opened (Also documents as they open)
@@ -415,6 +417,13 @@ ASErr Register(SPMessageData& message, State& state) {
     if (timer->AddTimerWithOptions(message.self, "StrokeMaster native re-fix", kTicksPerSecond / 2,
                                    kAITimerOptionUndoableContext, &state.refix.timer))
         state.refix.timer = nullptr;
+    // Without them, a document is known by its handle alone (Forget).
+    Suite<AINotifierSuite> notifier(message.basic, kAINotifierSuite, kAINotifierVersion);
+    AINotifierHandle opened = nullptr, closed = nullptr;
+    if (!notifier.error) {
+        notifier->AddNotifier(message.self, "StrokeMaster document opened", kAIDocumentOpenedNotifier, &opened);
+        notifier->AddNotifier(message.self, "StrokeMaster document closed", kAIDocumentClosedNotifier, &closed);
+    }
     return kNoErr;
 }
 
@@ -4960,6 +4969,17 @@ size_t Reapply(SPMessageData& message, State& state, const FixSuites& s, bool op
     return made;
 }
 
+// A document that has just been opened (a new or a reverted one, too) or closed is none that the
+// timer has seen, whatever its handle: Illustrator gives the handle of a closed document to a later
+// one, and a reverted one keeps its own while all its art is made anew. A document opened with a
+// known handle was corrected although nobody had edited it, or left out by Also documents as they
+// open (found on 2026-12-26). Illustrator tells both at once, not only between two ticks.
+void Forget(RefixState& r, AIDocumentHandle doc) {
+    if (!doc) return;
+    r.docCount = static_cast<int>(std::remove_if(r.docs, r.docs + r.docCount, [&](const RefixState::DocMemo& m) { return m.doc == doc; }) - r.docs);
+    if (r.document == doc) r.document = nullptr;   // the next tick sees it for the first time
+}
+
 // The timer's re-fix: marked art whose stamp changed since it was last seen is fixed again, in
 // the undo step of the edit that changed it (appended). Art seen for the first time is taken as
 // fixed. Text frames wait while the user types (a story has the text focus), so a re-fix never
@@ -4979,7 +4999,7 @@ ASErr Refix(SPMessageData& message, State& state) {
         if (!r.document) return;
         RefixState::DocMemo* m = memo(r.document);
         if (!m) {
-            if (r.docCount == 32) { std::copy(r.docs + 1, r.docs + 32, r.docs); --r.docCount; }
+            if (r.docCount == RefixState::kDocs) { std::copy(r.docs + 1, r.docs + r.docCount, r.docs); --r.docCount; }
             m = &r.docs[r.docCount++];
         }
         *m = {r.document, r.global, r.applied, false};
@@ -8127,6 +8147,12 @@ extern "C" ASAPI ASErr PluginMain(char* caller, char* selector, void* raw) {
                 if (std::strcmp(selector, kSelectorAIGoMenuItem) == 0) sm_panel::ToggleShown();
                 else if (std::strcmp(selector, kSelectorAIUpdateMenuItem) == 0) sm_panel::UpdateMenu();
             }
+            return finish(kNoErr);
+        }
+        if (std::strcmp(caller, kCallerAINotify) == 0) {
+            const auto& note = *static_cast<AINotifierMessage*>(raw);
+            if (note.type && (std::strcmp(note.type, kAIDocumentOpenedNotifier) == 0 || std::strcmp(note.type, kAIDocumentClosedNotifier) == 0))
+                region_probe::Forget(state->refix, static_cast<AIDocumentHandle>(note.notifyData));
             return finish(kNoErr);
         }
         if (std::strcmp(caller, kCallerAITimer) == 0 && std::strcmp(selector, kSelectorAIGoTimer) == 0) {
