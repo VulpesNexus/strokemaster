@@ -44,20 +44,27 @@ rules() {
         [ -z "$copy" ] || own "${copy%/*}" || printf 's#%s/#(a folder)/#g\n' "$(plain "${copy%/*}")"
     done
     printf 's#%s#~#g\n' "$(plain "$HOME")"
-    printf '%s\n' 's#/Users(/Shared)#/(shared)#g' 's#/Users/[^/"[:space:]]+#~#g'
+    printf '%s\n' 's#/Users/[^/"[:space:]]+#~#g'
     full=$(id -F 2>/dev/null)
     word "$(scutil --get ComputerName 2>/dev/null)"; word "$(scutil --get LocalHostName 2>/dev/null)"; word "$(hostname -s 2>/dev/null)"
     word "$full"; word "$(id -un)"
-    for part in $(printf '%s' "$full" | tr ',;' '  '); do [ ${#part} -lt 3 ] || word "$part"; done
+    for part in $(printf '%s' "$full" | tr ',;' '  '); do word "$part"; done
 }
 names=$(rules)
-# Twice, because two names can share the sign between them. Then every other path in the home folder or on a disk, up to the plugin's
-# own name (one sign stands for it meanwhile), or else to the line's end; and whatever has an @ in it.
-sign=$(printf '\002')
+# Every line of the report goes through this. First the names, twice, because two of them can share the sign between them. Then the
+# paths. Four signs that no line has stand for the plugin's name (p), for the same behind a path that is done with (d), and for what
+# stays: "/Applications/" before Illustrator's own folders (o), and Apple's "/System/Library/" (y).
+#   In the home folder, on a disk, or in the network, a path goes up to the plugin's name, or else to the line's end.
+#   In the other places, where most paths are Apple's or Adobe's, it goes if it ends at the plugin's name: first without the signs that
+#   usually stand between two paths, then with them, because a folder can have them in its name.
+p=$(printf '\002') d=$(printf '\003') o=$(printf '\004') y=$(printf '\005')
 hide() {
-    sed -E -e "$names" | sed -E -e "$names" |
-        sed -E -e "s#$plugin#$sign#g" -e "s#(~|/Volumes|/Network)/[^$sign]*$sign#(a path)/$sign#g" -e 's#(~|/Volumes|/Network)/.*#(a path)#' -e "s#$sign#$plugin#g" \
-            -e 's#[^[:space:]/]*@[^[:space:]/]*#(a mail address)#g'
+    sed -E -e 's#/System/Volumes/(Data|Preboot/Cryptexes/OS)/#/#g' -e "$names" | sed -E -e "$names" |
+        sed -E -e "s#$plugin#$p#g" -e "s#/System/Library/#$y#g" \
+            -e "s#/Applications/(Adobe Illustrator 20[0-9][0-9]/Plug-ins(\.localized)?/)$p#$o\1$d#g" -e "s#/Applications/(Adobe Illustrator 20[0-9][0-9]/Adobe Illustrator\.app)#$o\1#g" \
+            -e "s#(~|/Volumes|/Network)/[^$p$d]*$p#(a path)/$d#g" -e 's#(~|/Volumes|/Network)/.*#(a path)#' \
+            -e "s#/(Applications|Library|private|opt|tmp|var|usr/local)/([^$p$d$o:'\",()]*/)?$p#(a path)/$d#g" -e "s#/(Applications|Library|private|opt|tmp|var|usr/local)/[^$p$d$o]*$p#(a path)/$d#g" \
+            -e "s#$o#/Applications/#g" -e "s#$y#/System/Library/#g" -e "s#[$p$d]#$plugin#g" -e 's#[^[:space:]/]+@[^[:space:]/]+#(a mail address)#g'
 }
 
 # What the Info.plist of a program or a plugin says for a key.
