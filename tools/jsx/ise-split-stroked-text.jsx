@@ -183,7 +183,7 @@ $.global.ISE_SPLIT = (function () {
         // fill frame and leaving the ORIGINAL as the stroke frame produces the required order at
         // creation, with no z-order call at all. Deriving the order from the duplicate's own
         // placement rather than rearranging afterward is what keeps this safe: the first
-        // version duplicated into the back and then stepped the copy backwards until the indices
+        // version duplicated into the back and then stepped the copy backward until the indices
         // crossed, which wedged InDesign when the step could not move past a locked item.
         var bottom = tf, top = null, touched = false;
         try {

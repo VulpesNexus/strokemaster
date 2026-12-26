@@ -685,7 +685,7 @@ inline std::vector<Pt> JoinPolygon(const Stub& s, double h, double distance)
 }
 
 /** The polygon wound counterclockwise (positive area), so overlapping joins filled together
-    under the nonzero rule add up instead of cancelling. */
+    under the nonzero rule add up instead of canceling. */
 inline std::vector<Pt> Counterclockwise(std::vector<Pt> pts)
 {
     double a = 0;

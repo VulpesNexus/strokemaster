@@ -794,7 +794,7 @@ std::vector<std::vector<Contour>> DistanceBands(const std::vector<Contour>& fill
             r = Clipper2Lib::InflatePaths(region, d, jt, Clipper2Lib::EndType::Polygon, 2.0, precision, tol);
             if (join == BandJoin::Miter && !corners.empty()) {
                 // Each miter wound as the offset's outer contours are (positive area), so the
-                // nonzero union adds it instead of cancelling.
+                // nonzero union adds it instead of canceling.
                 Clipper2Lib::PathsD miters;
                 for (const BandCorner& c : corners) {
                     const double reach = std::min(c.stub.ratio * d, c.cap * d + c.extra);
