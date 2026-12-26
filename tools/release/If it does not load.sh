@@ -51,11 +51,13 @@ rules() {
     for part in $(printf '%s' "$full" | tr ',;' '  '); do [ ${#part} -lt 3 ] || word "$part"; done
 }
 names=$(rules)
-# Twice, because two names can share the sign between them. Then every other path in the home folder or on a disk, up to the last
-# word of the line that is the plugin's own name, or else to the line's end; and whatever has an @ in it.
+# Twice, because two names can share the sign between them. Then every other path in the home folder or on a disk, up to the plugin's
+# own name (one sign stands for it meanwhile), or else to the line's end; and whatever has an @ in it.
+sign=$(printf '\002')
 hide() {
     sed -E -e "$names" | sed -E -e "$names" |
-        sed -E -e 's#(~|/Volumes|/Network)/.*StrokeMaster#(a path)/StrokeMaster#' -e 's#(~|/Volumes|/Network)/.*#(a path)#' -e 's#[^[:space:]/]*@[^[:space:]/]*#(a mail address)#g'
+        sed -E -e "s#$plugin#$sign#g" -e "s#(~|/Volumes|/Network)/[^$sign]*$sign#(a path)/$sign#g" -e 's#(~|/Volumes|/Network)/.*#(a path)#' -e "s#$sign#$plugin#g" \
+            -e 's#[^[:space:]/]*@[^[:space:]/]*#(a mail address)#g'
 }
 
 # What the Info.plist of a program or a plugin says for a key.
@@ -112,7 +114,7 @@ look() {
     echo "Crash reports of Illustrator from the last 7 days: $crashes. That name the plugin: $naming."
     echo
     echo "The system log of the last hour, only lines that name the plugin (at most 150):"
-    log show --last 1h --info --style compact --predicate 'eventMessage CONTAINS[c] "StrokeMaster"' 2>&1 | tail -150
+    log show --last 1h --info --style compact --predicate 'eventMessage CONTAINS[c] "StrokeMaster" AND process != "log"' 2>&1 | tail -150
     echo "(end)"
 }
 
