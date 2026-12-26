@@ -8068,7 +8068,11 @@ ASErr Script(AIScriptMessage& message, State& state, const char* selector) {
 }
 } // namespace region_probe
 
+#ifdef STROKEMASTER_MENU
+#include "StrokeMasterMenu.h"
+#else
 #include "StrokeMasterPanel.h"
+#endif
 
 extern "C" ASAPI ASErr PluginMain(char* caller, char* selector, void* raw) {
     if (!caller || !selector || !raw) return kBadParameterErr;

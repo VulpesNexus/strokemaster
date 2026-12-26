@@ -25,6 +25,12 @@
 #include "PlatformMac.h"
 #endif
 
+// The interface: the panel, or where there is none yet (macOS), a menu (StrokeMasterMenu.h). A Windows build with
+// /DSTROKEMASTER_MENU has the menu, too, so that it can be tried there.
+#if !defined(_WIN32) && !defined(STROKEMASTER_MENU)
+#define STROKEMASTER_MENU
+#endif
+
 namespace ai_settings {
 
 struct Settings {
