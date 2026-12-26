@@ -8,7 +8,7 @@
 #
 #     bash plugin/illustrator-probe/build-mac.sh <Illustrator SDK> [<output folder>]
 #
-# The SDK's year decides which Illustrator the build is for (30 is 2026, 31 is 2027); 105 of its files are read.
+# The SDK's year decides which Illustrator the build is for (30 is 2026, 31 is 2027); 103 of its files are read.
 # Environment: STROKEMASTER_ROOT, ARCHS ("arm64 x86_64"), MIN_MACOS (12.0), DEVELOPER_DIR (else Xcode 16.2 if installed).
 # macOS brings bash 3.2: "set -e" passes over a failing subshell there, and an empty array counts as unset. In every bash, it
 # passes over a program that fails inside "$(...)" among the words of another command.
@@ -80,6 +80,7 @@ clang() {   # <what> <arguments>
     fi
 }
 can_run() { arch "-$1" /usr/bin/true 2>/dev/null; }   # Intel code runs on Apple silicon through Rosetta
+not_run=""      # set where this machine could not run something: the archive is not for testers then
 
 # --- The suites, for each processor --------------------------------------------------------------------------------
 suite() {   # <name> <arguments>
@@ -92,6 +93,7 @@ suite() {   # <name> <arguments>
             echo "-- $arch $suite: $(grep -E '[0-9]+ ' "$out/log/$suite-$arch-run.txt" | tail -1)"
         else
             echo "-- $arch $suite: built, but this machine cannot run it"
+            not_run=yes
         fi
     done
 }
@@ -127,7 +129,11 @@ xcrun strip -S -x -o "$bundle/Contents/MacOS/$name" "$out/obj/$name"
 
 # --- The bundle -----------------------------------------------------------------------------------------------------
 res="$bundle/Contents/Resources"
-(cd "$res/pipl" && python3 -B "$sdk/tools/pipl/create_pipl.py" -input "[{\"name\":\"$name\",\"entry_point\":\"$entry\"}]") > "$out/log/pipl.txt" 2>&1 || die "create_pipl.py failed"
+if ! (cd "$res/pipl" && python3 -B "$sdk/tools/pipl/create_pipl.py" -input "[{\"name\":\"$name\",\"entry_point\":\"$entry\"}]") > "$out/obj/pipl.txt" 2>&1; then
+    # Python shows lines of the tool's source, so only the places and the last line are passed on.
+    { grep '^  File ' "$out/obj/pipl.txt" | sed 's|"/.*/|"|'; tail -1 "$out/obj/pipl.txt" | cut -c1-200; } >&2 || true
+    die "create_pipl.py failed"
+fi
 for word in SPEA mi32 "$entry" "$name"; do grep -a -q "$word" "$res/pipl/plugin.pipl" || die "the PiPL lacks $word"; done
 # A resource file without resources, as Apple's Rez writes it: Illustrator 2027 refuses a bundle that has none. The map at
 # its end repeats the header, as in every published plugin looked at.
@@ -166,7 +172,9 @@ sorted() { tr ' ' '\n' | sort | xargs; }
 for arch in $archs; do
     exported=$(xcrun nm -arch "$arch" -gUj "$binary" | tr -d '\r' | sort -u | xargs)
     [ "$exported" = "_$entry" ] || die "$arch exports: $exported"
-    foreign=$(xcrun otool -arch "$arch" -L "$binary" | tr -d '\r' | sed 1d | awk '{ print $1 }' | grep -v -E '^(/usr/lib/|/System/Library/)' || true)
+    libraries=$(xcrun otool -arch "$arch" -L "$binary" | tr -d '\r' | sed 1d | awk '{ print $1 }') || die "otool fails on $arch"
+    grep -q '^/usr/lib/libSystem' <<< "$libraries" || die "otool does not list the libraries of $arch"      # every program has this one
+    foreign=$(grep -v -E '^(/usr/lib/|/System/Library/)' <<< "$libraries" || true)
     [ -z "$foreign" ] || die "$arch needs a library that a Mac does not bring: $foreign"
 done
 if grep -a -q -F -e "$HOME" -e "$root" -e "$sdk" "$binary"; then die "the binary names a folder of this machine"; fi
@@ -201,6 +209,7 @@ for arch in $archs; do
         ran="$ran $arch"
     else
         echo "-- $arch: this machine cannot load it"
+        not_run=yes
     fi
 done
 
@@ -231,15 +240,20 @@ Corresponding source: https://github.com/VulpesNexus/strokemaster/tree/$commit
 Build instructions: plugin/illustrator-probe/build-mac.sh.
 Xcode and the Adobe Illustrator $year SDK are required. SDK files are not redistributed.
 Usage and limitations: https://github.com/VulpesNexus/strokemaster/blob/v$version/docs/WHAT_TO_KNOW.md
+That page describes the Windows version. On the Mac, Correct automatically is off at first, and Window > StrokeMaster is a menu.
 EOF
 # An archive that lacks something is still made, to look at, but its name keeps it from being handed out.
 lacks=""
 if [ -f "$release/mac-test-page.png" ]; then cp "$release/mac-test-page.png" "$stage/expected.png"; else lacks="$lacks, expected.png (the test page after Correct Selection)"; fi
-if [ -z "$commit" ] || [ -n "$(git -C "$root" status --porcelain 2>/dev/null)" ]; then lacks="$lacks, a commit that SOURCE.txt can name"; fi
+changes=$(git -C "$root" status --porcelain 2>/dev/null) || changes="not known"
+if [ -z "$commit" ] || [ -n "$changes" ]; then lacks="$lacks, a commit that SOURCE.txt can name"; fi
+if [ -n "$not_run" ]; then lacks="$lacks, a run of every suite and of the load check on every processor"; fi
 if grep -r -a -q -F -e "$HOME" -e "$root" -e "$sdk" "$stage"; then die "a file for the tester names a folder of this machine"; fi
 
 # --- The archive and the record -------------------------------------------------------------------------------------------
 echo "$major" > "$out/host-major.txt"
+digest=$(shasum -a 256 < "$binary" | cut -c1-64)
+[ ${#digest} -eq 64 ] || die "no SHA-256 of the binary"
 cat > "$out/artifact.json" <<EOF
 {
   "plugin": "$name",
@@ -247,7 +261,7 @@ cat > "$out/artifact.json" <<EOF
   "illustratorMajor": $major,
   "architectures": "$archs",
   "minimumMacOS": "$min_macos",
-  "binarySha256": "$(shasum -a 256 < "$binary" | cut -c1-64)",
+  "binarySha256": "$digest",
   "signature": "ad hoc",
   "loadedOn": "$(echo $ran)",
   "commit": "$commit",
