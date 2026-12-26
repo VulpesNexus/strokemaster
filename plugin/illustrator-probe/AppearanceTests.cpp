@@ -11,6 +11,7 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <regex>
 using namespace region_probe;
 
 namespace {
@@ -18,7 +19,7 @@ int checks = 0;
 void Check(bool ok, const char* what) { ++checks; if (!ok) { std::cerr << "FAIL: " << what << '\n'; std::exit(1); } }
 
 // The imitation's objects. Handles are their addresses; only what is read of a text is freed, the program is short.
-struct Value { int kind = 0; double real = 0; int integer = 0; bool boolean = false; std::string text; };
+struct Value { int kind = 0; double real = 0; int integer = 0; bool boolean = false; std::string text; struct Dict* inner = nullptr; };   // inner: kind 5, a dictionary
 struct Dict { std::map<std::string, Value> v; };
 struct Effect { std::string name; Dict* params; };
 struct Field {
@@ -103,13 +104,14 @@ std::vector<Letter> Letters(const Span& s) {
 bool Alike(const Letter& a, const Letter& b) {
     return a.stroke == b.stroke && a.styled == b.styled && a.none == b.none && a.weighed == b.weighed && a.fillFirst == b.fillFirst && !std::memcmp(&a.fill, &b.fill, sizeof a.fill) && !std::memcmp(&a.line, &b.line, sizeof a.line);
 }
-struct Chars { std::vector<Letter> read; int stroke = -1, fillFirst = -1; double limit = 0, width = 0; bool local = false, cleared = false; };   // a character feature set, read from a range or to be written
+// A character feature set, read from a range or to be written. lined: with a whole stroke, `line`, and its miter limit in `limit`.
+struct Chars { std::vector<Letter> read; int stroke = -1, fillFirst = -1; double limit = 0, width = 0; bool local = false, cleared = false, lined = false; AIStrokeStyle line{}; };
 struct Runs { std::vector<Span> each; size_t at = 0; };
 Item* page = nullptr;                   // the document's layer, which GetMatchingArt searches
 size_t edits = 1;                       // Illustrator's global time stamp: one more with every change of art
 void Edited(Item* i) { i->stamp = ++edits; }
-// Illustrator refuses the change these count down to: a move, a change of characters, an appearance.
-int refuseMove = 0, refuseChars = 0, refuseStyle = 0;
+// Illustrator refuses the change these count down to: a move, a change of characters, an appearance, a path's paint.
+int refuseMove = 0, refuseChars = 0, refuseStyle = 0, refusePaint = 0;
 bool longRuns = false;                  // a frame's runs go on into the next frame (seen to end with the frame, but not promised)
 bool refuseBlank = false;               // and changes of the characters of a frame without text (whether it does is not known)
 // It refuses any change of locked art too ("An art object must be unlocked before making changes to it": AIArt.h).
@@ -140,6 +142,10 @@ AIDocumentListSuite documentList{};
 AINotifierSuite notifier{};
 AITimerSuite timer{};
 AIUndoSuite undo{};
+AIBeautifulStrokesSuite widths{};
+AIEntrySuite entries{};
+AIArraySuite arrays{};
+bool strokeOptions = false;             // the three above are there: only the checks of the alignment commands need width profiles
 
 // Documents as Illustrator 30.8.3 and 31.0.1 handled them on 2026-12-26: a document opened later can have the handle of a closed
 // one. File > Revert closes the document and opens it again, with the same handle or another; Save and Save As keep the handle. What
@@ -177,6 +183,14 @@ Style* Copy(const Style* s) { auto* o = new Style(*s); for (Field*& f : o->field
 
 Dict* OffsetParams(bool inside) { auto* d = new Dict; Value v; v.kind = 3; v.boolean = inside; d->v["StrokeOffsetInside"] = v; return d; }
 Field* FirstStroke(Item* i) { for (Field* f : i->style->fields) if (!f->isFill) return f; return nullptr; }
+// Of a compound path with an open contour, Illustrator drops an alignment that a command gave it when that command is over at the
+// latest: the stroke is Center then. If the command had hidden the stroke, it shows again, in Illustrator already within the command,
+// here after it (read back in 30.8.3 and 31.0.1 on 2026-12-27).
+void DropAlignments(Item* i) {
+    if (i->type == kCompoundPathArt && std::any_of(i->children.begin(), i->children.end(), [](const Item* c) { return !c->closed; }))
+        for (Field* f : i->style->fields) if (!f->isFill && f->paintEffect == "Adobe Stroke Offset") { f->paintEffect.clear(); f->paintParams = nullptr; f->visible = true; }
+    for (Item* c : i->children) DropAlignments(c);
+}
 
 void SetUp() {
     basic.AcquireSuite = [](const char* n, ai::int32, const void** o) -> SPErr {
@@ -186,7 +200,8 @@ void SetUp() {
             {kAITextFrameSuite, &text}, {kTextRangeSuite, &ranges}, {kCharFeaturesSuite, &features}, {kTextFrameSuite, &frames},
             {kTextRunsIteratorSuite, &runs}, {kApplicationPaintSuite, &paints}, {kAIArtStyleSuite, &styles}, {kAIBlendStyleSuite, &blend}, {kAIMaskSuite, &masks}, {kAIATEPaintSuite, &atePaint},
             {kAIDocumentSuite, &document}, {kAIUndoSuite, &undo}, {kAITimerSuite, &timer},
-            {listed ? kAIDocumentListSuite : "", &documentList}, {notifies ? kAINotifierSuite : "", &notifier}};
+            {listed ? kAIDocumentListSuite : "", &documentList}, {notifies ? kAINotifierSuite : "", &notifier},
+            {strokeOptions ? kAIBeautifulStrokesSuite : "", &widths}, {strokeOptions ? kAIEntrySuite : "", &entries}, {strokeOptions ? kAIArraySuite : "", &arrays}};
         *o = nullptr;
         for (const auto& s : suites) if (!std::strcmp(n, s.first)) { *o = s.second; return 0; }
         return -1;
@@ -241,10 +256,15 @@ void SetUp() {
         }
         return 0;
     };
-    paint.SetPathStyle = [](AIArtHandle a, const AIPathStyle* o) -> AIErr { if (Field* f = FirstStroke(I(a))) f->stroke = o->stroke; return 0; };
-    // Refused on a path with an open contour, as Illustrator refuses it.
+    paint.SetPathStyle = [](AIArtHandle a, const AIPathStyle* o) -> AIErr {
+        if (refusePaint > 0 && --refusePaint == 0) return 1;
+        I(a)->style = Copy(I(a)->style);
+        if (Field* f = FirstStroke(I(a))) f->stroke = o->stroke;
+        return 0;
+    };
+    // Taken for a compound path with an open contour, too, and read back so until the command is over (DropAlignments).
     paintStyle.SetStrokeAlignment = [](AIArtHandle a, ai::uint32 align) -> AIErr {
-        for (Item* k : I(a)->children) if (!k->closed && align != kAIStrokeAlignmentCenter) return 1;
+        I(a)->style = Copy(I(a)->style);
         if (Field* f = FirstStroke(I(a))) {
             f->paintEffect = align == kAIStrokeAlignmentCenter ? "" : "Adobe Stroke Offset";
             f->paintParams = align == kAIStrokeAlignmentCenter ? nullptr : OffsetParams(align == kAIStrokeAlignmentInside);
@@ -279,11 +299,14 @@ void SetUp() {
     parser.InsertNthPaintField = [](AIStyleParser p, ai::int32 n, AIParserPaintField f) -> AIErr {
         auto& v = S(p)->fields;
         v.insert(n < 0 ? v.end() : v.begin() + n, F(f));
+        if (n >= 0 && n < S(p)->contents) ++S(p)->contents;   // the letters stay where they were among the fields (read back on 2026-12-27)
         return 0;
     };
     parser.RemovePaintField = [](AIStyleParser p, AIParserPaintField f, AIBoolean) -> AIErr {
         auto& v = S(p)->fields;
-        v.erase(std::find(v.begin(), v.end(), F(f)));
+        const auto at = std::find(v.begin(), v.end(), F(f));
+        if (at - v.begin() < S(p)->contents) --S(p)->contents;
+        v.erase(at);
         return 0;
     };
     parser.CountEffectsOfPaintField = [](AIParserPaintField f) -> ai::int32 { return static_cast<ai::int32>(F(f)->effects.size()); };
@@ -302,6 +325,7 @@ void SetUp() {
     parser.IsFill = [](AIParserPaintField f) -> AIBoolean { return F(f)->isFill; };
     parser.IsStroke = [](AIParserPaintField f) -> AIBoolean { return !F(f)->isFill; };
     parser.GetPaintFieldVisible = [](AIParserPaintField f, AIBoolean* v) -> AIErr { *v = F(f)->visible; return 0; };
+    parser.SetParserPaintFieldVisible = [](AIParserPaintField f, AIBoolean v) -> AIErr { F(f)->visible = v; return 0; };
     parser.IsNormalOpaquePaintBlend = [](AIParserPaintField f) -> AIBoolean { return F(f)->opaque; };
     parser.GetFill = [](AIParserPaintField f, AIFillStyle* o, AIArtStylePaintData*) -> AIErr { *o = F(f)->fill; return 0; };
     parser.GetStroke = [](AIParserPaintField f, AIStrokeStyle* o, AIArtStylePaintData*) -> AIErr { *o = F(f)->stroke; return 0; };
@@ -389,6 +413,7 @@ void SetUp() {
         if (Refused(s.frame, refuseChars) || (refuseBlank && s.from == s.to)) return static_cast<ATE::ATEErr>(1);
         Edited(s.frame);
         if (!s.frame->words) {   // alike throughout, so what is set on one of its characters is set on all
+            if (to.lined) { const AIReal had = s.frame->charStrokeStyle.miterLimit; s.frame->charStrokeStyle = to.line; s.frame->charStrokeStyle.miterLimit = had; }
             if (to.stroke >= 0) s.frame->charStroke = to.stroke != 0;
             if (to.limit > 0) s.frame->charStrokeStyle.miterLimit = static_cast<AIReal>(to.limit);
             if (to.width > 0) s.frame->charStrokeStyle.width = Weight(to.width);
@@ -396,6 +421,8 @@ void SetUp() {
         }
         for (int i = s.from; i < s.to; ++i) {
             Letter& l = s.frame->words->text[static_cast<size_t>(i)];
+            // A whole stroke of their own, which they show from then on, whatever a style gives them (read back on 2026-12-27).
+            if (to.lined) { const AIReal had = l.line.miterLimit; l.line = to.line; l.line.width = Weight(to.line.width); l.line.miterLimit = had; l.none = l.styled = false; }
             // On, where a style has it on, too: Illustrator 30.8.3 leaves what switched it off (2026-12-26).
             if (to.stroke >= 0 && !(to.stroke && l.styled)) l.stroke = to.stroke != 0;
             if (to.fillFirst >= 0) l.fillFirst = to.fillFirst != 0;
@@ -414,6 +441,7 @@ void SetUp() {
         if (!s.frame->words) return {};
         for (int i = s.from; i < s.to; ++i) {
             Letter& l = s.frame->words->text[static_cast<size_t>(i)];
+            l = to.read[static_cast<size_t>(i - s.from)];
             if (to.cleared) l.stroke = l.styled;   // as the style has it
             if (to.width > 0) l.line.width = Weight(to.width);
             if (to.fillFirst >= 0) l.fillFirst = to.fillFirst != 0;
@@ -512,6 +540,15 @@ void SetUp() {
         }
         return 0;
     };
+    // The parts of a path style that the map names, as character features.
+    atePaint.GetCharFeatures = [](const AIPathStyle* from, const AIPathStyleMap* m, ATE::CharFeaturesRef f) -> AIErr {
+        Chars& to = *As<Chars*>(f);
+        Check(m->strokePaint && m->stroke.width && m->stroke.color.kind, "a stroke for characters is given with its color and its weight");
+        to.lined = true;
+        to.line = from->stroke;
+        if (m->stroke.miterLimit) to.limit = from->stroke.miterLimit;
+        return 0;
+    };
     blend.GetOpacity = [](AIArtHandle a) -> AIReal { return static_cast<AIReal>(I(a)->opacity); };
     blend.GetBlendingMode = [](AIArtHandle) -> AIBlendingMode { return kAINormalBlendingMode; };
     blend.GetIsolated = [](AIArtHandle a) -> AIBoolean { return I(a)->isolated; };
@@ -573,8 +610,8 @@ void SetUp() {
     };
     matching.GetSelectedArt = [](AIArtHandle*** o, ai::int32* count) -> AIErr {
         AIMatchingArtSpec specs[] = {{kTextFrameArt, kArtSelected, kArtSelected}, {kGroupArt, kArtSelected, kArtSelected},
-                                     {kPathArt, kArtSelected, kArtSelected}};
-        return matching.GetMatchingArt(specs, 3, o, count);
+                                     {kPathArt, kArtSelected, kArtSelected}, {kCompoundPathArt, kArtSelected, kArtSelected}};
+        return matching.GetMatchingArt(specs, 4, o, count);
     };
     matching.IsSomeArtSelected = []() -> AIBoolean { ai::int32 n = 0; AIArtHandle** o = nullptr; matching.GetSelectedArt(&o, &n); return n > 0; };
     matching.DeselectAll = []() -> AIErr {
@@ -633,6 +670,48 @@ void SetUp() {
     };
     gCloseHoles = As<AILiveEffectHandle>(Name(closeHolesIdentity));
     gFlatTips = As<AILiveEffectHandle>(Name(flatTipsIdentity));
+    // Width profiles and the alignment of dashes, as Illustrator keeps them: a dictionary within the parameters of the stroke. A profile
+    // that is cleared leaves the dictionary, empty (read back on 2026-12-27).
+    static const auto within = [](Dict* outer) { Value& v = outer->v[kAIBeautifulStrokesParamsDictKey]; if (!v.inner) { v.kind = 5; v.inner = new Dict; } return v.inner; };
+    static const auto cloned = [](const auto& self, const Dict* from) -> Dict* { auto* to = new Dict(*from); for (auto& [key, v] : to->v) if (v.inner) v.inner = self(self, v.inner); return to; };
+    dict.Clone = [](ConstAIDictionaryRef from, AIDictionaryRef* to) -> AIErr { *to = As<AIDictionaryRef>(cloned(cloned, As<Dict*>(const_cast<void*>(static_cast<const void*>(from))))); return 0; };
+    dict.IsKnown = [](ConstAIDictionaryRef d, AIDictKey k) -> AIBoolean { return As<Dict*>(const_cast<void*>(static_cast<const void*>(d)))->v.count(KeyText(k)) != 0; };
+    dict.Set = [](AIDictionaryRef d, AIDictKey k, AIEntryRef e) -> AIErr { Entry(d, k) = *As<Value*>(e); return 0; };
+    entries.FromReal = [](AIReal v) -> AIEntryRef { auto* x = new Value; x->kind = 1; x->real = v; return As<AIEntryRef>(x); };
+    entries.FromStrokeStyle = [](const AIStrokeStyle*) -> AIEntryRef { auto* x = new Value; x->kind = 6; return As<AIEntryRef>(x); };
+    arrays.CreateArray = [](AIArrayRef* a) -> AIErr { *a = As<AIArrayRef>(new std::vector<double>); return 0; };
+    arrays.AppendEntry = [](AIArrayRef a, AIEntryRef e) -> AIErr { As<std::vector<double>*>(a)->push_back(As<Value*>(e)->real); return 0; };
+    arrays.Release = [](AIArrayRef) -> ai::int32 { return 0; };
+    widths.CreateParamsDict = [](AILiveEffectParameters outer, AIDictionaryRef& inner) -> AIErr { inner = As<AIDictionaryRef>(within(As<Dict*>(outer))); return 0; };
+    widths.SetWidthSource = [](AIDictionaryRef d, StrokeWidthSource source) -> AIErr {
+        if (source == kConstantWidth) for (const char* k : {"width source", "left", "right"}) As<Dict*>(d)->v.erase(k);
+        else { Value& v = As<Dict*>(d)->v["width source"]; v.kind = 2; v.integer = source; }
+        return 0;
+    };
+    widths.GetWidthSource = [](ConstAIDictionaryRef d) -> StrokeWidthSource {
+        const auto& v = As<Dict*>(const_cast<void*>(static_cast<const void*>(d)))->v;
+        return v.count("width source") ? static_cast<StrokeWidthSource>(v.at("width source").integer) : kConstantWidth;
+    };
+    widths.SetUncenteredWidthProfile = [](AIDictionaryRef d, AIArrayRef, AIArrayRef left, AIArrayRef right) -> AIErr {
+        for (const auto& [key, side] : {std::pair{"left", left}, std::pair{"right", right}}) { Value& v = As<Dict*>(d)->v[key]; v.kind = 1; v.real = (*As<std::vector<double>*>(side))[0]; }
+        return 0;
+    };
+    widths.SetDashAdjustment = [](AIDictionaryRef d, AIBoolean on) -> AIErr { if (on) { Value& v = As<Dict*>(d)->v["dashes"]; v.kind = 3; v.boolean = true; } else As<Dict*>(d)->v.erase("dashes"); return 0; };
+    widths.GetDashAdjustment = [](ConstAIDictionaryRef d, AIBoolean*) -> AIBoolean { return As<Dict*>(const_cast<void*>(static_cast<const void*>(d)))->v.count("dashes") != 0; };
+    widths.GetArrowheadOptions = [](ConstAIDictionaryRef, AIPatternHandle* begin, AIPatternHandle* end, AIReal*, AIReal*, ArrowTipAlignment*, AIBoolean*, AIBoolean*) -> AIErr { *begin = *end = nullptr; return 0; };
+    widths.GetArtStrokeParams = [](AIArtHandle a, AIDictionaryRef& inner, AIStrokeStyle* stroke, AIBoolean* brush, AIReal*, AIBoolean* accept) -> AIErr {
+        const Field* f = FirstStroke(I(a));
+        inner = f && f->paintParams && f->paintParams->v.count(kAIBeautifulStrokesParamsDictKey) ? As<AIDictionaryRef>(f->paintParams->v[kAIBeautifulStrokesParamsDictKey].inner) : nullptr;
+        if (stroke && f) *stroke = f->stroke;
+        if (brush) *brush = false;
+        if (accept) *accept = f && f->paintEffect.empty();
+        return 0;
+    };
+    parser.SetPaintLiveEffectInfo = [](AIParserPaintField f, AILiveEffectHandle h, AILiveEffectParameters p) -> AIErr {
+        F(f)->paintEffect = h ? *As<std::string*>(h) : std::string();
+        F(f)->paintParams = As<Dict*>(p);
+        return 0;
+    };
 }
 
 // Art to correct. A stroke is half gray, a fill white, so a fill of the stroke's color shows.
@@ -767,6 +846,7 @@ void Pulse(int times = 1) {
         m.d = Sent();
         m.timer = As<AITimerHandle>(Name("timer"));
         Check(!PluginMain(Writable(kCallerAITimer), Writable(kSelectorAIGoTimer), &m), "a tick");
+        if (page) DropAlignments(page);
     }
 }
 void Tell(const char* type, char* handle) {
@@ -937,6 +1017,174 @@ bool TipsReach(const Item* i, size_t count, double reach) {
     return tips.size() == count;
 }
 bool Near(double a, double b, double by = 1e-3) { return std::fabs(a - b) <= by; }
+
+// An item as it is drawn, and as its panels show it: its fields, top first, and its letters.
+std::string Look(const Item* i) {
+    std::string out;
+    char b[160];
+    const auto params = [&](const Dict* d) {
+        if (d) for (const auto& [key, v] : d->v) if (key != kCloseHolesLimit) { std::snprintf(b, sizeof b, " %s=%g", key.c_str(), v.kind == 1 ? v.real : v.kind == 2 ? v.integer : v.boolean); out += b; }
+    };
+    const auto line = [&](const AIStrokeStyle& k) {
+        std::snprintf(b, sizeof b, " %s w%g l%g d%d", ColorSig(&basic, k.color).c_str(), static_cast<double>(k.width), static_cast<double>(k.miterLimit), static_cast<int>(k.dash.length));
+        out += b;
+    };
+    const auto& fields = i->style->fields;
+    for (size_t k = 0; k <= fields.size(); ++k) {
+        if (static_cast<int>(k) == i->style->contents) out += "letters; ";
+        if (k == fields.size()) break;
+        const Field* f = fields[k];
+        out += f->isFill ? "fill " + ColorSig(&basic, f->fill.color) : "stroke";
+        if (!f->isFill) line(f->stroke);
+        if (!f->visible) out += " hidden";
+        for (const Effect* e : f->effects) { out += " " + e->name; params(e->params); }
+        if (f->paintParams && f->paintParams->v.count("StrokeOffsetInside")) out += f->paintParams->v["StrokeOffsetInside"].boolean ? " Inside" : " Outside";
+        if (f->paintParams && f->paintParams->v.count(kAIBeautifulStrokesParamsDictKey)) params(f->paintParams->v[kAIBeautifulStrokesParamsDictKey].inner);
+        out += "; ";
+    }
+    if (i->story >= 0) for (const Letter& l : Letters(Extent(const_cast<Item*>(i)))) { out += l.stroke ? "| on" : "| off"; line(l.line); out += l.fillFirst ? "" : " behind its fill"; }
+    return out;
+}
+// Text as Illustrator stores it: a stroke of no color above the letters, and a fill of none beneath them (read back on 2026-12-27).
+Story Typed(int index, const std::vector<int>& rooms, const std::function<void(int, Letter&)>& change = {}) {
+    Story s = Flowing(index, 0, 6, rooms);
+    for (Item* f : s.frames) {
+        auto *above = StrokeField(1, 10), *beneath = new Field;
+        above->stroke.color.kind = beneath->fill.color.kind = kNoneColor;
+        beneath->isFill = true;
+        f->style->fields = {above, beneath};
+        f->style->contents = 1;
+    }
+    for (int i = 0; change && i < 6; ++i) change(i, s.frames[0]->words->text[static_cast<size_t>(i)]);
+    return s;
+}
+
+// The panel's Align Selection Outside, Align Selection Inside, and Restore Alignment, where Illustrator itself draws no alignment.
+// (Until 2026-12-27, Restore Alignment left the fills of the correction on text, and the other side was refused without a word.)
+void AlignSelection() {
+    struct Kind { const char* what; bool inside, exact; File draw; };   // inside: Inside is drawn for it; exact: Restore Alignment leaves no miter limit of the correction's
+    const auto thorn = [](double x, bool hair) {   // open at its foot, along all of it or by 4 pt; a point past the miter limit of 4
+        std::vector<ise_miter::Pt> points = {{x, 0}, {x + 20, 120}, {x + 40, 0}};
+        if (hair) points.push_back({x + 4, 0});
+        Item* i = Path(points, new Style);
+        i->closed = false;
+        return i;
+    };
+    const auto compound = [&](bool hair) {
+        Item* c = Put(page, Compound(StrokeOverFill(StrokeField(8, 4))));
+        Put(c, Path({{0, 0}, {0, 100}, {100, 100}, {100, 0}}, c->style));
+        Put(c, thorn(150, hair));
+    };
+    const auto other = [](Letter& l) { l.line.color.c.g.gray = static_cast<AIReal>(.8); };
+    const std::vector<Kind> kinds = {
+        {"an open path", true, false, [&] { Item* i = thorn(0, false); i->style = StrokeOverFill(StrokeField(8, 4)); i->style->fields[1]->fill.color.kind = kNoneColor; Put(page, i); }},
+        {"a compound path open by more than the weight", false, false, [&] { compound(false); }},
+        {"a compound path open by less than the weight", true, false, [&] { compound(true); }},
+        {"text", true, true, [&] { Typed(1, {9}); }},
+        {"text with a limit of its own", true, true, [&] { Typed(1, {9}, [](int, Letter& l) { l.line.miterLimit = 3; }); }},
+        {"text with strokes of two colors", false, false, [&] { Typed(1, {9}, [&](int i, Letter& l) { if (i > 2) other(l); }); }},
+        {"text with fills of two colors", false, true, [&] { Typed(1, {9}, [](int i, Letter& l) { if (i > 2) l.fill.color.c.g.gray = static_cast<AIReal>(.7); }); }},
+        {"threaded text", true, true, [&] { Typed(1, {3, 9}); }},
+        {"text with a style's stroke", true, true, [&] { Typed(1, {9}, [](int, Letter& l) { l.styled = true; }); }},
+    };
+    auto& sw = Switches();
+    const ai_settings::Settings was = sw;
+    strokeOptions = true;
+    Start(true, true);
+    std::vector<Item*> items;
+    const char* what = "";
+    const auto fresh = [&](const Kind& k) { Close(); Open(k.draw); Pulse(2); what = k.what; items = page->children; };
+    const auto looks = [&] { std::string out; for (const Item* i : items) out += Look(i) + "\n"; return out; };
+    const auto aligned = [&] { std::string out; for (Item* i : items) { const AlignRecord r = ReadAlignRecord(&basic, art, Handle(i)); out += r.as + std::to_string(r.side) + " " + std::to_string(r.weight) + "\n"; } return out; };
+    // `whole` false: but for the miter limits, and the fills of a correction that stays.
+    const auto is = [&](std::string now, std::string right, const char* why, bool whole = true) {
+        if (!whole) for (std::string* s : {&now, &right}) *s = std::regex_replace(*s, std::regex(" l[0-9.]+| mlim=[0-9.]+|fill [^;]*(StrokeMasterTipFill|close-holes)[^;]*; "), "");
+        if (now != right) std::cerr << what << ", " << why << ":\n" << now << "not\n" << right;
+        Check(now == right, why);
+    };
+    enum { kCorrect, kOutside, kInside, kRestore };
+    const auto choose = [&](int command) {
+        matching.DeselectAll();
+        for (Item* i : items) i->attributes |= kArtSelected;
+        const int steps = undoSteps;
+        if (command == kCorrect) Started().correctPending = true; else Started().alignPending = command;
+        Pulse();
+        Check(undoSteps == steps + 1, "a command is one undo step");
+        matching.DeselectAll();
+        return looks();
+    };
+    sw = ai_settings::Settings{};
+    Open([] {});
+    for (bool holes : {false, true}) for (const Kind& k : kinds) {
+        sw.closeHoles = holes;
+        fresh(k);
+        const std::string usual = choose(kCorrect);
+        fresh(k);
+        const std::string before = looks(), outside = choose(kOutside), noted = aligned();
+        Check(outside != before, "Outside is drawn");
+        is(choose(kOutside), outside, "Outside once more changes nothing");
+        const std::string inside = choose(kInside);
+        if (k.inside) Check(inside != outside && inside != before, "Inside takes the place of Outside");
+        else { is(inside, outside, "where Inside is refused, Outside stays"); is(aligned(), noted, "with what is noted of it"); }
+        is(choose(kInside), inside, "Inside once more changes nothing");
+        is(choose(kOutside), outside, "and Outside takes the place of Inside", false);
+        is(aligned(), noted, "as if Inside had never been");
+        is(choose(kRestore), before, "Restore Alignment brings back what was there", k.exact);
+        is(choose(kRestore), before, "and once more changes nothing", k.exact);
+        for (Item* i : items) Check(ReadAlignRecord(&basic, art, Handle(i)).as.empty(), "with nothing noted of an alignment");
+        if (k.exact) is(choose(kCorrect), usual, "and the next correction does what it does on new text");
+        if (!k.inside) continue;
+        fresh(k);
+        is(choose(kInside), inside, "Inside after Outside is what it is at once", false);
+        is(choose(kRestore), before, "and Restore Alignment brings back what was there", k.exact);
+    }
+    // Refused by Illustrator at any step of the way, the item is as it was, with the old alignment.
+    sw = ai_settings::Settings{};
+    sw.followEdits = false;
+    for (const Kind& k : kinds) for (int from : {kOutside, kInside}) for (int* refuse : {&refuseStyle, &refuseChars, &refusePaint}) for (int at = 1; k.inside && at < 9; ++at) {
+        const int to = from == kOutside ? kInside : kOutside;
+        fresh(k);
+        items.resize(1);
+        choose(from);
+        const std::string turned = choose(to), turnedNoted = aligned();
+        fresh(k);
+        items.resize(1);
+        const std::string old = choose(from), noted = aligned();
+        *refuse = at;
+        NativeAlignStats st;
+        Check(!NativeAlignItem(&basic, suites, Handle(items[0]), to == kInside ? "inside" : "outside", st), "a change that Illustrator refuses is no error for the rest of the selection");
+        const bool hit = *refuse == 0;
+        *refuse = 0;
+        if (aligned() == noted) is(looks(), old, "a change that Illustrator refuses leaves the old alignment");
+        else { is(aligned(), turnedNoted, "or it has the new one"); is(choose(to), turned, "as without the refusal", false); }
+        if (!hit) break;
+    }
+    // Two letters given another stroke since: it stays, and so does the alignment.
+    for (int from : {kOutside, kInside}) {
+        fresh(kinds[3]);
+        choose(from);
+        for (size_t i : {4, 5}) { Letter& l = items[0]->words->text[i]; l.stroke = true; other(l); l.line.width = 3; }
+        const std::string own = looks();
+        is(choose(from == kOutside ? kInside : kOutside), own, "a stroke that letters were given since is not replaced", false);
+    }
+    // A ring, as an outlined "O" is: Illustrator draws both sides itself. The correction moves an Outside stroke beneath the fill, where an
+    // Inside one would not show.
+    {
+        fresh({"a ring", true, true, [&] {
+            Item* c = Put(page, Compound(StrokeOverFill(StrokeField(8, 4))));
+            Put(c, Path({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, c->style));
+            Put(c, Path({{30, 30}, {30, 70}, {70, 70}, {70, 30}}, c->style));
+        }});
+        const std::string inside = choose(kInside), outside = choose(kOutside);
+        Check(items[0]->style->fields[0]->isFill, "the Outside stroke of a ring goes beneath its fill");
+        is(choose(kInside), inside, "Inside after Outside is above it again");
+        is(choose(kOutside), outside, "and Outside goes beneath it as before");
+    }
+    Stop();
+    strokeOptions = false;
+    page = Group(true);
+    sw = was;
+}
 }
 
 int main() {
@@ -1072,6 +1320,7 @@ int main() {
         }
         Switches().closeHoles = false;
     }
+    AlignSelection();
     // Shapes that only share a layer are not the letters of one word.
     {
         Item* layer = Group(true);
