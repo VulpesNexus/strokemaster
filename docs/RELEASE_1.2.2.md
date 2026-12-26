@@ -2,8 +2,8 @@
 
 StrokeMaster 1.2.2 for Adobe Illustrator on Windows x64, with one download per Illustrator version. The InDesign plugin is not part of this release: [1.2.1](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.1) stays the current version for InDesign 2026 and 2027, and the next one will carry a higher number than 1.2.2.
 
-- **Illustrator 2026 ZIP:** tested on @TESTED-ILLUSTRATOR-2026@; includes the native plugin.
-- **Illustrator 2027 ZIP:** tested on @TESTED-ILLUSTRATOR-2027@; includes the native plugin. This is the first download made for Illustrator 2027.
+- **Illustrator 2026 ZIP:** tested on 30.8.3; includes the native plugin.
+- **Illustrator 2027 ZIP:** tested on 31.0.1; includes the native plugin. This is the first download made for Illustrator 2027.
 - **SHA256SUMS.txt:** checksums for both archives.
 
 Take the archive for the Illustrator version in use; with both installed, each gets its own. The two editions are the same program, built against each year's SDK. Quit Illustrator before installing, follow INSTALL.txt inside the archive, and replace the older plugin.
@@ -43,10 +43,12 @@ Documents corrected with 1.2.0 are repaired the next time the art is edited with
 **Tested**
 
 - The automated suites that need no Adobe program pass, among them the five Illustrator suites in both editions.
-- Illustrator 2026: @RESULT-ILLUSTRATOR-2026@
-- Illustrator 2027: @RESULT-ILLUSTRATOR-2027@
-- The corrections for the *Round Corners* effect, for open contours, and for joining the groups of stories were checked by script in Illustrator 2026 and 2027 with an earlier build of 1.2.2. The later corrections were checked by script with *region-prep-56*, by what the plugin reads back after each step and by the exported pages. With an earlier build that differs from the last only in how it tells documents apart and in what it does on coming back to one, in Illustrator 2026 and 2027: text that flows into another frame, strokes from styles, a stroke of a group taken off, recolored, made thinner, or dashed by hand, black strokes of 1 pt in RGB and CMYK documents, a stroke of 1 mm after saving, and text without a stroke. In both, changes to the stroke of a single text, and a second stroke beneath the letters, were made by a test build of the same source with one more command, because no script reaches them. In Illustrator 2026 only: text taken out of its group, hidden parts of a group, clipping masks, changes by hand with *Close holes* on, flat tips, the first edit after a changed switch, one undo, vertical and right-to-left text, text on a path, and a story across two artboards. With the last build, in Illustrator 2026 and 2027: documents opened, closed, opened again, and switched between, with *Also documents as they open* off and on, text moved out of its group just after coming back to a document and just before leaving it, and once more text that flows into another frame, changes by hand, and overlapping stories. *File > Revert* was called by a test build of the same source. With earlier builds of *region-prep-56*: text taken out of its group, hidden parts, and clipping masks in Illustrator 2027, and every switch turned off and on and documents made with 1.2.0 in Illustrator 2026. Nobody worked with it by hand. What happens when Illustrator refuses a change while a text is being corrected is covered by the automated suites only. Also not checked in Illustrator: recoloring with *Recolor Artwork*, a frame of a group made a clipping mask, and strokes in colors that are no whole 8-bit values.
-- *Close holes*, which is off by default, still shows its fill beside the stroke on art with that effect or with open contours.
+- Illustrator 2026: on 30.8.3, all 732 checks of the test round pass.
+- Illustrator 2027: on 31.0.1, all 782 checks pass, and everything reads and draws the same as in Illustrator 2026.
+- The round ran by script on December 26, 2026, with the two released plugins and synthetic documents. Each step is judged by what the plugin reads back and by the exported page. The round holds the [certification](https://github.com/VulpesNexus/strokemaster/blob/v1.2.2/docs/ILLUSTRATOR_CERTIFICATION_1.2.2_2026-12-25.md), the test plan of this version, and jobs for the corrections above: text that flows into another frame or leaves its group, strokes from styles, strokes changed or taken off by hand, black strokes of 1 pt in RGB and CMYK documents, strokes whose weight or color a saved file rounds, hidden parts of a group, clipping masks, vertical and right-to-left text, text on a path, a story across two artboards, flat tips, every switch turned off and on, undo, documents made with 1.2.0, and documents that are opened, closed, and switched between.
+- No script reaches a few steps: changes to the stroke of a single text, a second stroke beneath its letters, and *File > Revert*. Test builds of the same source with one more command made them.
+- Nobody worked with it by hand. What happens when Illustrator refuses a change while a text is being corrected is covered by the automated suites only. Not checked in Illustrator: recoloring with *Recolor Artwork*, a frame of a group made a clipping mask, and RGB strokes in colors that are no whole 8-bit values.
+- *Close holes*, which is off by default, still shows its fill beside the stroke on art with the *Round Corners* effect or with open contours.
 
 These are unsigned native Windows plugins, not Marketplace installers. Other host versions and macOS are not certified.
 

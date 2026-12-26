@@ -8,14 +8,14 @@ Four separate Windows x64 downloads, one per program and year:
 
 | Plugin | Version | Download | Tested host |
 | --- | --- | --- | --- |
-| Illustrator 2026 | 1.2.2 | [StrokeMaster-1.2.2-Illustrator-2026-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.2/StrokeMaster-1.2.2-Illustrator-2026-Windows-x64.zip) | Illustrator 2026, @TESTED-ILLUSTRATOR-2026@ |
-| Illustrator 2027 | 1.2.2 | [StrokeMaster-1.2.2-Illustrator-2027-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.2/StrokeMaster-1.2.2-Illustrator-2027-Windows-x64.zip) | Illustrator 2027, @TESTED-ILLUSTRATOR-2027@ |
+| Illustrator 2026 | 1.2.2 | [StrokeMaster-1.2.2-Illustrator-2026-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.2/StrokeMaster-1.2.2-Illustrator-2026-Windows-x64.zip) | Illustrator 2026, 30.8.3 |
+| Illustrator 2027 | 1.2.2 | [StrokeMaster-1.2.2-Illustrator-2027-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.2/StrokeMaster-1.2.2-Illustrator-2027-Windows-x64.zip) | Illustrator 2027, 31.0.1 |
 | InDesign 2026, including its panel | 1.2.1 | [StrokeMaster-1.2.1-InDesign-2026-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.1/StrokeMaster-1.2.1-InDesign-2026-Windows-x64.zip) | InDesign 2026, 21.6.1 |
 | InDesign 2027, including its panel | 1.2.1 | [StrokeMaster-1.2.1-InDesign-2027-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.1/StrokeMaster-1.2.1-InDesign-2027-Windows-x64.zip) | InDesign 2027, 22.0.1 |
 
 Take the archive that names your program and its year; with both years installed, each gets its own. The two editions of a plugin are the same program, built against each year's SDK. The Illustrator archives are in [release 1.2.2](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.2), which updates that plugin only; the InDesign archives are in [release 1.2.1](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.1).
 
-**Fixed in the Illustrator plugin 1.2.2:** 1.2.0 could add wrong fills to outlined text: square corners behind a Round or Bevel join, a band of color outside an Inside stroke, and an opaque fill beneath a semi-transparent stroke. Documents corrected with 1.2.0 are repaired at the next edit or with *Correct Selection* ([all changes](docs/RELEASE_1.2.2.md)).
+**Fixed in the Illustrator plugin 1.2.2:** 1.2.0 could add wrong fills to outlined text: square corners behind a Round or Bevel join, a band of color outside an Inside stroke, and an opaque fill beneath a semi-transparent stroke. Text that flowed from a corrected frame into another one lost its stroke, and a document that was only opened could be corrected. Documents corrected with 1.2.0 are repaired at the next edit or with *Correct Selection* ([all changes](docs/RELEASE_1.2.2.md)).
 
 **Fixed in the InDesign plugin 1.2.1:** with 1.2.0, a document whose text was composed while the plugin was installed kept the plugin's name and ID when saved. Such a document opens without the plugin and without a warning, and nothing else in it changed; it keeps that record. Documents saved with 1.2.1 carry none ([results](docs/ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121)). macOS and other host versions are not currently supported by these downloads. Each archive includes installation instructions and licenses; each release includes checksums.
 

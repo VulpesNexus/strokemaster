@@ -2,7 +2,7 @@
 
 Before relying on either plugin, read [what to know](WHAT_TO_KNOW.md): one page on what each does to your files, and its limits.
 
-Status: the InDesign plugin is at [1.2.1](RELEASE_1.2.1.md), certified on InDesign 2026 (21.6.1) and InDesign 2027 (22.0.1) with its default switches ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121)). The Illustrator plugin is at [1.2.2](RELEASE_1.2.2.md), tested on Illustrator 2026 (@TESTED-ILLUSTRATOR-2026@) and Illustrator 2027 (@TESTED-ILLUSTRATOR-2027@). The [November 2 review](REVIEW_2026-11-02.md) records the narrower coverage of the later switches and fixes. The scripts below remain the document-level alternative. Keep an original copy when evaluating a new version.
+Status: the InDesign plugin is at [1.2.1](RELEASE_1.2.1.md), certified on InDesign 2026 (21.6.1) and InDesign 2027 (22.0.1) with its default switches ([results](ROUTE_X_INDESIGN_22_2026-12-12.md#certification-of-121)). The Illustrator plugin is at [1.2.2](RELEASE_1.2.2.md), tested on Illustrator 2026 (30.8.3) and Illustrator 2027 (31.0.1). The [November 2 review](REVIEW_2026-11-02.md) records the narrower coverage of the later switches and fixes. The scripts below remain the document-level alternative. Keep an original copy when evaluating a new version.
 
 Which correction to use depends on one question: **does the file have to look right somewhere other than this machine?**
 
