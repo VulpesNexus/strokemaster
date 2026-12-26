@@ -6277,6 +6277,8 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     const bool rollback = std::strcmp(mode, "rollback") == 0;
     const bool dashes = std::strcmp(mode, "dashes") == 0, restore = rollback || std::strcmp(mode, "restore") == 0;
     AlignRecord ar = ReadAlignRecord(basic, s.art, art);
+    FixRecord rec;   // what the correction did that came with the alignment
+    if (Suite<AIDictionarySuite> dict(basic, kAIDictionarySuite, kAIDictionaryVersion); !dict.error) Marked(s.art, *dict.operator&(), art, &rec);
 
     // Center at twice the weight under the fill (from Outside or Center at weight w).
     // Side in a "doubled" record: 1, the stroke was above the fill before (the fill was moved up);
@@ -6378,6 +6380,8 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
             AIPathStyleMap map{};
             map.strokePaint = true;
             std::memset(&map.stroke, 1, sizeof map.stroke);
+            // But for a miter limit that the correction chose for the doubled stroke: the characters still have their own.
+            if (rec.fieldLimits.count(std::lround(static_cast<double>(stroke.miterLimit) * 1000))) map.stroke.miterLimit = false;
             TextRangeRef r = nullptr;
             if (s.text.GetATETextRange(art, &r) || !r) return kBadParameterErr;
             ATE::CharFeaturesRef f = nullptr;
@@ -6392,6 +6396,11 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
             AIArtStyleHandle created = nullptr;
             if ((e = s.parser.CreateNewStyle(p, &created)) != kNoErr || !created) return e ? e : kBadParameterErr;
             if ((e = s.styles.SetArtStyle(art, created)) != kNoErr) return e;
+            // The correction's fills beneath the letters (glyph tips above the doubled stroke, Close holes beneath it) reach as far as it
+            // did: off, until the next correction. They stayed, and showed as a thicker stroke (2026-12-27).
+            bool changed = false;
+            TipFields(basic, s, art, false, false, 1, 0, changed);
+            CloseHolesField(basic, s, art, false, 1, changed);
         } else if (ar.as == "offset" || ar.as == "type-offset") {
             bool found = false;
             auto e = RemoveOffsetFills(basic, s, art, found);
