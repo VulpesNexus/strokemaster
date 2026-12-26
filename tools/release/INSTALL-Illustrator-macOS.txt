@@ -37,8 +37,8 @@ INSTALL
 12. In Finder, choose File > New Finder Window. The first window stays open.
 13. Choose Go > Applications.
 14. Open the folder Adobe Illustrator $year, and in it the folder Plug-ins. On a
-    Mac in another language, it can have a translated name. It is the folder with
-    many files that end in .aip.
+    Mac in another language, it can have a translated name. It is the folder that
+    holds further folders with many files that end in .aip. Do not go into those.
 15. Drag StrokeMasterRegionProbe.aip from the first window into the folder
     Plug-ins. macOS may ask for an administrator's password. Keep only one copy
     of the file there.
@@ -103,14 +103,14 @@ IF SOMETHING IS IN THE WAY
   look through it, and then post it, too.
 - No search field opens in step 5: in Finder, choose Go > Utilities, and
   double-click Terminal. Go on with step 7.
-- macOS asks whether Terminal may use your Downloads folder or your desktop:
-  allow it.
+- macOS asks whether Terminal or Illustrator may use your Downloads folder or
+  your desktop: allow it.
 - macOS says that a paste was blocked: click Paste Anyway, or type the line.
 - Terminal shows a message during steps 7 to 11: most likely, the line was pasted
-  with its end, and ran without the file. Start again with step 7, and mind step
-  8. If a message comes again, write it down, and go on with step 12. Leave out
-  the name behind /Users/, which is yours. Please post no picture of this window:
-  its lines begin with your name.
+  with its end, and ran without the file. Start again with step 7, but type the
+  line this time instead of pasting it. If a message comes again, write it down,
+  and go on with step 12. Leave out the name behind /Users/, which is yours.
+  Please post no picture of this window: its lines begin with your name.
 - When Illustrator starts, macOS says "Not Opened" or "can't be opened": click
   Done, OK, or Cancel, but not Move to Trash. Quit Illustrator. Do steps 5 to 11
   again, with the file that is now in the folder Plug-ins, and with this line:
