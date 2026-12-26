@@ -65,11 +65,17 @@
     two.name = 'Sample 2';
     two.nextFrame.name = 'Sample 2, second frame';
 
+    // A heavy stroke, because the plugin trims a corner only where an edge beside it is shorter than half of it. The plain letters lie on top.
     caption('3   Letters as outlines. At first, their sharp corners end in points. Corrected, the points are rounded off.', LEFT, H - 296);
-    var text = samples.textFrames.pointText([LEFT, H - 406]);
-    text.contents = 'Kxkz';
-    letters(text.textRange, 130, 130, 7);
-    text.createOutline().name = 'Sample 3';
+    function outlines(weight) {
+        var t = samples.textFrames.pointText([LEFT + 10, H - 398]);
+        t.contents = 'K x k';
+        letters(t.textRange, 84, 84, weight);
+        if (!weight) t.textRange.characterAttributes.strokeColor = new NoColor();
+        return t.createOutline();
+    }
+    outlines(20).name = 'Sample 3';
+    outlines(0).name = 'Sample 3, letters on top';
 
     caption('4   At first, the points of the star are cut off, and a point\r     sticks out of the flag, on its left. Corrected, the star has\r     whole points, and the flag has none.', LEFT, H - 426);
     var star = samples.pathItems.star(LEFT + 100, H - 556, 56, 12.5, 5), x = LEFT + 50, y = H - 662, flag = samples.pathItems.add();
