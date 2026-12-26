@@ -32,7 +32,9 @@
 #include "AIDocumentList.h"
 #include "AINotifier.h"
 #include "../source/IseRegionCore.h"
+#ifdef _WIN32
 #include <Windows.h>
+#endif
 #include <array>
 #include <cmath>
 #include <cstdio>

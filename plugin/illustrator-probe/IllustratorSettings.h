@@ -6,9 +6,9 @@
 // plugin/source/IseSettings.h) wherever Illustrator has the same correction. Illustrator's
 // corrections are document data written by Correct Selection and the automatic re-fix, so the
 // switches say what those write; nothing is drawn by the switches themselves. They live in
-// %APPDATA%\StrokeMaster\settings-illustrator.txt, one "key=0|1" per line, InDesign's format in
+// %APPDATA%\StrokeMaster\settings-illustrator.txt (on macOS, where PlatformMac.h says), one "key=0|1" per line, InDesign's format in
 // a file of its own, so a switch in one application never changes the other. A missing file or
-// key means the default. Standard C++ and Windows only, so the mock tests include it.
+// key means the default. Only standard C++ and the system (Windows, or PlatformMac.h), so the mock tests include it.
 #pragma once
 
 #include <cstdio>
@@ -16,10 +16,14 @@
 #include <cstring>
 #include <string>
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include "PlatformMac.h"
+#endif
 
 namespace ai_settings {
 
@@ -122,6 +126,7 @@ inline std::string Format(const Settings& s)
     return out;
 }
 
+#ifdef _WIN32
 /** %APPDATA%\StrokeMaster\settings-illustrator.txt, or the file STROKEMASTER_SETTINGS names
     (the tests, so they never read or write the user's switches); empty when neither is known. */
 inline std::wstring Path()
@@ -167,5 +172,20 @@ inline bool Save(const Settings& s)
     if (!MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) { DeleteFileW(temp.c_str()); return false; }
     return true;
 }
+#else
+/** The file of the switches; empty when it is not known. */
+inline platform::Path Path() { return platform::SettingsFile(); }
+
+inline Settings Load()
+{
+    Settings s;
+    char buf[4096] = {};
+    if (platform::ReadText(Path(), buf, sizeof buf - 1)) Parse(buf, s);
+    return s;
+}
+
+/** Writes the file (and its folder); false when it could not. */
+inline bool Save(const Settings& s) { return platform::WriteText(Path(), Format(s)); }
+#endif
 
 } // namespace ai_settings
