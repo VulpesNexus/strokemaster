@@ -904,6 +904,13 @@ int main() {
         Correct({before}, true);
         Check(Tips(before).empty(), "tip fills made while the join was Miter come off");
     }
+    // Beneath all strokes of a shape, the fills are the widest one's, whatever lies above it.
+    {
+        Item* ring = SquareRing(StrokeField(3, 4));
+        ring->style->fields.insert(ring->style->fields.begin() + 1, StrokeField(14, 4));
+        Correct({ring});
+        Check(TipsReach(ring, 2, 7), "an outlined letter with two strokes gets the fills of the wider one");
+    }
     // An Inside stroke: a tip fill would be a band outside the shape.
     {
         Item* ring = SquareRing(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentInside));
@@ -2441,6 +2448,85 @@ int main() {
                     Check(fits(tips, holes), "nor does Correct Selection bring it back");
                     is(s, how ? (what ? "1 1" : "1") : (whole ? "0 0" : what ? "0 1" : "0"), whole ? "[1 1]" : what ? "1 1" : "1", "with the stroke as it was left");
                 }
+        // A second stroke beneath the letters. The fills lie above both, so they are the upper one's: a wider one's hid the other.
+        for (bool whole : {false, true})
+            for (double width : {14, 3})
+                for (bool above : {false, true})        // beneath the plugin's stroke, or between it and the letters
+                    for (bool limit : {false, true}) {  // counted as changed by hand already
+                        start();
+                        Story s = Flowing(1, 0, 60, whole ? std::vector<int>{10, 100} : std::vector<int>{100});
+                        Tick();
+                        Tick();
+                        Item* i = whole ? s.frames[0]->parent : s.frames[0];
+                        const auto fits = [&](const char* what) {
+                            const Field* k = FirstStroke(i);
+                            const auto ours = Tips(i);
+                            bool all = k && ours.size() == (route == 3 ? 0u : 2u) && Holes(i) == (route == 1 ? 1 : 0);
+                            for (const Field* f : ours) all = all && f->fill.color.c.g.gray == k->stroke.color.c.g.gray && Near(Param(f, "ofst")->real, k->stroke.width / 2);
+                            Check(all, what);
+                        };
+                        if (limit) { StrokeByHand(i, [](AIStrokeStyle& k) { k.miterLimit = 9; }); Tick(); }
+                        i->style = Copy(i->style);
+                        Field* second = StrokeField(width, 4);
+                        second->stroke.color.c.g.gray = static_cast<AIReal>(.8);
+                        i->style->fields.insert(above ? i->style->fields.begin() + i->style->contents : i->style->fields.end(), second);
+                        Edited(i);
+                        Tick();
+                        fits("the fills beneath the letters cover no stroke but the upper one");
+                        StrokeByHand(i, [&](AIStrokeStyle& k) { if (k.color.c.g.gray == second->stroke.color.c.g.gray) k.color.c.g.gray = 1; else k.color.c.g.gray = static_cast<AIReal>(.1); });
+                        Tick();
+                        fits("also when both are recolored");
+                        i->style = Copy(i->style);
+                        i->style->fields.erase(std::find_if(i->style->fields.begin(), i->style->fields.end(), [](const Field* f) { return !f->isFill; }));
+                        Edited(i);
+                        Tick();
+                        fits("and go to the other one when that is taken off");
+                        const size_t rest = edits;
+                        Tick();
+                        Tick();
+                        Check(edits == rest, "and the timer comes to rest");
+                        Press({s});
+                        Tick();
+                        fits("also with Correct Selection");
+                    }
+        {   // The same, when the text has both before it is corrected.
+            start();
+            Story s = Flowing(1, 0, 60, {100});
+            Item* i = s.frames[0];
+            Field* second = StrokeField(14, 4);
+            second->stroke.color.c.g.gray = static_cast<AIReal>(.8);
+            i->style->fields.push_back(second);
+            Field* thin = StrokeField(3, 4);
+            i->style->fields.insert(i->style->fields.begin(), thin);
+            Tick();
+            Tick();
+            for (const Field* f : Tips(i)) Check(Near(Param(f, "ofst")->real, 1.5), "text with several strokes from the start keeps them all in sight");
+            Check(Tips(i).size() == (route == 3 ? 0u : 2u), "with the fills of the upper one");
+        }
+        // Fills on text that is left alone stay of the kind and the miter limit they are, whatever the switches say since.
+        for (bool whole : {false, true})
+            for (bool flat : {false, true}) {
+                start();
+                Story s = Flowing(1, 0, 60, whole ? std::vector<int>{10, 100} : std::vector<int>{100});
+                Tick();
+                Tick();
+                Item* i = whole ? s.frames[0]->parent : s.frames[0];
+                StrokeByHand(i, [](AIStrokeStyle& k) { k.miterLimit = 9; });
+                Tick();
+                const auto kinds = [&] { std::string o; for (const Field* f : Tips(i)) o += std::to_string(Param(f, kTipFillKey)->integer) + " to " + std::to_string(std::lround(Param(f, "mlim")->real)) + ", "; return o; };
+                const std::string had = kinds();
+                Check(had == (route == 3 ? "" : "1 to 2, 2 to 4, "), "a text left alone keeps the fills it has");
+                (flat ? sw.flatTips : sw.glyphTips) = flat;
+                Tick();
+                Edited(i);
+                Tick();
+                Check(kinds() == had, "also when a switch for them is changed");
+                StrokeByHand(i, [](AIStrokeStyle& k) { k.width = 5; });
+                Tick();
+                Check(kinds() == had && TipsReach(i, route == 3 ? 0 : 2, 2.5), "and when they follow the stroke after that");
+                sw.glyphTips = was.glyphTips;
+                sw.flatTips = was.flatTips;
+            }
         // 15: a stroke that a character or paragraph style gives, which is not set on the characters themselves.
         for (int how = 0; how < 4; ++how) {   // a frame threaded on, or the group ungrouped; and the switch off and on again
             start();

@@ -3929,9 +3929,11 @@ bool OpenOrPartlyHidden(const FixSuites& s, AIArtHandle art, bool open = true, i
 // The tip fills of a text frame or a story group (`group`: its Contents hold the frames, so the
 // letters go through Outline Type first, as the route's own stroke does). `userLimit`: the miter
 // limit the user gave the text (0: unknown, Illustrator's own 4 for type). `changed`: the style
-// was rewritten.
+// was rewritten. `follow`: on art that is left alone, the fills that are there, of the kinds and limits they have.
+// They belong to one stroke, `lead`: on a shape, whose strokes all lie above them, the widest; on text, where they lie above
+// all strokes beneath the letters, the upper one, because a wider one's hid it (seen in 30.8.3 and 31.0.1, 2026-12-26).
 ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, bool want, bool group, double scale, double userLimit,
-                bool& changed, bool shape = false, bool letters = false) {
+                bool& changed, bool shape = false, bool letters = false, bool follow = false) {
     changed = false;
     Suite<AILiveEffectSuite> live(basic, kAILiveEffectSuite, kAILiveEffectVersion);
     Suite<AIDictionarySuite> dict(basic, kAIDictionarySuite, kAIDictionaryVersion);
@@ -3947,10 +3949,10 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     if (contents < 0 && !shape) return kNoErr;
     std::vector<AIParserPaintField> had;
     std::vector<std::pair<ai::int32, std::pair<AIReal, AIReal>>> hadKinds;
-    AIStrokeStyle widest{};
-    ai::uint32 widestAlign = kAIStrokeAlignmentCenter;   // a shape's; the stroke on type is Center
+    AIStrokeStyle lead{};
+    ai::uint32 leadAlign = kAIStrokeAlignmentCenter;   // a shape's; the stroke on type is Center
     AIFillStyle hadFill{};
-    bool have = false, filled = false, widestOpaque = true;
+    bool have = false, filled = false, leadOpaque = true;
     for (ai::int32 i = 0; i < n; ++i) {
         AIParserPaintField f = nullptr;
         if (s.parser.GetNthPaintField(p, i, &f) || !f) continue;
@@ -3970,22 +3972,22 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         s.parser.GetPaintFieldVisible(f, &visible);
         if (s.parser.IsFill(f) && visible && !s.parser.GetFill(f, &fill, &data) && fill.color.kind != kNoneColor) filled = true;
         if ((shape || i >= contents) && PaintingStroke(s.parser, f) && !s.parser.GetStroke(f, &stroke, &data) &&
-            (!have || stroke.width > widest.width)) {
-            widest = stroke;
+            (!have || (shape && stroke.width > lead.width))) {
+            lead = stroke;
             have = true;
-            widestAlign = shape ? FieldAlignment(basic, s, f) : kAIStrokeAlignmentCenter;
-            widestOpaque = s.parser.IsNormalOpaquePaintBlend(f) != 0;
+            leadAlign = shape ? FieldAlignment(basic, s, f) : kAIStrokeAlignmentCenter;
+            leadOpaque = s.parser.IsNormalOpaquePaintBlend(f) != 0;
         }
     }
     // A group's letters are filled by their own paths (outlined text whose stroke is the group's).
     if (!filled && shape) filled = ChildrenFilled(s, target);
-    if (want && (!have || widest.join != kAIMiterJoin || widest.dash.length > 0 || widest.color.kind == kGradient || widest.color.kind == kPattern ||
+    if (want && (!have || lead.join != kAIMiterJoin || lead.dash.length > 0 || lead.color.kind == kGradient || lead.color.kind == kPattern ||
                  (!filled && (shape || TextUnfilled(s, target))))) {
-        gTipGate = !have ? "no-stroke" : widest.join != kAIMiterJoin ? "join" : widest.dash.length > 0 ? "dashed" : !filled ? "unfilled" : "paint";
+        gTipGate = !have ? "no-stroke" : lead.join != kAIMiterJoin ? "join" : lead.dash.length > 0 ? "dashed" : !filled ? "unfilled" : "paint";
         want = false;
     }
-    if (want && (widestAlign == kAIStrokeAlignmentInside || !widestOpaque)) {
-        gTipGate = widestOpaque ? "inside" : "blend";
+    if (want && (leadAlign == kAIStrokeAlignmentInside || !leadOpaque)) {
+        gTipGate = leadOpaque ? "inside" : "blend";
         want = false;
     }
     if (want && RoundedByEffect(s, target)) {
@@ -3993,9 +3995,9 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
         want = false;
     }
     // As far as the stroke reaches outside the shape: its whole width when aligned Outside.
-    const AIReal reach = have ? static_cast<AIReal>((widestAlign == kAIStrokeAlignmentOutside ? widest.width : widest.width / 2) * scale) : 0;
+    const AIReal reach = have ? static_cast<AIReal>((leadAlign == kAIStrokeAlignmentOutside ? lead.width : lead.width / 2) * scale) : 0;
     // The user's limit: the text's, or a shape's own stroke's.
-    const AIReal limit = static_cast<AIReal>(userLimit > 1 ? userLimit : (have && widest.miterLimit > 1 ? widest.miterLimit : 4));
+    const AIReal limit = static_cast<AIReal>(userLimit > 1 ? userLimit : (have && lead.miterLimit > 1 ? lead.miterLimit : 4));
     std::vector<std::pair<ai::int32, std::pair<AIReal, AIReal>>> wanted;
     // Flat tips, the opt-in: one fill of StrokeMaster's own effect (kind 3, or 4 on a story group,
     // whose live text Outline Type outlines first) in place of the two.
@@ -4006,7 +4008,9 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     // limit got its whole point back so (a question raised with retest CC3, 2026-11-01). Outlined
     // letters (`letters`) get the round fill too with Trim glyph tips; another shape gets the
     // mitered fill only where it adds to its stroke.
-    if (want && reach > 0 && shape) {
+    if (want && reach > 0 && follow) {
+        for (const auto& k : hadKinds) wanted.push_back({k.first, {reach, k.second.second}});
+    } else if (want && reach > 0 && shape) {
         std::vector<ise_miter::Contour> cs;
         short targetType = kUnknownArt;
         s.art.GetArtType(target, &targetType);
@@ -4025,7 +4029,7 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
                                         : native_miter::ChooseLimitForOutline(cs, reach, limit, false, false, false, Switches().wholePoints,
                                                                                Switches().glyphTips).limit;
         if (open) gTipGate = "shape.open";
-        else if (letters || outer > widest.miterLimit + 1e-6) wanted.push_back({1, {reach, static_cast<AIReal>(outer)}});
+        else if (letters || outer > lead.miterLimit + 1e-6) wanted.push_back({1, {reach, static_cast<AIReal>(outer)}});
         else gTipGate = cs.empty() ? "shape.no-contours" : "shape.nothing-to-add";
         if (letters && !open && Switches().glyphTips) wanted.push_back({2, {reach, 0}});
     } else if (want && reach > 0 && flat) {
@@ -4041,8 +4045,8 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
             same = wanted[k].first == hadKinds[k].first && std::fabs(wanted[k].second.first - hadKinds[k].second.first) <= 1e-4 &&
                    (wanted[k].first == 2 || std::fabs(wanted[k].second.second - hadKinds[k].second.second) <= 1e-4);
         if (same && !had.empty())
-            same = !hadFill.overprint == !widest.overprint &&
-                   (SameSolid(hadFill.color, widest.color) || std::memcmp(&hadFill.color, &widest.color, sizeof hadFill.color) == 0);
+            same = !hadFill.overprint == !lead.overprint &&
+                   (SameSolid(hadFill.color, lead.color) || std::memcmp(&hadFill.color, &lead.color, sizeof hadFill.color) == 0);
         if (same) return kNoErr;
     }
     AILiveEffectHandle offset = nullptr, outline = nullptr;
@@ -4069,8 +4073,8 @@ ASErr TipFields(SPBasicSuite* basic, const FixSuites& s, AIArtHandle target, boo
     }
     for (const auto& w : wanted) {
         AIFillStyle band{};
-        band.color = widest.color;
-        band.overprint = widest.overprint;
+        band.color = lead.color;
+        band.overprint = lead.overprint;
         AIParserPaintField field = nullptr;
         if ((e = s.parser.NewPaintFieldFill(&band, false, nullptr, &field)) != kNoErr || !field) return e ? e : kOutOfMemoryErr;
         if ((e = s.parser.InsertNthPaintField(p, slot, field)) != kNoErr) { s.parser.DisposePaintField(field); return e; }
@@ -4207,27 +4211,24 @@ std::string GroupLimits(const FixSuites& s, AIArtHandle g) {
 
 // The fills drawn beneath a stroke (TipFields, CloseHolesField) cover its whole outline, so they still go with that stroke on
 // text and story groups that are otherwise left alone: a group whose stroke was taken off by hand looked as if nothing had
-// changed (seen in Illustrator 30.8.3, 2026-12-26). Only fills that are there are changed, and they keep their miter limit.
+// changed (seen in Illustrator 30.8.3, 2026-12-26). Only fills that are there are changed, and they stay of their
+// kinds and miter limits.
 void FollowHandStroke(SPBasicSuite* basic, const FixSuites& s, const AIDictionarySuite& dict, AIArtHandle item, bool group) {
     AIArtStyleHandle style = nullptr;
     AIStyleParser p = nullptr;
     if (s.styles.GetArtStyle(item, &style) || !style || s.parser.NewParser(&p) || !p) return;
     bool tips = false, holes = false, changed = false;
-    AIReal limit = 0;
     if (!s.parser.ParseStyle(p, style))
         for (ai::int32 i = 0, n = s.parser.CountPaintFields(p); i < n; ++i) {
             AIParserPaintField f = nullptr;
-            AIReal m = 0;
             if (s.parser.GetNthPaintField(p, i, &f) || !f) continue;
-            const ai::int32 kind = TipFieldKind(s.parser, dict, f, nullptr, &m);
-            if (kind && kind != 2) limit = m;   // the round one has none of its own
-            tips = tips || kind;
+            tips = tips || TipFieldKind(s.parser, dict, f, nullptr, nullptr);
             holes = holes || HoleField(s.parser, f);
         }
     s.parser.DisposeParser(p);
     const auto frames = RouteFrames(s.art, item);
     const double scale = frames.empty() ? 1 : FrameScale(s, frames[0]);
-    if (tips) TipFields(basic, s, item, true, group, scale, limit, changed);
+    if (tips) TipFields(basic, s, item, true, group, scale, 0, changed, false, false, true);
     if (holes) CloseHolesField(basic, s, item, true, scale, changed);
 }
 
