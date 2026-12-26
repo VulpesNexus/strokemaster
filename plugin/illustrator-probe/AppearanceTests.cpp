@@ -1062,7 +1062,9 @@ Story Typed(int index, const std::vector<int>& rooms, const std::function<void(i
 // The panel's Align Selection Outside, Align Selection Inside, and Restore Alignment, where Illustrator itself draws no alignment.
 // (Until 2026-12-27, Restore Alignment left the fills of the correction on text, and the other side was refused without a word.)
 void AlignSelection() {
-    struct Kind { const char* what; bool inside, exact; File draw; };   // inside: Inside is drawn for it; exact: Restore Alignment leaves no miter limit of the correction's
+    // inside: Inside is drawn for it. exact: Restore Alignment leaves no miter limit of the correction's. filled: with Close holes on, it leaves
+    // the fill, which reaches no farther than after a correction without an alignment.
+    struct Kind { const char* what; bool inside, exact; File draw; bool filled = false; };
     const auto thorn = [](double x, bool hair) {   // open at its foot, along all of it or by 4 pt; a point past the miter limit of 4
         std::vector<ise_miter::Pt> points = {{x, 0}, {x + 20, 120}, {x + 40, 0}};
         if (hair) points.push_back({x + 4, 0});
@@ -1076,8 +1078,14 @@ void AlignSelection() {
         Put(c, thorn(150, hair));
     };
     const auto other = [](Letter& l) { l.line.color.c.g.gray = static_cast<AIReal>(.8); };
+    const auto dashed = [](Field* f) { f->stroke.dash.length = 2; f->stroke.dash.array[0] = 12; f->stroke.dash.array[1] = 6; return f; };
+    const auto ring = [](Style* s) {   // as an outlined "O" is: a square with a square hole
+        Item* c = Put(page, Compound(s));
+        Put(c, Path({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, s));
+        Put(c, Path({{30, 30}, {30, 70}, {70, 70}, {70, 30}}, s));
+    };
     const std::vector<Kind> kinds = {
-        {"an open path", true, false, [&] { Item* i = thorn(0, false); i->style = StrokeOverFill(StrokeField(8, 4)); i->style->fields[1]->fill.color.kind = kNoneColor; Put(page, i); }},
+        {"an open path", true, false, [&] { Item* i = thorn(0, false); i->style = StrokeOverFill(StrokeField(8, 4)); i->style->fields[1]->fill.color.kind = kNoneColor; Put(page, i); }, true},
         {"a compound path open by more than the weight", false, false, [&] { compound(false); }},
         {"a compound path open by less than the weight", true, false, [&] { compound(true); }},
         {"text", true, true, [&] { Typed(1, {9}); }},
@@ -1096,9 +1104,9 @@ void AlignSelection() {
     const auto fresh = [&](const Kind& k) { Close(); Open(k.draw); Pulse(2); what = k.what; items = page->children; };
     const auto looks = [&] { std::string out; for (const Item* i : items) out += Look(i) + "\n"; return out; };
     const auto aligned = [&] { std::string out; for (Item* i : items) { const AlignRecord r = ReadAlignRecord(&basic, art, Handle(i)); out += r.as + std::to_string(r.side) + " " + std::to_string(r.weight) + "\n"; } return out; };
-    // `whole` false: but for the miter limits, and the fills of a correction that stays.
+    // `whole` false: but for the miter limits of a correction that stays.
     const auto is = [&](std::string now, std::string right, const char* why, bool whole = true) {
-        if (!whole) for (std::string* s : {&now, &right}) *s = std::regex_replace(*s, std::regex(" l[0-9.]+| mlim=[0-9.]+|fill [^;]*(StrokeMasterTipFill|close-holes)[^;]*; "), "");
+        if (!whole) for (std::string* s : {&now, &right}) *s = std::regex_replace(*s, std::regex(" l[0-9.]+| mlim=[0-9.]+"), "");
         if (now != right) std::cerr << what << ", " << why << ":\n" << now << "not\n" << right;
         Check(now == right, why);
     };
@@ -1120,7 +1128,7 @@ void AlignSelection() {
         fresh(k);
         const std::string usual = choose(kCorrect);
         fresh(k);
-        const std::string before = looks(), outside = choose(kOutside), noted = aligned();
+        const std::string before = looks(), outside = choose(kOutside), noted = aligned(), &restored = holes && k.filled ? usual : before;
         Check(outside != before, "Outside is drawn");
         is(choose(kOutside), outside, "Outside once more changes nothing");
         const std::string inside = choose(kInside);
@@ -1129,14 +1137,14 @@ void AlignSelection() {
         is(choose(kInside), inside, "Inside once more changes nothing");
         is(choose(kOutside), outside, "and Outside takes the place of Inside", false);
         is(aligned(), noted, "as if Inside had never been");
-        is(choose(kRestore), before, "Restore Alignment brings back what was there", k.exact);
-        is(choose(kRestore), before, "and once more changes nothing", k.exact);
+        is(choose(kRestore), restored, "Restore Alignment brings back what was there", k.exact);
+        is(choose(kRestore), restored, "and once more changes nothing", k.exact);
         for (Item* i : items) Check(ReadAlignRecord(&basic, art, Handle(i)).as.empty(), "with nothing noted of an alignment");
         if (k.exact) is(choose(kCorrect), usual, "and the next correction does what it does on new text");
         if (!k.inside) continue;
         fresh(k);
         is(choose(kInside), inside, "Inside after Outside is what it is at once", false);
-        is(choose(kRestore), before, "and Restore Alignment brings back what was there", k.exact);
+        is(choose(kRestore), restored, "and Restore Alignment brings back what was there", k.exact);
     }
     // Refused by Illustrator at any step of the way, the item is as it was, with the old alignment.
     sw = ai_settings::Settings{};
@@ -1170,16 +1178,20 @@ void AlignSelection() {
     // A ring, as an outlined "O" is: Illustrator draws both sides itself. The correction moves an Outside stroke beneath the fill, where an
     // Inside one would not show.
     {
-        fresh({"a ring", true, true, [&] {
-            Item* c = Put(page, Compound(StrokeOverFill(StrokeField(8, 4))));
-            Put(c, Path({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, c->style));
-            Put(c, Path({{30, 30}, {30, 70}, {70, 70}, {70, 30}}, c->style));
-        }});
+        fresh({"a ring", true, true, [&] { ring(StrokeOverFill(StrokeField(8, 4))); }});
         const std::string inside = choose(kInside), outside = choose(kOutside);
         Check(items[0]->style->fields[0]->isFill, "the Outside stroke of a ring goes beneath its fill");
         is(choose(kInside), inside, "Inside after Outside is above it again");
         is(choose(kOutside), outside, "and Outside goes beneath it as before");
     }
+    // A dashed Outside stroke that Dashed outside strokes had doubled is Outside again after Restore Alignment, and the fill of Close holes
+    // reaches as far as it does.
+    sw = ai_settings::Settings{};
+    sw.followEdits = false;
+    sw.outsideDashes = sw.closeHoles = true;
+    fresh({"a dashed square", true, true, [&] { Put(page, Path({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, StrokeOverFill(dashed(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside))))); }});
+    choose(kCorrect);
+    Check(choose(kRestore).find("CloseHolesReach=8 ") != std::string::npos, "the fill of Close holes stays beneath a stroke that is Outside again");
     Stop();
     strokeOptions = false;
     page = Group(true);

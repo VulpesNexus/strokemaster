@@ -6344,11 +6344,13 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
             // Outside again, but for a stroke with an open contour, for which Illustrator knows Center only. It takes Outside even so, drops it
             // when the command is over at the latest, and still within it shows the stroke again that an Inside had hidden (2026-12-27).
             std::vector<ise_miter::Contour> contours;
-            if (!Contours(s, art, contours) || std::all_of(contours.begin(), contours.end(), [](const auto& c) { return c.closed; }))
-                paintStyle->SetStrokeAlignment(art, kAIStrokeAlignmentOutside);
-            // The tip fills reach as far as the doubled stroke did: off, until the next correction.
+            const bool alignable = !Contours(s, art, contours) || std::all_of(contours.begin(), contours.end(), [](const auto& c) { return c.closed; });
+            if (alignable) paintStyle->SetStrokeAlignment(art, kAIStrokeAlignmentOutside);
+            // The tip fills reach as far as the doubled stroke did: off, until the next correction. The fill of Close holes does, too, which
+            // is right for a stroke that is Outside again.
             bool tipped = false;
             TipFields(basic, s, art, false, false, 1, 0, tipped, true);
+            if (!alignable) CloseHolesField(basic, s, art, false, 1, tipped);
         } else if (ar.as == "type-outside") {
             // The bottom stroke field back onto the characters at half its weight.
             AIArtStyleHandle style = nullptr;
