@@ -112,6 +112,7 @@ size_t edits = 1;                       // Illustrator's global time stamp: one 
 void Edited(Item* i) { i->stamp = ++edits; }
 // Illustrator refuses the change these count down to: a move, a change of characters, an appearance, a path's paint.
 int refuseMove = 0, refuseChars = 0, refuseStyle = 0, refusePaint = 0;
+int refuseDelete = 0;   // an entry of a dictionary taken off; -1, always
 bool longRuns = false;                  // a frame's runs go on into the next frame (seen to end with the frame, but not promised)
 bool refuseBlank = false;               // and changes of the characters of a frame without text (whether it does is not known)
 // It refuses any change of locked art too ("An art object must be unlocked before making changes to it": AIArt.h).
@@ -213,7 +214,11 @@ void SetUp() {
     dict.SetIntegerEntry = [](AIDictionaryRef d, AIDictKey k, ai::int32 v) -> AIErr { Value x; x.kind = 2; x.integer = v; Entry(d, k) = x; return 0; };
     dict.SetBooleanEntry = [](AIDictionaryRef d, AIDictKey k, AIBoolean v) -> AIErr { Value x; x.kind = 3; x.boolean = v != 0; Entry(d, k) = x; return 0; };
     dict.SetStringEntry = [](AIDictionaryRef d, AIDictKey k, const char* v) -> AIErr { Value x; x.kind = 4; x.text = v; Entry(d, k) = x; return 0; };
-    dict.DeleteEntry = [](AIDictionaryRef d, AIDictKey k) -> AIErr { As<Dict*>(d)->v.erase(KeyText(k)); return 0; };
+    dict.DeleteEntry = [](AIDictionaryRef d, AIDictKey k) -> AIErr {
+        if (refuseDelete < 0 || (refuseDelete > 0 && --refuseDelete == 0)) return 1;
+        As<Dict*>(d)->v.erase(KeyText(k));
+        return 0;
+    };
     dict.GetRealEntry = [](ConstAIDictionaryRef d, AIDictKey k, AIReal* v) -> AIErr { const auto* x = Find(d, k, 1); if (!x) return 1; *v = static_cast<AIReal>(x->real); return 0; };
     dict.GetIntegerEntry = [](ConstAIDictionaryRef d, AIDictKey k, ai::int32* v) -> AIErr { const auto* x = Find(d, k, 2); if (!x) return 1; *v = x->integer; return 0; };
     dict.GetBooleanEntry = [](ConstAIDictionaryRef d, AIDictKey k, AIBoolean* v) -> AIErr { const auto* x = Find(d, k, 3); if (!x) return 1; *v = x->boolean; return 0; };
@@ -1178,6 +1183,17 @@ void AlignSelection() {
         if (aligned() == noted) is(looks(), old, "a change that Illustrator refuses leaves the old alignment");
         else { is(aligned(), turnedNoted, "or it has the new one"); is(choose(to), turned, "as without the refusal", false); }
         if (!hit) break;
+    }
+    // The same when Illustrator does not take the note of the old alignment off, once or ever.
+    for (const Kind& k : kinds) for (int from : {kOutside, kInside}) for (int refuse : {1, -1}) {
+        if (!k.inside) continue;
+        fresh(k);
+        const std::string old = choose(from), noted = aligned();
+        refuseDelete = refuse;
+        for (Item* i : items) { Align(i, from == kOutside ? "inside" : "outside"); if (refuse > 0) refuseDelete = refuse; }
+        refuseDelete = 0;
+        is(looks(), old, "an alignment whose note stays is not turned");
+        is(aligned(), noted, "nor noted otherwise");
     }
     // Two letters given another stroke since: it stays, and so does the alignment.
     for (int from : {kOutside, kInside}) {

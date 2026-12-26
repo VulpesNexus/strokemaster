@@ -6545,6 +6545,7 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
         NativeAlignStats back;
         auto e = NativeAlignItem(basic, s, art, "restore", back);
         if (!e && back.refused) refuse(back.reasons.substr(0, back.reasons.find(' ')).c_str());
+        else if (!e && !ReadAlignRecord(basic, s.art, art).as.empty()) refuse("record");   // still noted, the next call would take this way again, without end
         if (!e && st.refused == refused) e = NativeAlignItem(basic, s, art, mode, st);
         if (!e && st.refused == refused) return kNoErr;
         if (const ASErr lost = s.styles.SetArtStyle(art, was)) return lost;
