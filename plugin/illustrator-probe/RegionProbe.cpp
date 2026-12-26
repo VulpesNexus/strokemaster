@@ -1131,14 +1131,16 @@ bool SameSolid(const AIColor& a, const AIColor& b) {
 // Two strokes the route takes for one: color, overprint, weight, cap, join, and dashes. The
 // miter limit is left out: native-fix gives each character its own, and sets the route's
 // stroke's afterward (review 2026-10-30: per-character limits had kept fixed frames off the
-// stroke route).
+// stroke route). Like colors, the weight of characters comes back from a file rounded, and an appearance's does not: 1 mm is
+// 2.83465 pt here and 2.8346457 there (seen in 30.8.3 and 31.0.1, 2026-12-26).
 bool SameStroke(const AIStrokeStyle& a, const AIStrokeStyle& b) {
-    if (!SameSolid(a.color, b.color) || !a.overprint != !b.overprint || a.width != b.width || a.cap != b.cap ||
+    const auto close = [](double x, double y) { return std::fabs(x - y) <= 1e-4; };
+    if (!SameSolid(a.color, b.color) || !a.overprint != !b.overprint || !close(a.width, b.width) || a.cap != b.cap ||
         a.join != b.join || a.dash.length != b.dash.length ||
-        (a.dash.length && a.dash.offset != b.dash.offset))
+        (a.dash.length && !close(a.dash.offset, b.dash.offset)))
         return false;
     for (ai::int16 i = 0; i < a.dash.length && i < kMaxDashComponents; ++i)
-        if (a.dash.array[i] != b.dash.array[i]) return false;
+        if (!close(a.dash.array[i], b.dash.array[i])) return false;
     return true;
 }
 

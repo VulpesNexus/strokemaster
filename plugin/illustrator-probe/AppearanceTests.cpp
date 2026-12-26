@@ -2685,17 +2685,46 @@ int main() {
             Check(SettleFlow(rs, {Handle(s.frames[1])}).empty() && edits > edited && std::all_of(letters.begin() + 20, letters.end(), [](const Letter& l) { return !l.stroke && l.fillFirst; }),
                   "a style's stroke that was tried leaves the characters as they were");
         }
-        // 22: a file holds the colors of characters with five decimals, those of appearances in full.
+        // 22: a file holds the colors and weights of characters with five decimals (1 mm as 2.83465 pt, read in 30.8.3 and
+        // 31.0.1), those of appearances in full. Dashes are taken to be held as weights are; nobody has read them.
+        const auto saved = [](Story& s) {
+            const auto five = [](auto& v) { v = static_cast<std::decay_t<decltype(v)>>(std::round(v * 1e5) / 1e5); };
+            for (Letter& l : s.frames[0]->words->text) { five(l.line.color.c.g.gray); five(l.line.width); for (auto& d : l.line.dash.array) five(d); five(l.line.dash.offset); }
+            const std::vector<Item*> all = page->children;
+            page = Group(true);
+            for (Item* i : all) Put(page, i);
+            Tick();
+        };
+        const auto millimeters = [](Story& s, bool dashed) {
+            for (Letter& l : s.frames[0]->words->text) { l.line.width = static_cast<AIReal>(72 / 25.4); if (dashed) { l.line.dash.length = 1; l.line.dash.array[0] = l.line.dash.offset = l.line.width; } }
+        };
+        for (bool dashed : {false, true}) {
+            start();
+            Story s = Flowing(1, 0, 60, {10, 20});
+            millimeters(s, dashed);
+            Tick();
+            Tick();
+            saved(s);
+            Further(s, 100);
+            Tick();
+            is(s, "1 1 1", "[1 1 1]", "a stroke of 1 mm is the same after saving: a further frame joins the group");
+            start();
+            s = Flowing(1, 0, 60, {10, 100});
+            millimeters(s, dashed);
+            Tick();
+            Tick();
+            saved(s);
+            for (int i = 5; i < 9; ++i) s.frames[0]->words->text[static_cast<size_t>(i)].stroke = true;
+            Edited(s.frames[0]);
+            Tick();
+            is(s, "1 1", "[1 1]", "and letters that bring it into a corrected frame do not have it twice");
+        }
         for (bool grouped : {false, true}) {
             start();
             Story s = Flowing(1, 0, 60, grouped ? std::vector<int>{10, 100} : std::vector<int>{10}, 30 / 255.);
             Tick();
             Tick();
-            for (Letter& l : s.frames[0]->words->text) l.line.color.c.g.gray = static_cast<AIReal>(std::round(l.line.color.c.g.gray * 1e5) / 1e5);
-            const std::vector<Item*> saved = page->children;
-            page = Group(true);
-            for (Item* i : saved) Put(page, i);
-            Tick();
+            saved(s);
             if (grouped) TakeApart(s.frames[0]->parent); else Further(s, 100);
             Tick();
             same(s, "1 1", "[1 1]", "which is no other stroke");
