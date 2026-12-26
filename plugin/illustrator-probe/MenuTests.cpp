@@ -129,6 +129,8 @@ int main() {
     auto& sw = region_probe::Switches();
     Check(sw == d, "without a file, the switches are the defaults");
     for (size_t i = 0; i < n; ++i) Check(Named(keys[i].name)->checked == d.*(keys[i].field), "a switch is checked while it is on");
+    Check(!sw.followEdits && !Named("follow_edits")->checked && Named("follow_edits")->enabled && !Named("open_documents")->enabled,
+          "Correct automatically is off at first");
     ai_settings::Settings all;
     for (size_t i = 0; i < n; ++i) all.*(keys[i].field) = true;
     sw = all;
@@ -158,8 +160,10 @@ int main() {
     Choose("enabled");
     for (const char* what : {"correct", "align-outside", "align-inside", "align-restore"}) Choose(what);
     Check(!State().correctPending && !State().alignPending, "with StrokeMaster off, nothing is queued");
+    Check(sw.followEdits && ai_settings::Load().followEdits, "Correct automatically stays on once it was turned on, for the next sessions, too");
     Choose("restore");
-    Check(sw == d && ai_settings::Load() == d && Named("correct")->enabled && !Named("text_stories")->checked, "Restore Defaults restores them all");
+    Check(sw == d && ai_settings::Load() == d && Named("correct")->enabled && !Named("text_stories")->checked && !Named("follow_edits")->checked,
+          "Restore Defaults restores them all, and turns Correct automatically off again");
     Named("enabled")->checked = false;
     Send(kSelectorAIUpdateMenuItem, Named("enabled"));
     Check(Named("enabled")->checked, "an update shows the switches as they are");

@@ -948,6 +948,7 @@ bool Near(double a, double b, double by = 1e-3) { return std::fabs(a - b) <= by;
 // In this namespace, because Apple's headers have a Handle and a Style of their own.
 void All() {
     _putenv_s("STROKEMASTER_SETTINGS", "no-such-file");   // the defaults, never this machine's switches
+    Switches().followEdits = true;                        // and as the panel has it: with the menu, it is off at first
     SetUp();
     // The imitation says of a character's stroke what Illustrator 30.8.3 and 31.0.1 said on 2026-12-26.
     {
@@ -3051,7 +3052,7 @@ void All() {
         const auto begin = [&](bool openDocuments, bool withList = true, bool withNotifiers = true) {
             if (globals) Stop();
             sw = ai_settings::Settings{};
-            sw.textStories = true;
+            sw.followEdits = sw.textStories = true;
             sw.openDocuments = openDocuments;
             Start(withList, withNotifiers);
         };

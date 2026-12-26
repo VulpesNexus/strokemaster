@@ -284,10 +284,10 @@ int main(){
         {
             ai_settings::Settings d;
             Check(d.enabled&&d.textBehind&&d.textStory&&!d.textStories&&d.textMiter&&d.wholePoints&&d.glyphTips&&
-                  d.overlaps&&d.patternPoints&&!d.outsideDashes&&d.followEdits,"switch defaults");
+                  d.overlaps&&d.patternPoints&&!d.outsideDashes&&d.followEdits==ai_settings::kFollowEditsAtFirst,"switch defaults");
             ai_settings::Settings s;
             ai_settings::Parse("text_stories=1\r\nglyph_tips=0\nbogus=1\nfollow_edits=x\noutside_dashes=1",s);
-            Check(s.textStories&&!s.glyphTips&&s.outsideDashes&&s.followEdits,"parse: known keys set, unknown and malformed skipped");
+            Check(s.textStories&&!s.glyphTips&&s.outsideDashes&&s.followEdits==d.followEdits,"parse: known keys set, unknown and malformed skipped");
             ai_settings::Settings r;
             ai_settings::Parse(ai_settings::Format(s).c_str(),r);
             Check(r==s,"format and parse round-trip");

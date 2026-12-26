@@ -33,6 +33,14 @@
 
 namespace ai_settings {
 
+// Whether Correct automatically is on where there is no file of switches yet, and after Restore Defaults. Off with the menu: that
+// is a first trial on macOS, and it changes no document until it is asked to.
+#ifdef STROKEMASTER_MENU
+constexpr bool kFollowEditsAtFirst = false;
+#else
+constexpr bool kFollowEditsAtFirst = true;
+#endif
+
 struct Settings {
     bool enabled = true;          // StrokeMaster switch: off, Correct Selection is disabled and edits are not followed
     // The panel's sections by what each switch corrects (chosen on 2026-10-31). Stacking:
@@ -59,7 +67,7 @@ struct Settings {
     bool overlaps = true;         // overlapping contours: one outline (fill above, Pathfinder Add)
     bool closeHoles = false;      // every hole a text stroke's outline encloses filled (opt-in, chosen on 2026-10-31)
     // Edits, Illustrator only
-    bool followEdits = true;      // Correct automatically: new and edited art, and the re-fix (region-prep-31)
+    bool followEdits = kFollowEditsAtFirst;   // Correct automatically: new and edited art, and the re-fix (region-prep-31)
     bool openDocuments = false;   // ... and every document as it opens (opt-in, chosen on 2026-10-31)
 
     bool operator==(const Settings& o) const { return std::memcmp(this, &o, sizeof *this) == 0; }
