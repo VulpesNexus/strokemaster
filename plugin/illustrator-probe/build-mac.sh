@@ -175,10 +175,12 @@ tell() {     # <suites>: what each one said, for each processor
         done
     done
 }
+# Each in a folder of its own, for its temporary files, too: a suite runs for both processors at the same time.
+alone() { mkdir -p "$1" && cd "$1" && shift && TMPDIR=$PWD "$@"; }
 to_run=$host_suites
 [ -n "$taken" ] || to_run="$host_suites $core_suites"
 for t in $to_run; do
-    for arch in $runs; do start "$t-$arch-run" arch "-$arch" "$out/tests/$t.$arch"; done
+    for arch in $runs; do start "$t-$arch-run" alone "$out/tests/$t-$arch" arch "-$arch" "$out/tests/$t.$arch"; done
 done
 finish "fails"
 if [ -n "$taken" ]; then cp "$CORES_FROM/cores.txt" "$out/cores.txt"; else { echo "$key"; tell $core_suites; } > "$out/cores.txt"; fi
