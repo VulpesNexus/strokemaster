@@ -184,6 +184,9 @@ for t in $to_run; do
 done
 finish "fails"
 if [ -n "$taken" ]; then cp "$CORES_FROM/cores.txt" "$out/cores.txt"; else { echo "$key"; tell $core_suites; } > "$out/cores.txt"; fi
+for arch in $archs; do
+    [ "$(grep -c "^-- $arch " "$out/cores.txt")" = "$(echo $core_suites | wc -w | tr -d ' ')" ] || die "the record of the suites without Adobe's SDK is not complete for $arch"
+done
 echo "Those without Adobe's SDK${taken:+, taken from the build in $taken (same commit, compiler, and machine)}:"
 sed 1d "$out/cores.txt"
 echo "Those that imitate Illustrator:"
