@@ -3956,10 +3956,11 @@ bool OpenOrPartlyHidden(const FixSuites& s, AIArtHandle art, bool open = true, i
         return !s.path.GetPathSegmentCount(art, &count) && count > 1 && !s.path.GetPathClosed(art, &closed) && !closed;
     }
     AIArtHandle child = nullptr;
-    if (type == kCompoundPathArt || type == kGroupArt)
+    if (type == kCompoundPathArt || type == kGroupArt) {
         for (s.art.GetArtFirstChild(art, &child); child;)
             if (OpenOrPartlyHidden(s, child, open, depth + 1)) return true;
             else if (s.art.GetArtSibling(child, &child)) break;
+    }
     return false;
 }
 
