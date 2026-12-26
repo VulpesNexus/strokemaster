@@ -152,6 +152,7 @@ std::vector<Document> opened;                       // the active one first
 std::vector<char*> closedHandles;
 std::vector<std::string> wanted;                    // the notifiers the plugin asked for
 bool listed = false, notifies = false;              // the two suites are there
+bool typingNow = false, noDocument = false;         // text has the focus, and GetDocument fails for a moment (seen after a Revert)
 void* globals = nullptr;                            // the plugin's, once it was started
 int undoSteps = 0;                                  // undo steps asked for (AIUndoSuite::SetKind)
 
@@ -534,7 +535,7 @@ void SetUp() {
         return 0;
     };
     document.GetDocument = [](AIDocumentHandle* d) -> AIErr {
-        *d = !globals ? As<AIDocumentHandle>(page) : opened.empty() ? nullptr : As<AIDocumentHandle>(opened[0].handle);
+        *d = !globals ? As<AIDocumentHandle>(page) : opened.empty() || noDocument ? nullptr : As<AIDocumentHandle>(opened[0].handle);
         return *d ? 0 : 1;
     };
     documentList.Count = [](ai::int32* n) -> AIErr { *n = static_cast<ai::int32>(opened.size()); return 0; };
@@ -553,7 +554,7 @@ void SetUp() {
     live.AddLiveEffect = [](AILiveEffectData* d, AILiveEffectHandle* h) -> AIErr { *h = As<AILiveEffectHandle>(Name(d->name)); return 0; };
     basic.AllocateBlock = [](size_t size, void** o) -> SPErr { *o = std::malloc(size); return 0; };
     basic.FreeBlock = [](void* b) -> SPErr { std::free(b); return 0; };
-    document.HasTextFocus = [](AIBoolean* typing) -> AIErr { *typing = false; return 0; };
+    document.HasTextFocus = [](AIBoolean* typing) -> AIErr { *typing = typingNow; return 0; };
     document.RedrawDocument = []() -> AIErr { return 0; };
     undo.CountTransactions = [](ai::int32* past, ai::int32* future) -> AIErr { *past = *future = 0; return 0; };
     undo.SetKind = [](ai::int32) -> AIErr { ++undoSteps; return 0; };
@@ -567,7 +568,7 @@ void SetUp() {
         };
         for (Item* c : page->children) walk(walk, c);
         *count = static_cast<ai::int32>(found->size());
-        *o = new AIArtHandle*(found->data());
+        *o = found->empty() ? nullptr : new AIArtHandle*(found->data());
         return 0;
     };
     matching.GetSelectedArt = [](AIArtHandle*** o, ai::int32* count) -> AIErr {
@@ -3156,6 +3157,84 @@ int main() {
             Pulse(ticks);
             Open(corrected);
             untouched(joined, "nor when nothing was open meanwhile");
+        }
+        // Back in a document of corrected text. The first edit there is followed, and so is one made before the document was left,
+        // before a tick or while its text had the focus. The time stamp stands still while documents are only looked at (seen on
+        // 2026-12-26), and to look at them changes nothing.
+        for (bool all : {false, true}) for (bool list : {true, false}) for (int way = 0; way < 4; ++way) {
+            begin(all, list);
+            Open(corrected);
+            const std::vector<Story> mine = s;
+            Item* const first = page;
+            Pulse(2);
+            Open(corrected);
+            Item* const second = page;
+            Pulse(2);
+            const auto look = [&] {
+                if (way == 3) { noDocument = true; Pulse(); noDocument = false; }   // the document that was active stays so
+                else for (Item* p : {second, first}) { Activate(p); Pulse(way); }   // 0: there and back between two ticks
+            };
+            Activate(first);
+            Pulse(2);
+            for (Item* p : {second, first, second, first}) { Activate(p); untouched(joined, "corrected text that is only looked at"); }
+            const auto out = [&](size_t i) { art.ReorderArt(Handle(mine[i].frames[1]), kPlaceAbove, Handle(page->children[0])); Edited(mine[i].frames[1]); };
+            const auto regrouped = [&](const char* what) {
+                Check(mine[0].frames[1]->parent == mine[0].frames[0]->parent && mine[1].frames[1]->parent == mine[1].frames[0]->parent && Stroked(mine[0].frames[1]) && Stroked(mine[1].frames[1]), what);
+                untouched(Tree().c_str(), what);
+            };
+            look();
+            out(1);
+            Pulse(2);
+            regrouped("the first edit after coming back to a document is followed");
+            out(0);
+            look();
+            Pulse(2);
+            regrouped("an edit just before a document was left is followed when it is active again");
+            typingNow = true;
+            Pulse(2);
+            out(1);
+            Pulse(2);
+            typingNow = false;
+            look();
+            Pulse(2);
+            regrouped("and so is one made while text had the focus");
+            look();
+            typingNow = true;
+            Pulse();
+            out(0);
+            Pulse(2);
+            typingNow = false;
+            Pulse(2);
+            regrouped("and one made while text had it from the moment of coming back");
+        }
+        // One look at a document that one comes back to is enough, an empty one included.
+        for (const File& file : {corrected, File([] {})}) {
+            begin(false);
+            Open(file);
+            Item* const first = page;
+            Pulse(2);
+            Open(file);
+            Item* const second = page;
+            Pulse(2);
+            for (Item* p : {first, second, first}) { Activate(p); Pulse(2); }
+            const auto scans = Started().refix.scans;
+            Pulse(5);
+            Check(Started().refix.scans == scans, "a tick with nothing to do does not look at the art");
+            s = {Flowing(3, 3000, 30, {10, 100}), Flowing(4, 3030, 30, {10, 100})};   // corrected text pasted: its art is new
+            Press(s);
+            untouched(first->children.size() == 1 ? "[4 4 3 3]" : "[4 4 3 3] [2 2 1 1]", "corrected text pasted after coming back is taken as it is");
+        }
+        // Only Closed tells that a document was closed.
+        begin(true);
+        Open(corrected);
+        Pulse(2);
+        TakeApart(page->children[0]);
+        Pulse(2);
+        {
+            const std::string before = Tree();
+            wanted.push_back(kAIDocumentSavedNotifier);
+            Tell(kAIDocumentSavedNotifier, opened[0].handle);
+            untouched(before.c_str(), "another notifier forgets no document");
         }
         // Without the document list, or without notifiers, documents with handles of their own are told apart as before.
         for (bool list : {true, false}) {
