@@ -6780,8 +6780,12 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
         // Stroke panel does through the re-fix (retest W2, 2026-10-31: Align Selection Outside
         // after Inside lost its whole-point dashes).
         const auto& sw = Switches();
-        if (outside && style.stroke.dash.length > 0 && sw.wholePoints && sw.patternPoints && sw.outsideDashes)
-            return NativeAlignItem(basic, s, art, "dashes", st);
+        if (outside && style.stroke.dash.length > 0 && sw.wholePoints && sw.patternPoints && sw.outsideDashes) {
+            NativeAlignStats own;   // where only the option is refused, the stroke is Outside all the same
+            const ASErr e = NativeAlignItem(basic, s, art, "dashes", own);
+            st.doubled += own.doubled;
+            return e;
+        }
         return kNoErr;
     }
     if (type == kCompoundPathArt) {

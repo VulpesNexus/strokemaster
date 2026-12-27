@@ -1252,6 +1252,23 @@ void AlignSelection() {
             }
         }
     }
+    // A dashed path without a fill, aligned Inside and then joined: Dashed outside strokes needs a fill, but Illustrator draws the Outside.
+    {
+        sw = ai_settings::Settings{};
+        sw.outsideDashes = true;
+        fresh({"a dashed path joined since", true, true, [&] { kinds[0].draw(); dashed(page->children[0]->style->fields[0]); }});
+        choose(kInside);
+        Check(!ReadAlignRecord(&basic, art, Handle(items[0])).as.empty(), "an open dashed path is drawn Inside");
+        items[0]->closed = true;
+        Edited(items[0]);
+        Pulse(2);
+        const NativeAlignStats st = Align(items[0], "outside");
+        Check(st.native == 1 && st.refused == 0, "Outside of a closed path is not refused where only the option for its dashes is");
+        Check(ReadAlignment(&basic, suites, Handle(items[0])) == kAIStrokeAlignmentOutside && ReadAlignRecord(&basic, art, Handle(items[0])).as.empty(), "and Illustrator draws it");
+        fresh({"a dashed ring", true, true, [&] { ring(StrokeOverFill(dashed(StrokeField(8, 4)))); }});
+        const NativeAlignStats both = Align(items[0], "outside");
+        Check(both.native == 1 && both.doubled == 1 && both.refused == 0, "with a fill, the option doubles the stroke, too");
+    }
     // A miter limit set by hand takes a ring out of automatic correction. That its fill was moved is still known, also after Correct Selection.
     for (bool again : {false, true}) for (bool dash : {false, true}) {
         sw = ai_settings::Settings{};
