@@ -108,7 +108,7 @@ Most switches carry the same names as in InDesign and fix the same defects ([exa
 
 The InDesign switches for shapes, inside strokes, open paths, corner effects, opacity, and one outline per word have no Illustrator counterpart.
 
-The panel menu holds *Restore Defaults*, *Align Selection Outside*, *Align Selection Inside*, *Restore Alignment*, and *About StrokeMaster*. The switches are kept in *%APPDATA%\StrokeMaster\settings-illustrator.txt*. Read [what to know](WHAT_TO_KNOW.md#illustrator) first: this plugin changes the document.
+The panel menu holds *Restore Defaults*, *Align Selection Outside*, *Align Selection Inside*, *Restore Alignment*, and *About StrokeMaster*. The switches are kept in *%APPDATA%\StrokeMaster\settings-illustrator.txt*. Read [what to know](WHAT_TO_KNOW.md#illustrator) first: this plugin changes the document. On text that is already corrected, the alignment commands do little; what works instead is [there, too](WHAT_TO_KNOW.md#illustrator).
 
 ## Installing the scripts
 
