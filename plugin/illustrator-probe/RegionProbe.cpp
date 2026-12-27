@@ -1573,6 +1573,7 @@ bool InRoutedStory(const RouteSuites& s, AIArtHandle frame);   // below
 struct FixRecord;
 bool Released(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item);   // below
 bool Marked(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item, FixRecord* rec);   // below
+bool StrokedByAlignment(const RouteSuites& s, AIArtHandle frame);   // below
 
 // The stroke that a stroke route wrote on this frame or story group.
 bool RouteStroke(const RouteSuites& s, AIArtHandle routed, const std::string& sig, AIStrokeStyle& out) {
@@ -1732,7 +1733,8 @@ bool InRoutedStory(const RouteSuites& s, AIArtHandle frame) {
 // the stroke back (2026-12-25). So, for each of `frames`:
 //   not covered: characters whose stroke is off, but still set (KeptStroke) and one that the story shows elsewhere, under
 //                a route or on characters, or that of the group the frame was in (kGroupStroke), get it back, and the
-//                frame is corrected like any other from here;
+//                frame is corrected like any other from here. Not where an alignment of the commands draws their stroke: beside
+//                a letter pasted in with it, or another frame that has it, they were stroked twice (2026-12-27);
 //   covered:     characters that bring the route's own stroke with them give it up, or it would be drawn twice.
 // Every other character is left as it is, those without a stroke by choice or from the start among them. So are frames that
 // are released, locked, or hidden, and one whose route's stroke was taken off or changed by hand (kHandStroke).
@@ -1790,7 +1792,7 @@ std::vector<AIArtHandle> SettleFlow(const RouteSuites& s, const std::vector<AIAr
                 if (has.strokePaint && one(has.stroke) == shown.end()) shown.push_back({has.stroke, nullptr});
             });
         for (AIArtHandle f : open) {
-            if (!free(f)) continue;
+            if (!free(f) || StrokedByAlignment(s, f)) continue;
             // FillFirst as the frame has it: off where the characters keep their strokes; on again where a stroke route
             // had turned it off.
             const bool behindFills = ReadRouteRecord(s.art, s.dict, f) == kRouteFillFirst;
@@ -2733,6 +2735,12 @@ AlignRecord ReadAlignRecord(SPBasicSuite* basic, const AIArtSuite& art, AIArtHan
     if (!dict->GetBooleanEntry(d, dict->Key(kAlignDashes), &byDashes)) r.dashes = byDashes;
     dict->Release(d);
     return r;
+}
+
+// Whether an alignment of the commands draws the stroke of a text, whose characters have theirs off for it.
+bool StrokedByAlignment(const RouteSuites& s, AIArtHandle frame) {
+    const std::string as = ReadAlignRecord(s.basic, s.art, frame).as;
+    return as == "type-offset" || (as == "type-outside" && HasPaintingStroke(s.styles, s.parser, frame));
 }
 
 bool WriteAlignRecord(SPBasicSuite* basic, const AIArtSuite& art, AIArtHandle item, const AlignRecord& r) {

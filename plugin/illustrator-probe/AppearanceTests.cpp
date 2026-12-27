@@ -1257,6 +1257,58 @@ void AlignSelection() {
     fresh({"a dashed square", true, true, [&] { Put(page, Path({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, StrokeOverFill(dashed(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside))))); }});
     choose(kCorrect);
     Check(choose(kRestore).find("CloseHolesReach=8 ") != std::string::npos, "the fill of Close holes stays beneath a stroke that is Outside again");
+    // Aligned text, whose letters have their strokes off for it: a letter with the same stroke pasted in, or another frame of the story that
+    // still has it, does not give it back to them (automatic correction and Correct Selection did, in 1.2.2, too).
+    for (int side : {kOutside, kInside}) for (bool story : {false, true}) for (bool button : {false, true}) {
+        sw = ai_settings::Settings{};
+        sw.followEdits = false;
+        fresh({"aligned text", true, true, [&] { story ? Typed(1, {3, 9}) : Typed(1, {9}); }});
+        const auto all = items;
+        items = {*std::max_element(all.begin(), all.end(), [](const Item* a, const Item* b) { return Extent(const_cast<Item*>(a)).from > Extent(const_cast<Item*>(b)).from; })};
+        Item* const one = items[0];
+        const Letter same = one->words->text[0];
+        choose(side);
+        const std::string drawn = Look(one).substr(0, Look(one).find('|'));
+        if (!story) { one->words->text.push_back(same); one->room = 9; }
+        sw.followEdits = !button;
+        for (Item* i : all) Edited(i);
+        if (button) { items = all; choose(kCorrect); } else Pulse(2);
+        const auto letters = Letters(Extent(one));
+        Check(std::none_of(letters.begin(), letters.end() - (story ? 0 : 1), [](const Letter& l) { return l.stroke; }), "the letters of aligned text get no stroke of their own back");
+        Check(Look(one).substr(0, Look(one).find('|')) == drawn, "and what draws the alignment stays");
+    }
+    // Aligned on its letters, which have strokes of two colors, a frame draws no other: letters that flow into it need theirs.
+    {
+        sw = ai_settings::Settings{};
+        sw.textStory = false;
+        fresh({"a frame with strokes of two colors before one with one", true, true, [&] { Typed(1, {3, 9}, [&](int i, Letter& l) { if (i == 2) other(l); }); }});
+        for (Item* i : items) Edited(i);
+        Pulse(2);
+        const auto all = items;
+        items = {*std::max_element(all.begin(), all.end(), [](const Item* a, const Item* b) { return Extent(const_cast<Item*>(a)).from > Extent(const_cast<Item*>(b)).from; })};
+        choose(kOutside);
+        Check(ReadAlignRecord(&basic, art, Handle(items[0])).as == "type-chars", "the letters themselves are aligned");
+        Resize(items[0], 5);
+        Pulse(2);
+        const auto letters = Letters(Extent(items[0]));
+        Check(letters.size() == 5 && std::all_of(letters.begin(), letters.end(), [](const Letter& l) { return l.stroke; }), "letters that flow into a frame aligned on its letters get their stroke back");
+    }
+    // Nor does an alignment draw the stroke once it was taken off the object by hand: then the letters get theirs back as before.
+    {
+        sw = ai_settings::Settings{};
+        sw.followEdits = false;
+        fresh(kinds[3]);
+        choose(kOutside);
+        StrokeOffByHand(items[0]);
+        sw.followEdits = true;
+        Pulse(2);
+        auto& words = items[0]->words->text;
+        words.push_back(words[0]);
+        words.back().stroke = true;
+        Edited(items[0]);
+        Pulse(2);
+        Check(Painted(items[0]) == "1", "beside a letter that shows it");
+    }
     Stop();
     strokeOptions = false;
     page = Group(true);
