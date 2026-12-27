@@ -3,6 +3,7 @@
 - [What to know](WHAT_TO_KNOW.md): what each plugin does to documents, and its limits
 - [What each switch fixes](FEATURES.md): one example per switch, off and on
 - [Using StrokeMaster](USING_STROKEMASTER.md): workflow, installation, and the InDesign scripts
+- [Release notes for 1.2.3](RELEASE_1.2.3.md): Illustrator
 - [Release notes for 1.2.2](RELEASE_1.2.2.md): Illustrator
 - [Release notes for 1.2.1](RELEASE_1.2.1.md): InDesign
 - [Release notes for 1.2.0](RELEASE_1.2.0.md): Illustrator and InDesign
@@ -50,6 +51,7 @@ Working records, kept as evidence. Each describes the build and the day it was w
 - [The panel, 2026-10-30](ILLUSTRATOR_PANEL_2026-10-30.md)
 - [Hand tests, 2026-10-30](ILLUSTRATOR_HAND_TESTS_2026-10-30.md)
 - [Certification of 1.2.2, 2026-12-25](ILLUSTRATOR_CERTIFICATION_1.2.2_2026-12-25.md): a build that was not released, what its successors correct, and the released build
+- [Certification of 1.2.3, 2026-12-27](ILLUSTRATOR_CERTIFICATION_1.2.3_2026-12-27.md): the alignment commands, and a comparison of everything else with 1.2.2
 
 ### Geometry of joins and outlines
 

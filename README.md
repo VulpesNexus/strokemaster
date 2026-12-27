@@ -8,12 +8,14 @@ Four separate Windows x64 downloads, one per program and year:
 
 | Plugin | Version | Download | Tested host |
 | --- | --- | --- | --- |
-| Illustrator 2026 | 1.2.2 | [StrokeMaster-1.2.2-Illustrator-2026-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.2/StrokeMaster-1.2.2-Illustrator-2026-Windows-x64.zip) | Illustrator 2026, 30.8.3 |
-| Illustrator 2027 | 1.2.2 | [StrokeMaster-1.2.2-Illustrator-2027-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.2/StrokeMaster-1.2.2-Illustrator-2027-Windows-x64.zip) | Illustrator 2027, 31.0.1 |
+| Illustrator 2026 | 1.2.3 | [StrokeMaster-1.2.3-Illustrator-2026-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.3/StrokeMaster-1.2.3-Illustrator-2026-Windows-x64.zip) | Illustrator 2026, 30.8.3 |
+| Illustrator 2027 | 1.2.3 | [StrokeMaster-1.2.3-Illustrator-2027-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.3/StrokeMaster-1.2.3-Illustrator-2027-Windows-x64.zip) | Illustrator 2027, 31.0.1 |
 | InDesign 2026, including its panel | 1.2.1 | [StrokeMaster-1.2.1-InDesign-2026-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.1/StrokeMaster-1.2.1-InDesign-2026-Windows-x64.zip) | InDesign 2026, 21.6.1 |
 | InDesign 2027, including its panel | 1.2.1 | [StrokeMaster-1.2.1-InDesign-2027-Windows-x64.zip](https://github.com/VulpesNexus/strokemaster/releases/download/v1.2.1/StrokeMaster-1.2.1-InDesign-2027-Windows-x64.zip) | InDesign 2027, 22.0.1 |
 
-Take the archive that names your program and its year; with both years installed, each gets its own. The two editions of a plugin are the same program, built against each year's SDK. The Illustrator archives are in [release 1.2.2](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.2), which updates that plugin only; the InDesign archives are in [release 1.2.1](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.1).
+Take the archive that names your program and its year; with both years installed, each gets its own. The two editions of a plugin are the same program, built against each year's SDK. The Illustrator archives are in [release 1.2.3](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.3), which updates that plugin only; the InDesign archives are in [release 1.2.1](https://github.com/VulpesNexus/strokemaster/releases/tag/v1.2.1).
+
+**Fixed in the Illustrator plugin 1.2.3:** with 1.2.2, *Restore Alignment* could leave a thicker outline on text that was aligned before it was corrected, and *Align Selection Inside* after *Outside* did nothing on such text and made the stroke of a ring disappear ([all changes](docs/RELEASE_1.2.3.md)).
 
 **Fixed in the Illustrator plugin 1.2.2:** 1.2.0 could add wrong fills to outlined text: square corners behind a Round or Bevel join, a band of color outside an Inside stroke, and an opaque fill beneath a semi-transparent stroke. Text that flowed from a corrected frame into another one lost its stroke, and a document that was only opened could be corrected. Documents corrected with 1.2.0 are repaired at the next edit or with *Correct Selection* ([all changes](docs/RELEASE_1.2.2.md)).
 
@@ -46,7 +48,7 @@ Start with a copy of your document and enable the corrections you need. Hover ov
 
 **InDesign changes viewing and exports, not the document's contents.** Corrections require the plugin on the viewing machine. Send a PDF exported with StrokeMaster when a recipient does not have it installed. Panel settings apply to all open documents.
 
-For workflows and optional InDesign scripts, see the [usage guide](docs/USING_STROKEMASTER.md). The release notes for [1.2.2](docs/RELEASE_1.2.2.md) (Illustrator), [1.2.1](docs/RELEASE_1.2.1.md) (InDesign), and [1.2.0](docs/RELEASE_1.2.0.md) cover the fixes and remaining limitations, including the development InDesign prefix.
+For workflows and optional InDesign scripts, see the [usage guide](docs/USING_STROKEMASTER.md). The release notes for [1.2.3](docs/RELEASE_1.2.3.md) and [1.2.2](docs/RELEASE_1.2.2.md) (Illustrator), [1.2.1](docs/RELEASE_1.2.1.md) (InDesign), and [1.2.0](docs/RELEASE_1.2.0.md) cover the fixes and remaining limitations, including the development InDesign prefix.
 
 ## Documentation and feedback
 
