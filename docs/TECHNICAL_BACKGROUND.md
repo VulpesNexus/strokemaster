@@ -17,7 +17,7 @@ The [November 2 review](REVIEW_2026-11-02.md) records the latest fixes and verif
 | Editable split pairs | Explicit resync carries text and formatting while preserving a uniform Outside stroke. Contents-only watching is optional. Uniform and varied pairs preserve their rendered appearance through the tested INDD/IDML round-trip; resync still requires a uniform bottom stroke. |
 | Illustrator integration | The plugin provides stroke replacement, region correction, stroke ordering, enclosed holes, and flat tips. Version 1.2.3 packages one build for Illustrator 2026, tested on 30.8.3, and one for Illustrator 2027, tested on 31.0.1. Documents keep drawing the corrected result without the plugin, but text edited there draws stale. |
 
-The measured hosts include InDesign 21.5.1.73, 21.6.0.57, 21.6.1.79, and 22.0.1.10, and Illustrator 30.7.0 (build 114R) and 30.8.2 on Windows. These observations are not cross-version certification. To install and use the InDesign plugin and its StrokeMaster panel (one switch per correction), read [the usage guide](USING_STROKEMASTER.md#the-plugin).
+The measured hosts include InDesign 21.5.1.73, 21.6.0.57, 21.6.1.79, and 22.0.1.10, and Illustrator 30.7.0 (build 114R), 30.8.2, 30.8.3, and 31.0.1 on Windows. These observations are not cross-version certification. To install and use the InDesign plugin and its StrokeMaster panel (one switch per correction), read [the usage guide](USING_STROKEMASTER.md#the-plugin).
 
 ## Use the scripts
 
