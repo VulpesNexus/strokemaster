@@ -1231,6 +1231,27 @@ void AlignSelection() {
             choose(kOutside);
         }
     }
+    // Refused at any step of the way, both rings are as they were, and that is no error for the rest of the selection.
+    for (bool dash : {false, true}) for (int* refuse : {&refuseAlign, &refuseStyle, &refusePaint}) {
+        sw = ai_settings::Settings{};
+        sw.outsideDashes = dash;
+        fresh({dash ? "a dashed ring" : "a ring", true, true, [&] { ring(StrokeOverFill(dash ? dashed(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside)) : StrokeField(8, 4))); }});
+        if (dash) { Edited(items[0]); Pulse(2); } else choose(kOutside);
+        const std::string old = looks(), noted = aligned();
+        if (dash) Check(Align(items[0], "outside").refused == 0, "a dashed stroke that the option has doubled is Outside already");
+        for (int at = 1, hit = 1; hit; ++at) {
+            *refuse = at;
+            NativeAlignStats st;
+            Check(!NativeAlignItem(&basic, suites, Handle(items[0]), "inside", st), "a step that Illustrator refuses for a ring is no error for the rest of the selection");
+            hit = *refuse == 0;
+            *refuse = 0;
+            if (st.refused) { is(looks(), old, "the ring is as it was"); is(aligned(), noted, "with what is noted of it"); }
+            else {
+                Check(!items[0]->style->fields[0]->isFill && ReadAlignment(&basic, suites, Handle(items[0])) == kAIStrokeAlignmentInside, "or its Inside shows");
+                hit = 0;
+            }
+        }
+    }
     // A miter limit set by hand takes a ring out of automatic correction. That its fill was moved is still known, also after Correct Selection.
     for (bool again : {false, true}) for (bool dash : {false, true}) {
         sw = ai_settings::Settings{};

@@ -6520,12 +6520,7 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     // Stroke panel's Inside and Outside for it (its dashes are aligned to corners, which Illustrator
     // does on Center strokes only), so Align Selection Inside is the way to set it Inside
     // (retest V4, 2026-10-31). Outside it is already.
-    if (ar.as == "doubled" && ar.dashes && (inside || outside)) {
-        if (outside) return kNoErr;
-        if (!Realign(basic, s, art, kAIStrokeAlignmentInside)) return refuse("realign");
-        // The correction had moved the stroke beneath the fill before it doubled it. An Inside one would not show there at all.
-        return rec.reordered ? StrokeAboveFill(basic, s, art) : kNoErr;
-    }
+    if (ar.as == "doubled" && ar.dashes && outside) return kNoErr;
     // Aligned by these commands before. The same side again changes nothing. For the other side, what they made is taken back first;
     // when that or the new alignment is refused, the item is put back as it was, with the old one (Inside after Outside did
     // nothing, without a word: 2026-12-27).
@@ -6771,9 +6766,15 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
     if (!(outside || inside)) return refuse("mode");
     if (!anyOpen) {
         const ai::uint32 want = outside ? kAIStrokeAlignmentOutside : kAIStrokeAlignmentInside;
+        AIArtStyleHandle was = nullptr;
+        if (s.styles.GetArtStyle(art, &was)) return refuse("style");
         if (paintStyle->SetStrokeAlignment(art, want) || ReadAlignment(basic, s, art) != want) return refuse("native-refused");
-        // The correction has moved an Outside stroke on several contours beneath the fill. An Inside one would not show there at all.
-        if (inside && rec.reordered) if (const ASErr e = StrokeAboveFill(basic, s, art)) return e;
+        // The correction has moved an Outside stroke on several contours beneath the fill. An Inside one would not show there at all, so without
+        // that step the stroke stays as it was.
+        if (inside && rec.reordered && StrokeAboveFill(basic, s, art)) {
+            s.styles.SetArtStyle(art, was);
+            return refuse("stroke-above-fill");
+        }
         ++st.native;
         // A dashed stroke set Outside takes the dashed Outside opt-in, as one set Outside in the
         // Stroke panel does through the re-fix (retest W2, 2026-10-31: Align Selection Outside
