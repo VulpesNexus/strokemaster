@@ -15,7 +15,7 @@ Take the archive for the Illustrator version in use; with both installed, each g
 - Art with the *Round Corners* effect no longer gets squarer corners in the stroke's color behind the rounded ones.
 - Outlined text and shapes with an open contour no longer get a line or small round ends along its open side.
 - A stroke with its own opacity or blending mode no longer gets an opaque fill beneath it, except from *Close holes* on outlined letters kept in a group.
-- The alignment commands and *Dashed outside strokes* work on objects that StrokeMaster has already corrected.
+- The alignment commands and *Dashed outside strokes* work on shapes that StrokeMaster has already corrected.
 - Shapes that only share a layer are no longer treated as the letters of one word.
 - Closed paths of two points are corrected, and no longer keep the rest of a letter from being corrected.
 - Turning off *Strokes added through the Appearance panel* puts the strokes back.

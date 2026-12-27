@@ -91,7 +91,7 @@ Native development details are in [the load report](ILLUSTRATOR_NATIVE_LOAD_REPO
 
 ## The Illustrator plugin
 
-Open *Window > StrokeMaster*. With *Correct automatically* on (the default), new and edited text and shapes are corrected as you work, in the undo step of the edit. To correct existing art, select it and press *Correct Selection*. A changed switch applies at once to what the active document has corrected; with *Correct automatically* off, only *Correct Selection* changes anything.
+Open *Window > StrokeMaster*. With *Correct automatically* on (the default), new and edited text and shapes are corrected as you work, in the undo step of the edit. To correct existing art, select it and press *Correct Selection*. A changed switch applies at once to what the active document has corrected; with *Correct automatically* off, only *Correct Selection* and the alignment commands of the panel menu change anything.
 
 Most switches carry the same names as in InDesign and fix the same defects ([examples](FEATURES.md)). These differ:
 
