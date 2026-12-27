@@ -6431,11 +6431,6 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
             AIArtStyleHandle created = nullptr;
             if ((e = s.parser.CreateNewStyle(p, &created)) != kNoErr || !created) return e ? e : kBadParameterErr;
             if ((e = s.styles.SetArtStyle(art, created)) != kNoErr) return e;
-            // The correction's fills beneath the letters (glyph tips above the doubled stroke, Close holes beneath it) reach as far as it
-            // did: off, until the next correction. They stayed, and showed as a thicker stroke (2026-12-27).
-            bool changed = false;
-            TipFields(basic, s, art, false, false, 1, 0, changed);
-            CloseHolesField(basic, s, art, false, 1, changed);
         } else if (ar.as == "offset" || ar.as == "type-offset") {
             bool found = false;
             auto e = RemoveOffsetFills(basic, s, art, found);
@@ -6529,6 +6524,13 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
                 if (f) s.features.Release(f);
             }
             s.range.Release(whole);
+        }
+        // The correction's fills beneath the letters (glyph tips above the doubled stroke, Close holes beneath it) reach as far as it did: off,
+        // until the next correction. They stayed, and showed as a thicker stroke (2026-12-27). After an Inside, they are there for a stroke of
+        // the object's own beneath the letters, and with them it is not the plain text that Outside asks for.
+        if (bool changed = false; ar.as == "type-outside" || ar.as == "type-offset") {
+            TipFields(basic, s, art, false, false, 1, 0, changed);
+            CloseHolesField(basic, s, art, false, 1, changed);
         }
         WriteAlignRecord(basic, s.art, art, AlignRecord{});
         ++st.restored;

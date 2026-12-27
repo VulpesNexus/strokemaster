@@ -1271,6 +1271,27 @@ void AlignSelection() {
         choose(kRestore);
         Check(Released(art, dict, Handle(items[0])) && ReadAlignRecord(&basic, art, Handle(items[0])).as.empty(), "Restore Alignment does not take it back into it");
     }
+    // A stroke of the text object's own that was dragged beneath the letters, as a second outline is made (read back on 2026-12-27). The
+    // correction gives it fills for the glyph tips, also while the letters' stroke is drawn Inside.
+    for (int width : {3, 14, 20}) {
+        sw = ai_settings::Settings{};
+        sw.followEdits = false;
+        const Kind two{"text with two outlines", true, false, [&] {
+            Style* s = Typed(1, {9}).frames[0]->style;
+            Field* own = StrokeField(width, 4);
+            own->stroke.color.c.g.gray = static_cast<AIReal>(.8);
+            s->fields = {s->fields[1], own};
+        }};
+        fresh(two);
+        const std::string before = looks(), inside = choose(kInside);
+        is(choose(kRestore), before, "Restore Alignment after an Inside brings back both outlines", false);
+        fresh(two);
+        const std::string outside = choose(kOutside), noted = aligned();
+        is(choose(kInside), inside, "with two outlines, too, Inside after Outside is what it is at once", false);
+        is(choose(kOutside), outside, "and Outside after that is what it was", false);
+        is(aligned(), noted, "with what is noted of it");
+        is(choose(kRestore), before, "and Restore Alignment brings back both outlines", false);
+    }
     // A ring, as an outlined "O" is: Illustrator draws both sides itself. The correction moves an Outside stroke beneath the fill, where an
     // Inside one would not show.
     {
