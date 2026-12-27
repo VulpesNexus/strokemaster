@@ -6932,8 +6932,8 @@ ASErr NativeAlign(SPMessageData& message, const char* mode, NativeAlignStats& st
         const int restored = st.restored;
         const ASErr e = NativeAlignItem(message.basic, s, a, mode, st);
         // Restore Alignment has put the item's fields in another order, which is no change by hand: noted, or the next edit would take the item
-        // out of automatic correction for good.
-        if (FixRecord rec; !e && st.restored > restored && !dict.error && Marked(s.art, *dict.operator&(), a, &rec)) {
+        // out of automatic correction for good. An item that a change by hand has taken out of it stays out.
+        if (FixRecord rec; !e && st.restored > restored && !dict.error && Marked(s.art, *dict.operator&(), a, &rec) && !Released(s.art, *dict.operator&(), a)) {
             rec.order = FieldOrderOf(s.styles, s.parser, a);
             Mark(s.art, *dict.operator&(), a, rec);
         }

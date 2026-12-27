@@ -1255,6 +1255,22 @@ void AlignSelection() {
         Check(Align(items[0], "inside").refused == 1, "Inside at once is refused, too");
         is(looks(), before, "and nothing has changed");
     }
+    // Text taken out of automatic correction by a change by hand, here of the color of the fill that the correction put above its letters.
+    {
+        sw = ai_settings::Settings{};
+        fresh(kinds[5]);
+        Edited(items[0]);
+        Pulse(2);
+        choose(kOutside);
+        Check(ReadRouteRecord(art, dict, Handle(items[0])) == kRouteFill, "text with strokes of two colors gets a fill above its letters");
+        items[0]->style = Copy(items[0]->style);
+        items[0]->style->fields[0]->fill.color.c.g.gray = static_cast<AIReal>(.25);
+        Edited(items[0]);
+        Pulse(2);
+        Check(Released(art, dict, Handle(items[0])), "recolored by hand, it is taken out of automatic correction");
+        choose(kRestore);
+        Check(Released(art, dict, Handle(items[0])) && ReadAlignRecord(&basic, art, Handle(items[0])).as.empty(), "Restore Alignment does not take it back into it");
+    }
     // A ring, as an outlined "O" is: Illustrator draws both sides itself. The correction moves an Outside stroke beneath the fill, where an
     // Inside one would not show.
     {
