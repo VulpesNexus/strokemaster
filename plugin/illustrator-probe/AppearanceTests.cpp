@@ -116,7 +116,7 @@ int refuseAlign = 0;    // its own alignment of a stroke
 int refuseDelete = 0;   // an entry of a dictionary taken off; -1, always
 bool longRuns = false;                  // a frame's runs go on into the next frame (seen to end with the frame, but not promised)
 bool refuseBlank = false;               // and changes of the characters of a frame without text (whether it does is not known)
-// It refuses any change of locked art too ("An art object must be unlocked before making changes to it": AIArt.h).
+// It refuses any change of locked art, too: such art has to be unlocked first.
 bool Refused(Item* i, int& countdown) { return (countdown > 0 && --countdown == 0) || (i->attributes & kArtLocked); }
 
 SPBasicSuite basic{};
