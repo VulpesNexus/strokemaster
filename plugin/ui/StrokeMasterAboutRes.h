@@ -35,7 +35,7 @@
 // numbers in plugin/source/Ise.rc and plugin/ui/IseUI.rc.
 #define SM_VERSION_MAJOR    1
 #define SM_VERSION_MINOR    2
-#define SM_VERSION_PATCH    2
+#define SM_VERSION_PATCH    3
 #define SM_WIDEN_(text)     L##text
 #define SM_WIDEN(text)      SM_WIDEN_(text)
 #define SM_STRINGIFY_(n)    #n

@@ -9,8 +9,8 @@
 #include "IseID.h"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION    1,2,2,0
-PRODUCTVERSION 1,2,2,0
+FILEVERSION    1,2,3,0
+PRODUCTVERSION 1,2,3,0
 FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
 FILEFLAGS      0
 FILEOS         VOS__WINDOWS32
@@ -23,12 +23,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      kIseCompanyValue "\0"
             VALUE "FileDescription",  "StrokeMaster engine: corrects strokes as InDesign draws and exports them\0"
-            VALUE "FileVersion",      "1.2.2.0\0"
+            VALUE "FileVersion",      "1.2.3.0\0"
             VALUE "InternalName",     kIsePluginName "\0"
             VALUE "OriginalFilename", kIsePluginName ".pln\0"
             VALUE "LegalCopyright",   "Copyright (C) 2026 Vixen420. GPL-3.0-or-later with an Adobe InDesign SDK linking exception.\0"
             VALUE "ProductName",      kIseCompanyValue "\0"
-            VALUE "ProductVersion",   "1.2.2.0\0"
+            VALUE "ProductVersion",   "1.2.3.0\0"
         END
     END
     BLOCK "VarFileInfo"
