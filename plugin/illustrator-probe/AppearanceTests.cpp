@@ -1205,6 +1205,25 @@ void AlignSelection() {
         const std::string own = looks();
         is(choose(from == kOutside ? kInside : kOutside), own, "a stroke that letters were given since is not replaced", false);
     }
+    // A fill or a stroke of the text object's own above the letters, where the Appearance panel's Add New Fill and Add New Stroke put it, in the
+    // place of the one of no color (read back on 2026-12-27). The two fills of an Inside would cover it.
+    for (bool stroked : {false, true}) {
+        sw = ai_settings::Settings{};
+        sw.followEdits = false;
+        fresh({stroked ? "text with a stroke of its own above the letters" : "text with a fill of its own above the letters", false, true, [&] {
+            Style* s = Typed(1, {9}).frames[0]->style;
+            if (stroked) s->fields[0] = StrokeField(3, 4);
+            else { s->fields[1]->fill.color.kind = kGrayColor; s->fields[1]->fill.color.c.g.gray = static_cast<AIReal>(.7); }
+            s->contents = 2;
+        }});
+        const std::string before = looks(), outside = choose(kOutside), noted = aligned();
+        Check(outside != before, "Outside is drawn beneath such text");
+        is(choose(kInside), outside, "Inside after it does not cover the object's own paint");
+        is(aligned(), noted, "and Outside stays noted");
+        is(choose(kRestore), before, "Restore Alignment brings back what was there");
+        Check(Align(items[0], "inside").refused == 1, "Inside at once is refused, too");
+        is(looks(), before, "and nothing has changed");
+    }
     // A ring, as an outlined "O" is: Illustrator draws both sides itself. The correction moves an Outside stroke beneath the fill, where an
     // Inside one would not show.
     {

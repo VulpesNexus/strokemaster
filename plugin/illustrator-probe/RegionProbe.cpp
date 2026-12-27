@@ -6594,6 +6594,12 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
             const bool oneFill = map.fillPaint && paint.fillPaint && map.fill.overprint && UniformSolid(paint.fill.color, map.fill.color);
             if (!oneStroke || !oneFill) return refuse("type-inside-needs-one-fill-one-stroke");
             if (s.parser.ContainsEffects(p) || s.parser.CountPaintFields(p) > 2 || s.parser.ContainsTransparency(p)) return refuse("type-styled");
+            // Nor a fill or a stroke of the object's own above the letters, which the two fills would cover (the gradient of a text, for one:
+            // Illustrator puts what Add New Fill adds in the place of the object's fill of no color, so the count of its fields stays 2).
+            for (ai::int32 k = 0, top = s.parser.GetGroupContentsPosition(p); k < top; ++k) {
+                AIParserPaintField f = nullptr;
+                if (!s.parser.GetNthPaintField(p, k, &f) && f && (PaintingFill(s.parser, f) || PaintingStroke(s.parser, f))) return refuse("type-styled");
+            }
             const AIStrokeStyle stroke = paint.stroke;
             if (const char* why = BandRefusal(basic, s, nullptr, stroke)) return refuse(why);
             // The stroke kept below Characters, hidden, for restore; the characters' strokes cleared.
