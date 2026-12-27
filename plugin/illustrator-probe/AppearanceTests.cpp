@@ -1231,6 +1231,26 @@ void AlignSelection() {
             choose(kOutside);
         }
     }
+    // A miter limit set by hand takes a ring out of automatic correction. That its fill was moved is still known, also after Correct Selection.
+    for (bool again : {false, true}) for (bool dash : {false, true}) {
+        sw = ai_settings::Settings{};
+        sw.outsideDashes = dash;
+        fresh({"a ring changed by hand", true, true, [&] { ring(StrokeOverFill(dash ? dashed(StrokeField(8, 4, kAIMiterJoin, kAIStrokeAlignmentOutside)) : StrokeField(8, 4))); }});
+        if (dash) { Edited(items[0]); Pulse(2); } else choose(kOutside);
+        StrokeByHand(items[0], [](AIStrokeStyle& k) { k.miterLimit = 10; });
+        Pulse(2);
+        Check(Released(art, dict, Handle(items[0])) && items[0]->style->fields[0]->isFill, "a miter limit set by hand takes a ring out of automatic correction");
+        if (again) choose(kCorrect);
+        choose(kInside);
+        Check(!items[0]->style->fields[0]->isFill && ReadAlignment(&basic, suites, Handle(items[0])) == kAIStrokeAlignmentInside, "Inside is above the fill, where it shows, after a change by hand, too");
+        if (dash) continue;
+        choose(kOutside);
+        StrokeByHand(items[0], [](AIStrokeStyle& k) { k.miterLimit = 9; });
+        Pulse(2);
+        sw.overlaps = false;
+        choose(kCorrect);
+        Check(!items[0]->style->fields[0]->isFill, "and with the switch off, Correct Selection puts the stroke above the fill again");
+    }
     // An Inside of these commands is none of that option's business, and a fill that somebody has put above the stroke stays there.
     for (const Kind& k : kinds) {
         if (!k.inside || k.what[0] != 'a') continue;   // the shapes

@@ -2861,7 +2861,7 @@ std::vector<ise_miter::Contour> UnitedOutline(const std::vector<ise_miter::Conto
 // The native fix on one path or compound path. The miter limit is written first (SetPathStyle,
 // which rebuilds the plain style), then what lives in the style's parser data: Pathfinder Add,
 // dash alignment, and the Outside paint order. `prior` is the item's record from an earlier fix,
-// if any; `rec` returns this one.
+// if any; `rec` comes with what is known of the item and returns this one.
 // Correct Selection's pass: a switch that is off also takes its correction off the art it
 // corrects, as InDesign draws nothing for a switch that is off (hand test 4,
 // 2026-10-30). The re-fix of an edit never does; a switch changed does it through Reapply.
@@ -2894,7 +2894,6 @@ ASErr FixPath(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, ai::uint
               const FixRecord* prior, FixRecord& rec) {
     // Kept as it was where a step does not run (no stroke, an unreadable outline), so the fix's
     // own Pathfinder Add stays known as its own.
-    rec = prior ? *prior : FixRecord{};
     rec.charLimits.clear();
     AIPathStyle style{};
     AIBoolean advanced = false;
@@ -3425,11 +3424,13 @@ void Mark(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item
     dict.Release(d);
 }
 
+// Of an item changed by hand, all but that the fix had moved its fill above its stroke: an Inside stroke does not show beneath
+// it, whatever else was changed (Align Selection Inside hid it once a miter limit was set by hand: 2026-12-27).
 void Unmark(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item) {
     AIDictionaryRef d = nullptr;
     if (art.GetDictionary(item, &d) || !d) return;
     for (const char* k : {kNativeMark, kRecordLimit, kRecordPathfinder, kRecordDashes, kRecordCharLimits, kRecordStoryLimits, kRecordUserLimit,
-                          kRecordCharUserLimit, kRecordDashesByFix, kRecordReordered, kRecordFieldLimits, kRecordFieldUser,
+                          kRecordCharUserLimit, kRecordDashesByFix, kRecordFieldLimits, kRecordFieldUser,
                           kRecordOrder, kRecordOrderBefore})
         dict.DeleteEntry(d, dict.Key(k));
     dict.Release(d);
@@ -3452,26 +3453,28 @@ bool Released(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle 
     return released;
 }
 
-// Whether the item is marked, and its record.
+// Whether the item is marked, and its record; of one that is not, what Unmark leaves.
 bool Marked(const AIArtSuite& art, const AIDictionarySuite& dict, AIArtHandle item, FixRecord* rec = nullptr) {
     if (!art.HasDictionary(item)) return false;
     AIDictionaryRef d = nullptr;
     if (art.GetDictionary(item, &d) || !d) return false;
     ai::int32 v = 0;
     const bool marked = !dict.GetIntegerEntry(d, dict.Key(kNativeMark), &v) && v == 1;
-    if (marked && rec) {
+    AIBoolean b = false;
+    if (rec) {
         *rec = FixRecord{};
+        if (!dict.GetBooleanEntry(d, dict.Key(kRecordReordered), &b)) rec->reordered = b;
+    }
+    if (marked && rec) {
         AIReal limit = 0;
         if (!dict.GetRealEntry(d, dict.Key(kRecordLimit), &limit)) { rec->hasLimit = true; rec->limit = limit; }
         AIReal user = 0;
         if (!dict.GetRealEntry(d, dict.Key(kRecordUserLimit), &user)) rec->userLimit = user;
         if (!dict.GetRealEntry(d, dict.Key(kRecordCharUserLimit), &user)) rec->charUserLimit = user;
         if (!dict.GetRealEntry(d, dict.Key(kRecordFieldUser), &user)) rec->fieldUser = user;
-        AIBoolean b = false;
         if (!dict.GetBooleanEntry(d, dict.Key(kRecordPathfinder), &b)) rec->pathfinder = b;
         if (!dict.GetBooleanEntry(d, dict.Key(kRecordDashes), &b)) rec->dashes = b;
         if (!dict.GetBooleanEntry(d, dict.Key(kRecordDashesByFix), &b)) rec->dashesByFix = b;
-        if (!dict.GetBooleanEntry(d, dict.Key(kRecordReordered), &b)) rec->reordered = b;
         const char* text = nullptr;
         if (!dict.GetStringEntry(d, dict.Key(kRecordCharLimits), &text) && text)
             for (const char* q = text; *q;) { char* end = nullptr; const long n = std::strtol(q, &end, 10); if (end == q) break; rec->charLimits.insert(n); q = *end == ',' ? end + 1 : end; }
@@ -4433,7 +4436,7 @@ ASErr FixItems(SPBasicSuite* basic, const FixSuites& s, const std::vector<AIArtH
             ++st.released;
             continue;
         }
-        FixRecord rec = hasPrior ? prior : FixRecord{};
+        FixRecord rec = prior;
         ASErr err = kNoErr;
         if (type == kTextFrameArt) {
             ++st.frames;
