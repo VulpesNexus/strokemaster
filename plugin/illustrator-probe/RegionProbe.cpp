@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vixen420. With an Adobe SDK linking exception: see LICENSE-EXCEPTION.
-// PROPOSED region-prep-56: real-core closed-region replacement for the marked
+// PROPOSED region-prep-57: real-core closed-region replacement for the marked
 // analytic fixture only. RegionNative.h carries the validated integration:
 // parser-checked source admission, the closed-form fixture oracle, and the
 // owned-output SDK backend. Arbitrary artwork is refused before staging.
@@ -65,7 +65,7 @@ namespace region_probe {
 // The panel's switches (IllustratorSettings.h): read from the settings file at load, and again
 // whenever the panel or the bridge's "settings" command changes them.
 inline ai_settings::Settings& Switches() { static ai_settings::Settings s = ai_settings::Load(); return s; }
-constexpr char build[] = "region-prep-56";
+constexpr char build[] = "region-prep-57";
 
 struct Event {
     unsigned long long sequence = 0;
