@@ -1044,6 +1044,7 @@ std::string Look(const Item* i) {
         out += f->isFill ? "fill " + ColorSig(&basic, f->fill.color) : "stroke";
         if (!f->isFill) line(f->stroke);
         if (!f->visible) out += " hidden";
+        if (!f->opaque) out += " see-through";
         for (const Effect* e : f->effects) { out += " " + e->name; params(e->params); }
         if (f->paintParams && f->paintParams->v.count("StrokeOffsetInside")) out += f->paintParams->v["StrokeOffsetInside"].boolean ? " Inside" : " Outside";
         if (f->paintParams && f->paintParams->v.count(kAIBeautifulStrokesParamsDictKey)) params(f->paintParams->v[kAIBeautifulStrokesParamsDictKey].inner);
@@ -1204,6 +1205,36 @@ void AlignSelection() {
         for (size_t i : {4, 5}) { Letter& l = items[0]->words->text[i]; l.stroke = true; other(l); l.line.width = 3; }
         const std::string own = looks();
         is(choose(from == kOutside ? kInside : kOutside), own, "a stroke that letters were given since is not replaced", false);
+    }
+    // An opacity or an effect that the Appearance panel has given since to a field that these commands made, or its eye switched off: where the
+    // other side would take that away, the item stays as it is. An open path keeps its stroke's field, and all that is set on it.
+    for (const Kind& k : kinds) for (int from : {kOutside, kInside}) for (const char* since : {"see-through", "Adobe Roughen", "hidden"}) {
+        if (!k.inside) continue;
+        const bool path = k.what == kinds[0].what;
+        if (path && *since == 'h') continue;   // a path without a stroke that shows is none that can be aligned
+        sw = ai_settings::Settings{};
+        sw.followEdits = false;
+        fresh(k);
+        choose(from);
+        for (Item* i : items) {
+            i->style = Copy(i->style);
+            Field* row = nullptr;   // the lowest stroke that paints, or the fill in the stroke's color right beneath the shrunk one
+            for (Field* f : i->style->fields) if (!f->isFill && f->visible && f->stroke.color.kind != kNoneColor) row = f;
+            if (from == kInside && !path) row = i->style->fields[1];
+            if (*since == 's') row->opaque = false; else if (*since == 'h') row->visible = false; else row->effects.push_back(new Effect{since, new Dict});
+        }
+        const std::string styled = choose(from), noted = aligned(), turned = choose(from == kOutside ? kInside : kOutside);   // corrected with it before
+        if (path) { Check(turned != styled && turned.find(since) != std::string::npos, "what was set on a path's stroke since is there on the other side, too"); continue; }
+        is(turned, styled, "what was set since is not taken away by the other side");
+        is(aligned(), noted, "and the alignment stays noted");
+    }
+    {
+        fresh(kinds[3]);
+        choose(kInside);
+        items[0]->style = Copy(items[0]->style);
+        items[0]->style->fields[0]->opaque = false;
+        const std::string styled = choose(kInside);
+        is(choose(kOutside), styled, "nor is an opacity of the shrunk fill");
     }
     // A fill or a stroke of the text object's own above the letters, where the Appearance panel's Add New Fill and Add New Stroke put it, in the
     // place of the one of no color (read back on 2026-12-27). The two fills of an Inside would cover it.

@@ -6241,6 +6241,36 @@ ASErr RemoveOffsetFills(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art
     return s.styles.SetArtStyle(art, created);
 }
 
+// The stroke that Outside gave a text object: beneath its letters, at twice the recorded weight.
+AIParserPaintField DoubledStroke(const FixSuites& s, AIStyleParser p, const AlignRecord& ar, AIStrokeStyle& stroke) {
+    const ai::int32 n = s.parser.CountPaintFields(p), contents = (std::max)(s.parser.GetGroupContentsPosition(p), 0);
+    for (ai::int32 k = n - 1; k >= contents; --k) {
+        AIParserPaintField f = nullptr;
+        AIArtStylePaintData data;
+        if (!s.parser.GetNthPaintField(p, k, &f) && f && s.parser.IsStroke(f) && !s.parser.GetStroke(f, &stroke, &data) &&
+            std::fabs(stroke.width - 2 * ar.weight) <= 1e-3 * (std::max)(1.0, ar.weight))
+            return f;
+    }
+    return nullptr;
+}
+
+// Whether a field that these commands made has been given an opacity, a blending mode, or an effect in the Appearance panel since, or
+// was hidden there. The other side takes the field away, and that with it (2026-12-27).
+bool StyledSince(SPBasicSuite* basic, const FixSuites& s, AIArtStyleHandle style, const AlignRecord& ar) {
+    AIStyleParser p = nullptr;
+    if (s.parser.NewParser(&p) || !p) return true;
+    struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
+    if (s.parser.ParseStyle(p, style)) return true;
+    const auto plain = [&](AIParserPaintField f) {
+        AIBoolean visible = true;
+        return !f || (!s.parser.GetPaintFieldVisible(f, &visible) && visible && s.parser.IsNormalOpaquePaintBlend(f) && !s.parser.CountEffectsOfPaintField(f));
+    };
+    AIStrokeStyle stroke{};
+    AIParserPaintField top = nullptr, band = nullptr;   // the shrunk fill has an effect of its own, and may be hidden (SetOffsetFillVisible)
+    if (ar.as == "type-outside") return !plain(DoubledStroke(s, p, ar, stroke));
+    return FindOwnOffsetFill(basic, s, p, top, &band, nullptr) && (!s.parser.IsNormalOpaquePaintBlend(top) || !plain(band));
+}
+
 ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, const char* mode, NativeAlignStats& st);
 
 // The doubled stroke of the dashed Outside opt-in put back, then the alignment the user has set.
@@ -6370,20 +6400,8 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
             if (e || !style || s.parser.NewParser(&p) || !p) return e ? e : kBadParameterErr;
             struct Dispose { const AIArtStyleParserSuite& api; AIStyleParser p; ~Dispose() { api.DisposeParser(p); } } dispose{s.parser, p};
             if ((e = s.parser.ParseStyle(p, style)) != kNoErr) return e;
-            // The stroke field native-align added: below Characters, at twice the recorded weight.
-            const ai::int32 n = s.parser.CountPaintFields(p), contents = s.parser.GetGroupContentsPosition(p);
-            AIParserPaintField last = nullptr;
             AIStrokeStyle stroke{};
-            AIArtStylePaintData data;
-            for (ai::int32 k = n - 1; k >= contents && k >= 0 && !last; --k) {
-                AIParserPaintField fk = nullptr;
-                AIStrokeStyle sk{};
-                AIArtStylePaintData dk;
-                if (!s.parser.GetNthPaintField(p, k, &fk) && fk && s.parser.IsStroke(fk) && !s.parser.GetStroke(fk, &sk, &dk) &&
-                    std::fabs(sk.width - 2 * ar.weight) <= 1e-3 * (std::max)(1.0, ar.weight)) {
-                    last = fk; stroke = sk; data = dk;
-                }
-            }
+            const AIParserPaintField last = DoubledStroke(s, p, ar, stroke);
             if (!last) return refuse("restore-field-changed");
             stroke.width = static_cast<AIReal>(stroke.width / 2);   // half its weight now
             Suite<AIATEPaintSuite> atePaint(basic, kAIATEPaintSuite, kAIATEPaintVersion);
@@ -6530,6 +6548,7 @@ ASErr NativeAlignItem(SPBasicSuite* basic, const FixSuites& s, AIArtHandle art, 
         Suite<AIATEPaintSuite> atePaint(basic, kAIATEPaintSuite, kAIATEPaintVersion);
         AIArtStyleHandle was = nullptr;
         if (dict.error || atePaint.error || s.styles.GetArtStyle(art, &was)) return refuse("style");
+        if (StyledSince(basic, s, was, ar)) return refuse("styled-since");
         std::vector<std::pair<TextRangeRef, ATE::CharFeaturesRef>> letters;   // what is set on the characters, run by run
         struct Release {
             const FixSuites& s; decltype(letters)& all;
